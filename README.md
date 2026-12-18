@@ -1,4 +1,4 @@
-# Bras droit
+# CO-PILOTE (anciennement « Bras droit »)
 
 Assistant Android personnel, en français : il lit votre agenda, tient vos tâches, planifie la journée, parle,
 écoute, rappelle, relance, et montre l'essentiel dans un widget. Local, privé, gratuit, open source.

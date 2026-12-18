@@ -333,7 +333,7 @@ private fun CarteVoix(
     var saisie by remember { mutableStateOf("") }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
-            Text("Votre bras droit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Votre CO-PILOTE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             Avertissements(etat, actions.onImporter)
             etat.confirmation?.let { Confirmer(it, actions.onRepondre) }

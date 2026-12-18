@@ -128,7 +128,7 @@ class BrasDroitWidget : GlanceAppWidget() {
         ) {
             Column(modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity<MainActivity>())) {
                 Text(
-                    d.vue?.etiquette ?: "Bras droit",
+                    d.vue?.etiquette ?: "CO-PILOTE",
                     style = TextStyle(color = ColorProvider(BEIGE_FONCE), fontSize = 12.sp),
                 )
                 Text(
