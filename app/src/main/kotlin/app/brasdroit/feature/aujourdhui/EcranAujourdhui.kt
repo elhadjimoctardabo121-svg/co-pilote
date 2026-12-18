@@ -53,6 +53,7 @@ import app.brasdroit.domain.planning.NiveauCharge
 import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
+import app.brasdroit.feature.courriels.CarteCourriels
 import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.EtatEcoute
 import app.brasdroit.voix.EtatModele
@@ -92,6 +93,7 @@ fun EcranAujourdhui(
                 }
                 item { CarteProchain(e, viewModel.parametres.zone) }
                 item { CarteCharge(e) }
+                item { CarteCourriels() }
                 items(e.plan.propositions) { proposition ->
                     Text("• ${proposition.phrase}", style = MaterialTheme.typography.bodyMedium)
                 }

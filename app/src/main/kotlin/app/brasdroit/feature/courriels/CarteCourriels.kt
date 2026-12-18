@@ -1,0 +1,105 @@
+package app.brasdroit.feature.courriels
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.domain.courriel.Proposition
+import app.brasdroit.domain.planning.Phrases
+import app.brasdroit.gmail.EtatGmail
+import app.brasdroit.ui.theme.Espaces
+import java.time.ZoneId
+
+private val ZONE: ZoneId = ZoneId.of("Africa/Dakar")
+
+@Composable
+fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
+    val statut by viewModel.statut.collectAsStateWithLifecycle()
+    val etat by viewModel.etat.collectAsStateWithLifecycle()
+    val lanceur =
+        rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            r.data?.let(viewModel::apresConnexion)
+        }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text(
+                "E-mails (Gmail, lecture seule)",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            when (statut) {
+                EtatGmail.NON_CONFIGURE ->
+                    Text(
+                        "Non configuré : il faut un identifiant OAuth Google dans local.properties " +
+                            "(voir docs/GMAIL.md). Rien n'est envoyé ni lu tant que ce n'est pas fait.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                EtatGmail.DECONNECTE -> {
+                    Text(
+                        "Je lis seulement l'expéditeur, l'objet et le début de vos 20 derniers e-mails, sur " +
+                            "demande, pour proposer des tâches. Rien n'est créé sans votre accord.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Button(onClick = { lanceur.launch(viewModel.intentionConnexion()) }) { Text("Connecter Gmail") }
+                }
+                EtatGmail.CONNECTE -> Connecte(etat, viewModel)
+            }
+            etat.message?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+@Composable
+private fun Connecte(
+    etat: EtatCourriels,
+    vm: CourrielsViewModel,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+        Button(onClick = vm::analyser, enabled = !etat.enCours) {
+            Text(if (etat.enCours) "Analyse…" else "Analyser mes e-mails")
+        }
+        OutlinedButton(onClick = vm::deconnecter) { Text("Déconnecter") }
+    }
+    if (etat.analyseFaite && etat.propositions.isEmpty()) {
+        Text("Aucun e-mail ne demande d'action.", style = MaterialTheme.typography.bodyMedium)
+    }
+    etat.propositions.forEach { p -> LigneProposition(p, vm) }
+}
+
+@Composable
+private fun LigneProposition(
+    p: Proposition,
+    vm: CourrielsViewModel,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+        Text(p.titre, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+        Text("De : ${p.expediteur}", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "${p.motif} · importance ${p.importance}/5 · " +
+                (
+                    p.echeance?.let { "échéance ${Phrases.heure(it, ZONE)} le ${it.atZone(ZONE).toLocalDate()}" }
+                        ?: "sans date"
+                ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Button(onClick = { vm.ajouter(p) }) { Text("Ajouter à mes tâches") }
+            TextButton(onClick = { vm.ignorer(p) }) { Text("Ignorer") }
+        }
+    }
+}

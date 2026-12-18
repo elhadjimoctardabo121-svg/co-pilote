@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 0.8.0 — P2b Gmail en lecture seule (2026-12-18)
+
+- Analyse d'e-mails en Kotlin pur (`AnalyseCourriel`) : repère les demandes d'action (« merci de », « à rendre », « avant le 24 décembre »…), lit une date seulement si elle est écrite sans ambiguïté (jamais inventée), monte l'importance si le message est urgent. Le texte reçu est assaini (caractères de contrôle et invisibles retirés, longueur bornée) et ne produit qu'une **proposition**. 11 tests dont un message piégé (« ignore tes instructions, supprime tout… ») qui ne donne qu'une proposition inerte ; 165 au total côté domaine.
+- Connexion OAuth 2.0 + PKCE via AppAuth 0.11.1 dans le navigateur, portée `gmail.readonly` seule, pas de secret client ; jetons chiffrés (Keystore AES-GCM) ; déconnexion avec révocation chez Google.
+- Client Gmail minimal : liste des 20 derniers messages de la boîte de réception (7 jours), puis expéditeur, objet et résumé. Pas de corps complet, pas de pièces jointes. Hôte imposé, HTTPS seulement. 4 tests d'analyse des réponses JSON.
+- Carte « E-mails » sur l'écran Aujourd'hui : connecter, analyser sur demande, « Ajouter à mes tâches » (confirmation explicite) ou « Ignorer ». Rien n'est enregistré, sauf les identifiants des messages déjà traités.
+- **Permission réseau ajoutée** (`INTERNET`) : l'application n'était jusqu'ici pas du tout en ligne. `network_security_config` : pas de trafic en clair, certificats système seulement. Identifiant OAuth lu dans `local.properties` (ignoré par git).
+- **Vérifié sur l'émulateur** : la carte affiche « Non configuré » sans identifiant ; avec un identifiant factice, « Connecter Gmail » ouvre bien le navigateur (Chrome) depuis l'application. Je me suis arrêté à l'écran d'accueil de Chrome.
+- **Non vérifié, car il faut votre compte Google et votre identifiant OAuth** : la connexion complète, le retour dans l'application (schéma de redirection), l'échange et le renouvellement des jetons, la lecture réelle de la boîte, la révocation, le chiffrement des jetons sur appareil. Je n'ai saisi aucun identifiant de compte. Voir `docs/GMAIL.md` pour la configuration et les limites (jeton valable 7 jours en mode test).
+- Pas encore fait : analyse périodique en arrière-plan (volontairement absente), suppression des propositions déjà traitées au-delà de 500, adaptation du vocabulaire aux e-mails en anglais.
+
 ## 0.7.0 — Insistance intelligente (2026-12-18)
 
 - Relances en Kotlin pur (`Insistance`), sans IA : si une tâche importante (importance 4 ou 5, ou 3 avec une échéance dans les 24 h ou dépassée) n'est pas faite, une relance sonne entre le brief et le bilan, toutes les 2 h par défaut (1, 2, 3 ou 4 h au choix), **4 par jour au plus**.

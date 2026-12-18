@@ -1,9 +1,29 @@
-﻿plugins {
+import java.util.Properties
+
+plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+// Identifiant OAuth Gmail : lu dans local.properties (jamais commité), vide = fonction désactivée.
+val local =
+    Properties().apply {
+        rootProject
+            .file("local.properties")
+            .takeIf { it.exists() }
+            ?.inputStream()
+            ?.use { load(it) }
+    }
+val gmailClientId: String = local.getProperty("gmail.clientId", "").trim()
+val gmailRedirectScheme: String =
+    local.getProperty("gmail.redirectScheme")?.trim()?.takeIf { it.isNotEmpty() }
+        ?: gmailClientId
+            .removeSuffix(".apps.googleusercontent.com")
+            .takeIf { gmailClientId.endsWith(".apps.googleusercontent.com") }
+            ?.let { "com.googleusercontent.apps.$it" }
+        ?: "app.brasdroit.gmail.nonconfigure"
 
 android {
     namespace = "app.brasdroit"
@@ -17,6 +37,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
+        buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
+        manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
     }
 
     buildTypes {
@@ -32,7 +55,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {
@@ -51,10 +77,12 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
     implementation(libs.vosk.android)
+    implementation(libs.appauth)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.navigation.compose)
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

@@ -19,6 +19,8 @@ Les versions exactes sont dans `gradle/libs.versions.toml`.
 - Vosk (P2b, **licences vérifiées le 2026-12-18 ; bibliothèque embarquée, modèle importé par l'utilisateur et jamais distribué avec l'application**) : bibliothèque `com.alphacephei:vosk-android` (dernière version 0.3.75 sur Maven Central), Apache 2.0 d'après son POM ; modèle `vosk-model-small-fr-0.22` (41 Mo), Apache 2.0 d'après la page officielle des modèles. Taux d'erreur annoncé : 23,95 % (Common Voice), 19,30 % (MTEDx), 27,25 % (podcasts) : les commandes vocales se tromperont souvent, donc toute action qui modifie des données demandera confirmation.
 - llama.cpp (MIT) et les modèles Qwen3 (P4) : licence exacte du dépôt Hugging Face à confirmer.
 - AppAuth (P2b), Jetpack Glance (P5), police Inter ou Plus Jakarta Sans (OFL, P6).
+- AppAuth pour Android (`net.openid:appauth` 0.11.1, connexion OAuth de Gmail) : Apache 2.0 d'après la fiche MvnRepository ; **je n'ai pas relu le fichier LICENSE du dépôt officiel**, à confirmer avant de distribuer l'APK.
+- `org.json:json` 20240303 : **tests seulement**, jamais embarqué (l'application utilise l'org.json fourni par Android). Sa licence (« JSON License », qui interdit de « faire le mal ») n'est pas une licence libre au sens strict ; si vous voulez une règle stricte, on la remplace dans les tests.
 
 ## Remarque honnête
 

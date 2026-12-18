@@ -12,6 +12,8 @@ lifecycle = "2.11.1"
 coroutines = "1.11.0"
 junit = "4.13.2"
 vosk = "0.3.75"
+appauth = "0.11.1"
+orgJson = "20240303"
 
 [libraries]
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -34,6 +36,9 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
 junit = { module = "junit:junit", version.ref = "junit" }
+appauth = { module = "net.openid:appauth", version.ref = "appauth" }
+# Test seulement : l'application utilise org.json fourni par Android.
+org-json = { module = "org.json:json", version.ref = "orgJson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

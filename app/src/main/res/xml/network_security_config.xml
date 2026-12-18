@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Aucun trafic en clair, jamais. Seuls les certificats du système sont acceptés (pas ceux ajoutés par l'utilisateur).
+    Android ne sait pas interdire d'autres domaines ici : la liste des serveurs contactés est donc aussi imposée dans
+    le code (GmailClient et GmailAcces refusent tout autre hôte).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">accounts.google.com</domain>
+        <domain includeSubdomains="false">oauth2.googleapis.com</domain>
+        <domain includeSubdomains="false">gmail.googleapis.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
