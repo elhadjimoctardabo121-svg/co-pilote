@@ -5,15 +5,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
@@ -32,6 +35,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import app.brasdroit.MainActivity
+import app.brasdroit.domain.modes.LigneWidget
 import app.brasdroit.domain.modes.Mode
 import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.modes.VueRapide
@@ -63,10 +67,14 @@ private class Donnees(
     val vue: VueRapide?,
     val mode: Mode,
     val libelleMode: String,
+    val lignes: List<LigneWidget>,
 )
 
 /** Widget d'accueil : ce qui est en cours ou à venir, la charge de la journée et le mode, en un coup d'œil. */
 class BrasDroitWidget : GlanceAppWidget() {
+    /** Deux présentations : le petit bandeau, et le grand widget qui ajoute la liste de ce qui reste aujourd'hui. */
+    override val sizeMode = SizeMode.Responsive(setOf(PETIT, GRAND))
+
     override suspend fun provideGlance(
         context: Context,
         id: GlanceId,
@@ -86,8 +94,26 @@ class BrasDroitWidget : GlanceAppWidget() {
         val zone = entree.plans().parametres.zone
         val actif = entree.modes().actif
         val mode = Modes.effectif(actif, maintenant)
-        val vue = runCatching { Widget.vue(entree.plans().calculer(maintenant).plan, maintenant, zone) }.getOrNull()
-        return Donnees(vue, mode, Modes.libelle(mode, actif.jusqua.takeIf { mode != Mode.NORMAL }, zone))
+        val plan = runCatching { entree.plans().calculer(maintenant).plan }.getOrNull()
+        val vue = plan?.let { Widget.vue(it, maintenant, zone) }
+        val lignes = plan?.let { Widget.agenda(it, maintenant, zone, LIGNES_MAX) }.orEmpty()
+        return Donnees(vue, mode, Modes.libelle(mode, actif.jusqua.takeIf { mode != Mode.NORMAL }, zone), lignes)
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Liste(lignes: List<LigneWidget>) {
+        Spacer(GlanceModifier.height(8.dp))
+        Text("Reste aujourd'hui", style = TextStyle(color = ColorProvider(BEIGE_FONCE), fontSize = 12.sp))
+        if (lignes.isEmpty()) {
+            Text("Rien d'autre de prévu.", style = TextStyle(color = ColorProvider(BLANC), fontSize = 13.sp))
+        }
+        lignes.forEach {
+            Text(
+                "${it.heure}  ${if (it.tache) "☐ " else ""}${it.titre}",
+                style = TextStyle(color = ColorProvider(BLANC), fontSize = 13.sp),
+                maxLines = 1,
+            )
+        }
     }
 
     @androidx.compose.runtime.Composable
@@ -118,6 +144,7 @@ class BrasDroitWidget : GlanceAppWidget() {
                     )
                 }
             }
+            if (LocalSize.current.height >= GRAND.height) Liste(d.lignes)
             Spacer(GlanceModifier.height(8.dp))
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -140,6 +167,10 @@ class BrasDroitWidget : GlanceAppWidget() {
         }
     }
 }
+
+private val PETIT = DpSize(250.dp, 110.dp)
+private val GRAND = DpSize(250.dp, 250.dp)
+private const val LIGNES_MAX = 5
 
 /** Bouton du widget : bascule entre le mode normal et une heure de concentration. */
 class BasculerMode : ActionCallback {

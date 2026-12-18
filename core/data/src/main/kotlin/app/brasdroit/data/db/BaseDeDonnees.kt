@@ -9,14 +9,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import app.brasdroit.domain.CategoriesParDefaut
 
 @Database(
-    entities = [CategorieEntite::class, TacheEntite::class],
-    version = 3,
+    entities = [CategorieEntite::class, TacheEntite::class, NoteEntite::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class BaseDeDonnees : RoomDatabase() {
     abstract fun categorieDao(): CategorieDao
 
     abstract fun tacheDao(): TacheDao
+
+    abstract fun noteDao(): NoteDao
 
     companion object {
         const val NOM = "bras-droit.db"
@@ -38,11 +40,23 @@ abstract class BaseDeDonnees : RoomDatabase() {
                 }
             }
 
+        /** Version 4 : notes vocales rattachées à un jour. */
+        val MIGRATION_3_4 =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `note` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`texte` TEXT NOT NULL, `jourEpoch` INTEGER NOT NULL, `creeLeMs` INTEGER NOT NULL)",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_note_jourEpoch` ON `note` (`jourEpoch`)")
+                }
+            }
+
         fun creer(contexte: Context): BaseDeDonnees =
             Room
                 .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
                 .addCallback(SemisInitial)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 

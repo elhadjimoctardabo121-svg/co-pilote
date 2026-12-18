@@ -91,6 +91,7 @@ fun EcranAujourdhui(
                 if (!e.agendaAutorise) {
                     item { CarteAgenda { lanceur.launch(Manifest.permission.READ_CALENDAR) } }
                 }
+                item { CarteNotesDuJour() }
                 item { CarteProchain(e, viewModel.parametres.zone) }
                 item { CarteCharge(e) }
                 if (e.plan.nonPlacees.isNotEmpty()) item { CarteNonPlacees(e.plan.nonPlacees) }
@@ -261,8 +262,12 @@ private fun CarteCharge(e: EtatAujourdhui) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
             Text(libelle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "À faire : ${duree(c.minutesDemandees)} · temps utilisable : ${duree(c.minutesUtilisables)} " +
-                    "(sur ${duree(c.minutesLibres)} libres, marge de 15 % réservée).",
+                "Vos tâches prévues : ${duree(c.minutesDemandees)}.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                "Temps libre pour les faire : ${duree(c.minutesUtilisables)} " +
+                    "(le reste de la journée est pris par votre agenda, plus 15 % gardés pour les imprévus).",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -340,7 +345,7 @@ private fun CarteVoix(
             OutlinedTextField(
                 value = saisie,
                 onValueChange = { saisie = it },
-                label = { Text("Écrire une commande") },
+                label = { Text("Ou écrire une commande") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -378,11 +383,21 @@ private fun Avertissements(
                 fontWeight = FontWeight.Bold,
             )
         EtatEcoute.ERREUR ->
-            Text("Écoute impossible : micro ou modèle indisponible.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Écoute impossible : vérifiez que le micro est autorisé et que le modèle vocal est importé.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
         EtatEcoute.INACTIVE -> Unit
     }
     when (etat.modele) {
-        EtatModele.PRET -> Unit
+        EtatModele.PRET ->
+            if (etat.ecoute == EtatEcoute.INACTIVE && etat.confirmation == null) {
+                Text(
+                    "Touchez le micro et parlez, par exemple : « ajoute appeler le maçon demain », " +
+                        "« ma journée », « quoi maintenant », « c'est fait ».",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         EtatModele.IMPORT_EN_COURS ->
             Text("Import du modèle vocal en cours…", style = MaterialTheme.typography.bodyMedium)
         else -> ModeleAbsent(etat.modele, onImporter)
@@ -400,8 +415,10 @@ private fun ModeleAbsent(
                 "Ce fichier n'est pas le modèle attendu (vosk-model-small-fr-0.22.zip) : il a été refusé."
             EtatModele.IMPORT_IMPOSSIBLE -> "Le fichier n'a pas pu être lu."
             else ->
-                "Pour parler à l'assistant, importez le modèle vocal français « vosk-model-small-fr-0.22.zip » " +
-                    "(41 Mo, alphacephei.com/vosk/models). Il reste sur le téléphone."
+                "La voix n'est pas encore activée : sans elle, le micro ne peut rien comprendre. " +
+                    "1) Avec le navigateur du téléphone, téléchargez « vosk-model-small-fr-0.22.zip » " +
+                    "(41 Mo) sur alphacephei.com/vosk/models. 2) Touchez le bouton ci-dessous et choisissez ce " +
+                    "fichier dans Téléchargements. Il reste sur le téléphone, rien n'est envoyé."
         }
     Text(message, style = MaterialTheme.typography.bodyMedium)
     OutlinedButton(onClick = onImporter) { Text("Importer le modèle vocal") }

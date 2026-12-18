@@ -114,7 +114,30 @@ data class VueRapide(
     val charge: String,
 )
 
+/** Une ligne de la liste du grand widget. */
+data class LigneWidget(
+    val heure: String,
+    val titre: String,
+    val tache: Boolean,
+)
+
 object Widget {
+    /** Ce qui reste à faire aujourd'hui (en cours ou à venir), dans l'ordre de l'heure, au plus [max] lignes. */
+    fun agenda(
+        plan: Plan,
+        maintenant: Instant,
+        zone: ZoneId,
+        max: Int,
+    ): List<LigneWidget> {
+        val evenements = plan.evenements.map { Triple(it.titre, it.debut, it.fin) to false }
+        val taches = plan.placements.map { Triple(it.tache.titre, it.creneau.debut, it.creneau.fin) to true }
+        return (evenements + taches)
+            .filter { (t, _) -> t.third.isAfter(maintenant) }
+            .sortedBy { (t, _) -> t.second }
+            .take(max)
+            .map { (t, estTache) -> LigneWidget(Phrases.heure(t.second, zone), t.first, estTache) }
+    }
+
     fun vue(
         plan: Plan,
         maintenant: Instant,

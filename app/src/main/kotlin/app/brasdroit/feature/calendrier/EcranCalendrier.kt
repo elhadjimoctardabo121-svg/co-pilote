@@ -1,0 +1,235 @@
+package app.brasdroit.feature.calendrier
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.domain.notes.Note
+import app.brasdroit.domain.planning.Phrases
+import app.brasdroit.ui.theme.Espaces
+import app.brasdroit.voix.EtatEcoute
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
+
+private const val JOURS_SEMAINE = 7
+
+/** Onglet Calendrier : un mois, le détail du jour choisi (agenda, tâches, notes) et la dictée d'une note. */
+@Composable
+fun EcranCalendrier(
+    modifier: Modifier = Modifier,
+    vm: CalendrierViewModel = hiltViewModel(),
+) {
+    val e by vm.etat.collectAsStateWithLifecycle()
+    val ecoute by vm.etatEcoute.collectAsStateWithLifecycle()
+    val partiel by vm.partiel.collectAsStateWithLifecycle()
+    val message by vm.message.collectAsStateWithLifecycle()
+    val etat = e ?: return
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
+        verticalArrangement = Arrangement.spacedBy(Espaces.m),
+    ) {
+        item {
+            Text(
+                "Calendrier",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(top = Espaces.l),
+            )
+        }
+        item { Mois(etat, vm::changerMois, vm::choisir) }
+        item { Text(titreJour(etat.jour), style = MaterialTheme.typography.titleLarge) }
+        item { Dictee(vm, ecoute, partiel, message) }
+        item { Section("Agenda") }
+        if (!etat.agendaAutorise) {
+            item {
+                Text("Agenda non autorisé (écran Aujourd'hui).", style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (etat.agendaAutorise && etat.evenements.isEmpty()) item { Vide("Aucun événement.") }
+        items(etat.evenements.size) { i ->
+            val ev = etat.evenements[i]
+            val heure = if (ev.toutLaJournee) "Journée" else Phrases.heure(ev.debut, java.time.ZoneId.systemDefault())
+            Text("$heure  ${ev.titre}", style = MaterialTheme.typography.bodyLarge)
+        }
+        item { Section("Tâches à échéance ce jour") }
+        if (etat.taches.isEmpty()) item { Vide("Aucune tâche à échéance ce jour.") }
+        items(etat.taches.size) { Text("• ${etat.taches[it].titre}", style = MaterialTheme.typography.bodyLarge) }
+        item { Section("Notes") }
+        if (etat.notes.isEmpty()) item { Vide("Aucune note. Dites : « note vocale pour demain … ».") }
+        items(etat.notes.size) { LigneNote(etat.notes[it], vm::supprimer) }
+        item { Box(Modifier.padding(bottom = Espaces.xl)) }
+    }
+}
+
+@Composable
+private fun Dictee(
+    vm: CalendrierViewModel,
+    ecoute: EtatEcoute,
+    partiel: String,
+    message: String?,
+) {
+    val contexte = LocalContext.current
+    val lanceurMicro =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accorde ->
+            if (accorde) vm.dicter()
+        }
+    val enCours = ecoute == EtatEcoute.ECOUTE || ecoute == EtatEcoute.CHARGEMENT
+    Button(
+        onClick = {
+            val permis =
+                ContextCompat.checkSelfPermission(contexte, Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+            if (permis) vm.dicter() else lanceurMicro.launch(Manifest.permission.RECORD_AUDIO)
+        },
+    ) { Text(if (enCours) "J'écoute… (toucher pour arrêter)" else "Dicter une note pour ce jour") }
+    if (ecoute == EtatEcoute.ECOUTE && partiel.isNotBlank()) Text(partiel, style = MaterialTheme.typography.bodyMedium)
+    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun Section(titre: String) =
+    Text(titre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun Vide(texte: String) = Text(texte, style = MaterialTheme.typography.bodyMedium)
+
+@Composable
+private fun LigneNote(
+    note: Note,
+    onSupprimer: (Long) -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(Espaces.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espaces.s),
+        ) {
+            Text(note.texte, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            TextButton(onClick = { onSupprimer(note.id) }) { Text("Supprimer") }
+        }
+    }
+}
+
+private fun titreJour(jour: LocalDate): String =
+    jour.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() } +
+        " " + jour.format(DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH))
+
+@Composable
+private fun Mois(
+    e: EtatCalendrier,
+    onMois: (Long) -> Unit,
+    onJour: (LocalDate) -> Unit,
+) {
+    val nom =
+        e.mois.month
+            .getDisplayName(TextStyle.FULL, Locale.FRENCH)
+            .replaceFirstChar { it.uppercase() } + " " +
+            e.mois.year
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { onMois(-1) }) { Text("‹") }
+        Text(
+            nom,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(onClick = { onMois(1) }) { Text("›") }
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        DayOfWeek.entries.forEach {
+            Text(
+                it.getDisplayName(TextStyle.NARROW, Locale.FRENCH).uppercase(),
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+    val decalage =
+        e.mois
+            .atDay(1)
+            .dayOfWeek.value - 1
+    val cases = decalage + e.mois.lengthOfMonth()
+    val lignes = (cases + JOURS_SEMAINE - 1) / JOURS_SEMAINE
+    repeat(lignes) { ligne ->
+        Row(modifier = Modifier.fillMaxWidth()) {
+            repeat(JOURS_SEMAINE) { col ->
+                val numero = ligne * JOURS_SEMAINE + col - decalage + 1
+                if (numero in 1..e.mois.lengthOfMonth()) {
+                    Jour(e.mois.atDay(numero), e, onJour, Modifier.weight(1f))
+                } else {
+                    Box(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Jour(
+    date: LocalDate,
+    e: EtatCalendrier,
+    onJour: (LocalDate) -> Unit,
+    modifier: Modifier,
+) {
+    val choisi = date == e.jour
+    val marque = date in e.marques
+    val fond = if (choisi) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    val encre = if (choisi) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    Box(
+        modifier =
+            modifier
+                .padding(2.dp)
+                .aspectRatio(1f)
+                .clip(CircleShape)
+                .background(fond)
+                .clickable { onJour(date) }
+                .semantics {
+                    contentDescription = titreJour(date) + (if (marque) ", contient des éléments" else "")
+                },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                date.dayOfMonth.toString(),
+                color = encre,
+                fontWeight = if (date == e.aujourdhui) FontWeight.ExtraBold else FontWeight.Normal,
+            )
+            Text(if (marque) "•" else " ", color = encre, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}

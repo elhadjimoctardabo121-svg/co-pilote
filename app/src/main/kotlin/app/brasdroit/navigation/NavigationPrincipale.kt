@@ -16,6 +16,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.brasdroit.R
 import app.brasdroit.feature.aujourdhui.EcranAujourdhui
+import app.brasdroit.feature.calendrier.EcranCalendrier
 import app.brasdroit.feature.reglages.EcranReglages
 import app.brasdroit.feature.taches.EcranTaches
 
@@ -28,6 +29,7 @@ private data class Onglet(
 private val ONGLETS =
     listOf(
         Onglet(Routes.AUJOURDHUI, "Aujourd'hui", R.drawable.ic_aujourdhui),
+        Onglet(Routes.CALENDRIER, "Calendrier", R.drawable.ic_calendrier),
         Onglet(Routes.TACHES, "Tâches", R.drawable.ic_taches),
         Onglet(Routes.REGLAGES, "Réglages", R.drawable.ic_reglages),
     )
@@ -63,6 +65,7 @@ fun NavigationPrincipale() {
     ) { interieur ->
         NavHost(navController = nav, startDestination = Routes.AUJOURDHUI) {
             composable(Routes.AUJOURDHUI) { EcranAujourdhui(Modifier.padding(interieur)) }
+            composable(Routes.CALENDRIER) { EcranCalendrier(Modifier.padding(interieur)) }
             composable(Routes.TACHES) { EcranTaches(Modifier.padding(interieur)) }
             composable(Routes.REGLAGES) { EcranReglages(Modifier.padding(interieur)) }
         }

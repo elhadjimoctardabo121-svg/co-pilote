@@ -49,3 +49,12 @@ data class TacheAvecCategorie(
     @Embedded val tache: TacheEntite,
     val categorieNom: String?,
 )
+
+/** Note rattachée à un jour (nombre de jours depuis 1970, indépendant du fuseau). */
+@Entity(tableName = "note", indices = [Index(value = ["jourEpoch"])])
+data class NoteEntite(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val texte: String,
+    val jourEpoch: Long,
+    val creeLeMs: Long,
+)

@@ -1,5 +1,6 @@
 package app.brasdroit.voix
 
+import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.data.taches.NouvelleTache
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.langage.Interpretation
@@ -50,6 +51,7 @@ class ExecuteurCommande
         private val voix: Voix,
         private val depot: TacheRepository,
         private val moteur: MoteurLocal,
+        private val notes: NoteRepository,
     ) {
         /** Règles d'abord, puis modèle local s'il est disponible. La source est renvoyée pour pouvoir le dire. */
         suspend fun comprendre(texte: String): Interpretation = Interprete.interpreter(texte, moteur)
@@ -73,6 +75,7 @@ class ExecuteurCommande
                     is Commande.Fait -> fait(c.titre, ctx)
                     is Commande.Reporter -> reporter(c.titre, ctx)
                     is Commande.AjouterTache -> ajouter(c, ctx)
+                    is Commande.Noter -> noter(c, ctx)
                     is Commande.Inconnue -> INCOMPRIS
                 }
             voix.parler(reponse)
@@ -84,6 +87,17 @@ class ExecuteurCommande
                 depot.termineesAujourdhui(ctx.maintenant, ctx.zone),
                 restantesDuJour(ctx.taches, ctx.maintenant, ctx.zone),
             )
+
+        private suspend fun noter(
+            c: Commande.Noter,
+            ctx: ContexteVocal,
+        ): String {
+            val aujourdhui = ctx.maintenant.atZone(ctx.zone).toLocalDate()
+            val jour = if (c.jour == EcheanceDite.DEMAIN) aujourdhui.plusDays(1) else aujourdhui
+            notes.ajouter(c.texte, jour, ctx.maintenant)
+            val quand = if (c.jour == EcheanceDite.DEMAIN) "demain" else "aujourd'hui"
+            return "Note enregistrée pour $quand : ${c.texte}."
+        }
 
         private fun repeter(): String {
             voix.repeter()

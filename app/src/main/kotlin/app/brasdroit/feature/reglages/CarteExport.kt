@@ -32,7 +32,8 @@ fun CarteExport(vm: ExportViewModel = hiltViewModel()) {
             Button(onClick = { choisir.launch(vm.nomFichier) }) { Text("Exporter en JSON") }
             message?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             Text(
-                "Tâches (faites ou non), catégories et réglages. Les e-mails et la connexion Gmail n'y sont jamais.",
+                "Tâches (faites ou non), notes, catégories et réglages. " +
+                    "Les e-mails et la connexion Gmail n'y sont jamais.",
                 style = MaterialTheme.typography.bodySmall,
             )
         }

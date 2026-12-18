@@ -169,7 +169,8 @@ class AujourdhuiViewModel
                 return
             }
             if (etatModele.value != EtatModele.PRET) {
-                _reponse.value = "Le modèle de reconnaissance vocale n'est pas encore importé."
+                _reponse.value =
+                    "La voix n'est pas activée : importez d'abord le modèle vocal avec le bouton plus haut sur cet écran."
                 return
             }
             voix.silence()
@@ -183,7 +184,7 @@ class AujourdhuiViewModel
                 when (Confirmation.lire(texte)) {
                     Reponse.OUI -> appliquer(attente)
                     Reponse.NON -> repondre(false)
-                    Reponse.AUTRE -> dire("J'ai entendu « $texte ». ${Confirmation.question(attente)}")
+                    Reponse.AUTRE -> demander(attente, texte, mainsLibres = true)
                 }
                 return
             }
@@ -191,7 +192,7 @@ class AujourdhuiViewModel
             val commande = comprise.commande
             // Une commande venue du modèle de langage est toujours confirmée si elle change des données.
             if (Confirmation.necessaire(commande)) {
-                demander(commande, texte)
+                demander(commande, texte, mainsLibres = true)
             } else {
                 appliquer(commande)
             }
@@ -200,9 +201,14 @@ class AujourdhuiViewModel
         private fun demander(
             commande: Commande,
             texte: String,
+            mainsLibres: Boolean = false,
         ) {
             _confirmation.value = commande
-            dire("J'ai entendu « $texte ». ${Confirmation.question(commande)}")
+            val phrase = "J'ai entendu « $texte ». ${Confirmation.question(commande)}"
+            _reponse.value = phrase
+            // Commande dite à la voix : une fois la question posée, on réécoute tout de suite le oui ou le non.
+            val reecouter = { if (_confirmation.value != null && etatModele.value == EtatModele.PRET) micro() }
+            voix.parler(phrase, if (mainsLibres) reecouter else null)
         }
 
         fun repondre(oui: Boolean) {

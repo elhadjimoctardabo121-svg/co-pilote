@@ -3,6 +3,7 @@ package app.brasdroit.data.di
 import android.content.Context
 import app.brasdroit.data.db.BaseDeDonnees
 import app.brasdroit.data.db.CategorieDao
+import app.brasdroit.data.db.NoteDao
 import app.brasdroit.data.db.TacheDao
 import dagger.Module
 import dagger.Provides
@@ -25,4 +26,7 @@ object ModuleDonnees {
 
     @Provides
     fun tacheDao(base: BaseDeDonnees): TacheDao = base.tacheDao()
+
+    @Provides
+    fun noteDao(base: BaseDeDonnees): NoteDao = base.noteDao()
 }

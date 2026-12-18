@@ -29,6 +29,12 @@ sealed interface Commande {
         val dureeMinutes: Int?,
     ) : Commande
 
+    /** Note vocale rattachée à un jour : [jour] AUCUNE veut dire aujourd'hui. */
+    data class Noter(
+        val texte: String,
+        val jour: EcheanceDite,
+    ) : Commande
+
     data class Inconnue(
         val texte: String,
     ) : Commande
@@ -44,6 +50,11 @@ object AnalyseurCommande {
     private val REPETER = listOf("repete", "redis")
     private val SILENCE = listOf("stop", "tais toi", "silence", "arrete")
     private val AJOUT = Regex("""^\s*(?:ajoute|ajouter|note|cree|rappelle moi(?: de| d)?)\s+(?:une tache\s+)?(.+)$""")
+    private val NOTE =
+        Regex(
+            """^\s*(?:prends? (?:une )?note(?: vocale)?(?: que| de)?|note vocale|note que|memo|retiens que)\s+(.+)$""",
+        )
+    private val POUR = Regex("""^pour\s+|\s+pour$""")
     private val FAIT = Regex("""^\s*(?:j ai (?:fini|termine)|c est fait|termine|fini|fait)\b\s*(.*)$""")
     private val REPORT = Regex("""^\s*(?:reporter|reporte|repousse)\b\s*(.*?)\s*(?:a demain)?$""")
     private val DUREE = Regex("""\bpendant\s+(\d+)\s*(minutes?|min|heures?|h)\b""")
@@ -56,8 +67,9 @@ object AnalyseurCommande {
     fun analyser(brut: String): Commande {
         val plat = aplatir(brut)
         val texte = plat.replace(ESPACES, " ").trim()
-        if (texte.isEmpty()) return Commande.Inconnue(brut)
+        if (texte.isEmpty() || texte == "note vocale") return Commande.Inconnue(brut)
         return exacte(texte)
+            ?: NOTE.find(plat)?.let { note(brut, plat, it.groups[1]!!.range) }
             ?: AJOUT.find(plat)?.let { ajout(brut, plat, it.groups[1]!!.range) }
             ?: FAIT.find(plat)?.let { Commande.Fait(extraire(brut, plat, it.groups[1]!!.range)) }
             ?: REPORT.find(plat)?.let { Commande.Reporter(extraire(brut, plat, it.groups[1]!!.range)) }
@@ -99,6 +111,17 @@ object AnalyseurCommande {
             }
         val titre = String(masque).substring(plage).replace(ESPACES, " ").trim()
         return if (titre.isEmpty()) Commande.Inconnue(brut) else Commande.AjouterTache(titre, echeance, duree)
+    }
+
+    /** Même repérage de la date que pour une tâche ; « pour demain » ne laisse pas de « pour » dans le texte. */
+    private fun note(
+        brut: String,
+        plat: String,
+        plage: IntRange,
+    ): Commande {
+        val c = ajout(brut, plat, plage) as? Commande.AjouterTache ?: return Commande.Inconnue(brut)
+        val texte = c.titre.replace(POUR, "").trim()
+        return if (texte.isEmpty()) Commande.Inconnue(brut) else Commande.Noter(texte, c.echeance)
     }
 
     private fun extraire(

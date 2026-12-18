@@ -2,6 +2,7 @@ package app.brasdroit.voix
 
 import android.content.Context
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +28,7 @@ class Voix
         private var moteur: TextToSpeech? = null
         private var derniereParole: String? = null
         private var enAttente: String? = null
+        private var auFini: (() -> Unit)? = null
 
         private fun assurerMoteur(): TextToSpeech {
             moteur?.let { return it }
@@ -40,6 +42,20 @@ class Voix
                         }?.let { moteur?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "bras-droit") }
                     enAttente = null
                 }
+            tts.setOnUtteranceProgressListener(
+                object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+
+                    override fun onDone(utteranceId: String?) {
+                        auFini?.also { auFini = null }?.invoke()
+                    }
+
+                    @Deprecated("Remplacée par onError(String, Int)")
+                    override fun onError(utteranceId: String?) {
+                        auFini = null
+                    }
+                },
+            )
             moteur = tts
             return tts
         }
@@ -57,8 +73,13 @@ class Voix
             assurerMoteur()
         }
 
-        fun parler(texte: String) {
+        /** Dit [texte] ; [apres] est appelé quand la phrase est entièrement dite (jamais si on la coupe). */
+        fun parler(
+            texte: String,
+            apres: (() -> Unit)? = null,
+        ) {
             derniereParole = texte
+            auFini = apres
             val tts = assurerMoteur()
             when (_etat.value) {
                 EtatVoix.PRETE -> tts.speak(texte, TextToSpeech.QUEUE_FLUSH, null, "bras-droit")
@@ -72,6 +93,7 @@ class Voix
         }
 
         fun silence() {
+            auFini = null
             moteur?.stop()
         }
 

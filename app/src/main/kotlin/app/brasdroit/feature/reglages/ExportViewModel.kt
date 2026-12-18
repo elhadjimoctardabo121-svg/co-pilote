@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.export.ExportJson
 import app.brasdroit.reglages.ReglagesDepot
@@ -27,6 +28,7 @@ class ExportViewModel
         @ApplicationContext private val contexte: Context,
         private val taches: TacheRepository,
         private val reglages: ReglagesDepot,
+        private val notes: NoteRepository,
     ) : ViewModel() {
         private val _message = MutableStateFlow<String?>(null)
         val message: StateFlow<String?> = _message
@@ -45,6 +47,7 @@ class ExportViewModel
                                     taches.nomsCategories(),
                                     liste,
                                     reglages.actuels.encoder(),
+                                    notes.toutes(),
                                 )
                             contexte.contentResolver.openOutputStream(destination)?.use {
                                 it.write(json.toByteArray(Charsets.UTF_8))

@@ -1,5 +1,17 @@
 # Journal des changements
 
+## 0.13.0 — Calendrier, notes vocales, voix mains libres (2026-12-18)
+
+Demandes faites après un essai sur le téléphone :
+
+- **Onglet Calendrier** : mois, jour choisi, agenda du jour, tâches à échéance ce jour, notes. Les jours qui contiennent quelque chose ont un point. Vérifié sur l'émulateur.
+- **Notes vocales datées** (base Room en version 4, migration 3→4 vérifiée sur des données existantes) : dites « note vocale pour demain préparer le cours » (ou « mémo », « prends note que… ») ; sans date, la note est pour aujourd'hui. Elles s'affichent dans « Notes du jour » (Aujourd'hui) et dans le Calendrier, où l'on peut aussi **dicter une note pour le jour choisi** et supprimer. Elles sont dans l'export JSON. « note appeler le maçon » reste une tâche. Une dictée = une phrase (arrêt au silence). La dictée au micro n'a pas pu être testée sur l'émulateur (pas d'audio) ; la commande écrite, oui.
+- **Voix mains libres** : après « j'ajoute … ; confirmez-vous ? », l'application réécoute toute seule le oui ou le non, une fois la question dite. Non testé avec une vraie voix.
+- **Messages clairs** : carte « Journée légère » en phrases simples, étapes pour importer le modèle vocal, aide « dites par exemple… », carte e-mails marquée facultative sans jargon.
+- **Grand widget** : le widget affiche, quand on l'agrandit, la liste de ce qui reste aujourd'hui (5 lignes). Logique testée ; **affichage non vérifié** (pas de widget épinglé sur l'émulateur).
+- **IA locale reprise à la demande de l'utilisateur** : le modèle recommandé est le plus léger essayé, Qwen3-0.6B (429 Mo, Apache 2.0), indiqué dans Réglages. Il reste facultatif et à importer à la main ; sa compréhension du langage libre était médiocre à l'essai (voir `GUIDE_MODELES.md`).
+- Diagnostic : voir plus bas (correctifs Android 8-12, alarmes). 200 tests de domaine.
+
 ## Non publié — P6 en cours (2026-12-18)
 
 - **Diagnostic et réparations** (lint Android, qui n'avait jamais été lancé : 3 erreurs, toutes corrigées) :

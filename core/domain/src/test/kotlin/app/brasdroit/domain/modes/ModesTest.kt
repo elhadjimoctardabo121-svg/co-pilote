@@ -84,4 +84,21 @@ class ModesTest {
         assertEquals("jusqu'à 11:00", pendant.heure)
         assertEquals("Plus rien de prévu aujourd'hui", Widget.vue(plan, h(12), DAKAR).titre)
     }
+
+    @Test
+    fun `la liste du widget garde ce qui reste, dans l'ordre, et se limite`() {
+        val plan =
+            Planificateur.planifier(
+                JOUR,
+                emptyList(),
+                listOf(evt(1, h(14), h(15)), evt(2, h(8), h(9)), evt(3, h(10), h(11))),
+                PARAMS,
+                h(6),
+            )
+        val lignes = Widget.agenda(plan, h(9, 30), DAKAR, 2)
+        assertEquals(listOf("Événement 3", "Événement 1"), lignes.map { it.titre })
+        assertEquals("10:00", lignes.first().heure)
+        assertEquals(1, Widget.agenda(plan, h(9, 30), DAKAR, 1).size)
+        assertTrue(Widget.agenda(plan, h(20), DAKAR, 5).isEmpty())
+    }
 }

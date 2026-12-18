@@ -1,5 +1,6 @@
 package app.brasdroit.domain.export
 
+import app.brasdroit.domain.notes.Note
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -77,5 +78,12 @@ class ExportJsonTest {
         val json = ExportJson.construire(t0, emptyList(), listOf(tache("A"), tache("B")), "")
         assertEquals(2, Regex(""""titre":""").findAll(json).count())
         assertEquals(1, Regex("""\},\n    \{""").findAll(json).count())
+    }
+
+    @Test
+    fun `les notes sont exportees avec leur jour`() {
+        val notes = listOf(Note(1, "préparer le cours", java.time.LocalDate.of(2026, 12, 19)))
+        val json = ExportJson.construire(t0, emptyList(), emptyList(), "", notes)
+        contient(json, """"notes": [{"jour": "2026-12-19", "texte": "préparer le cours"}]""")
     }
 }

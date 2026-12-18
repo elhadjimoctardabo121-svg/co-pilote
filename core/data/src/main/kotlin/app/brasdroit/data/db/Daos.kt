@@ -56,3 +56,21 @@ interface TacheDao {
     @Query("SELECT COUNT(*) FROM tache")
     suspend fun compter(): Int
 }
+
+@Dao
+interface NoteDao {
+    @Insert
+    suspend fun inserer(note: NoteEntite): Long
+
+    @Query("DELETE FROM note WHERE id = :id")
+    suspend fun supprimer(id: Long)
+
+    @Query("SELECT * FROM note WHERE jourEpoch BETWEEN :debut AND :fin ORDER BY jourEpoch, id")
+    fun entre(
+        debut: Long,
+        fin: Long,
+    ): Flow<List<NoteEntite>>
+
+    @Query("SELECT * FROM note ORDER BY jourEpoch, id")
+    suspend fun toutes(): List<NoteEntite>
+}

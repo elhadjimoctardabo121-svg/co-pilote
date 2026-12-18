@@ -79,4 +79,23 @@ class AnalyseurCommandeTest {
     fun `normalisation retire accents et ponctuation`() {
         assertEquals("qu est ce que je fais", AnalyseurCommande.normaliser("Qu'est-ce que je fais ?"))
     }
+
+    @Test
+    fun `une note vocale garde son texte et sa date`() {
+        assertEquals(
+            Commande.Noter("préparer le cours de géographie", EcheanceDite.DEMAIN),
+            a("note vocale pour demain préparer le cours de géographie"),
+        )
+        assertEquals(
+            Commande.Noter("appeler le directeur", EcheanceDite.AUCUNE),
+            a("Prends note que appeler le directeur"),
+        )
+        assertEquals(Commande.Noter("acheter du riz", EcheanceDite.AUJOURDHUI), a("mémo acheter du riz aujourd'hui"))
+    }
+
+    @Test
+    fun `note seul reste une tache et une note vide est refusee`() {
+        assertTrue(a("note appeler le maçon") is Commande.AjouterTache)
+        assertTrue(a("note vocale") is Commande.Inconnue)
+    }
 }

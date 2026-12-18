@@ -1,5 +1,6 @@
 package app.brasdroit.domain.export
 
+import app.brasdroit.domain.notes.Note
 import java.time.Instant
 
 /** Une tâche telle qu'elle est exportée : tout ce que l'application sait d'elle, rien d'autre. */
@@ -28,6 +29,7 @@ object ExportJson {
         categories: List<String>,
         taches: List<TacheExportee>,
         reglages: String,
+        notes: List<Note> = emptyList(),
     ): String {
         val lignes = taches.map { "    " + tache(it) }
         val liste = if (lignes.isEmpty()) "[]" else "[\n" + lignes.joinToString(",\n") + "\n  ]"
@@ -38,6 +40,9 @@ object ExportJson {
             """  "exporteLe": ${texte(exporteLe.toString())},""",
             """  "categories": [${categories.joinToString(", ") { texte(it) }}],""",
             """  "reglages": ${texte(reglages)},""",
+            """  "notes": [${notes.joinToString(
+                ", ",
+            ) { """{"jour": "${it.jour}", "texte": ${texte(it.texte)}}""" }}],""",
             """  "taches": $liste""",
             "}",
             "",

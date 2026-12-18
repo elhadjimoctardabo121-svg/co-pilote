@@ -45,8 +45,9 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
             when (statut) {
                 EtatGmail.NON_CONFIGURE ->
                     Text(
-                        "Non configuré : il faut un identifiant OAuth Google dans local.properties " +
-                            "(voir docs/GMAIL.md). Rien n'est envoyé ni lu tant que ce n'est pas fait.",
+                        "Facultatif et désactivé : l'application fonctionne très bien sans. " +
+                            "Pour proposer des tâches à partir de vos e-mails, il faudra créer un accès Google " +
+                            "(guide : docs/GMAIL.md). D'ici là, aucun e-mail n'est lu.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 EtatGmail.DECONNECTE -> {
