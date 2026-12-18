@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.reglages.ReglagesDepot
@@ -30,14 +31,19 @@ class Programmateur
         suspend fun reprogrammer(maintenant: Instant = Instant.now()) {
             val jour = plans.calculer(maintenant)
             val zone = plans.parametres.zone
+            val actuels = reglages.actuels
+            val evenements = jour.plan.evenements + jour.evenementsDemain
+            val relances =
+                if (actuels.relances) {
+                    Insistance.prochaines(maintenant, zone, jour.taches, evenements, actuels.regleRelances())
+                } else {
+                    emptyList()
+                }
             val rappels =
-                Rappels.prochains(
-                    maintenant,
-                    zone,
-                    jour.plan.evenements + jour.evenementsDemain,
-                    jour.plan.placements,
-                    reglages.actuels.horaires(),
-                )
+                (
+                    Rappels.prochains(maintenant, zone, evenements, jour.plan.placements, actuels.horaires()) +
+                        relances
+                ).sortedBy { it.quand }
             val anciennes = memoire.getStringSet(CLES, emptySet()).orEmpty()
             val nouvelles = rappels.map { it.cle }.toSet()
             (anciennes - nouvelles).forEach { annuler(it) }

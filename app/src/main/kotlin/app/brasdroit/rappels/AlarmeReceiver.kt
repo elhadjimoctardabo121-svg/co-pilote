@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.domain.rappels.TypeRappel
@@ -48,10 +49,14 @@ class AlarmeReceiver : BroadcastReceiver() {
                 val maintenant = Instant.now()
                 Log.i("AlarmeReceiver", "Sonnerie ${rappel.type} ${rappel.cle}")
                 val phrase = composer(rappel, maintenant)
-                val notifiee = Notifications.afficher(contexte, rappel.cle.hashCode(), titreDe(rappel), phrase)
-                if (!notifiee) Log.w("AlarmeReceiver", "Notification refusée : autorisation absente")
-                voix.parler(phrase)
-                Log.i("AlarmeReceiver", "Phrase : $phrase")
+                if (phrase == null) {
+                    Log.i("AlarmeReceiver", "Rien à dire pour ${rappel.cle} : tâche faite ou reportée")
+                } else {
+                    val notifiee = Notifications.afficher(contexte, rappel.cle.hashCode(), titreDe(rappel), phrase)
+                    if (!notifiee) Log.w("AlarmeReceiver", "Notification refusée : autorisation absente")
+                    voix.parler(phrase)
+                    Log.i("AlarmeReceiver", "Phrase : $phrase")
+                }
                 programmateur.reprogrammer(maintenant)
             } catch (e: IllegalStateException) {
                 Log.e("AlarmeReceiver", "Échec du rappel ${rappel.cle} : ${e.message}")
@@ -64,7 +69,7 @@ class AlarmeReceiver : BroadcastReceiver() {
     private suspend fun composer(
         rappel: Rappel,
         maintenant: Instant,
-    ): String {
+    ): String? {
         val zone = plans.parametres.zone
         val avance = reglages.actuels.horaires().avanceMinutes
         return when (rappel.type) {
@@ -73,6 +78,7 @@ class AlarmeReceiver : BroadcastReceiver() {
                 val jour = plans.calculer(maintenant)
                 Brief.bilan(null, restantesDuJour(jour.taches, maintenant, zone))
             }
+            TypeRappel.RELANCE -> Insistance.phrase(rappel.cle, plans.calculer(maintenant).taches, maintenant, zone)
             else ->
                 Rappels.phrase(
                     rappel,
@@ -92,6 +98,7 @@ class AlarmeReceiver : BroadcastReceiver() {
             TypeRappel.BILAN -> "Bilan du soir"
             TypeRappel.ANTICIPE -> "Dans ${reglages.actuels.avanceMinutes} minutes"
             TypeRappel.A_LHEURE -> "C'est l'heure"
+            TypeRappel.RELANCE -> "Relance"
         }
 
     companion object {

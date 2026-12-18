@@ -17,6 +17,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -37,6 +38,8 @@ import app.brasdroit.ui.theme.Espaces
 import java.time.LocalTime
 
 private val AVANCES = listOf(15, 30, 45, 60)
+private val INTERVALLES = listOf(60, 120, 180, 240)
+private const val MINUTES_PAR_HEURE = 60
 
 @Composable
 fun EcranReglages(
@@ -58,6 +61,7 @@ fun EcranReglages(
         }
         message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
         item { CarteRappels(r, viewModel) }
+        item { CarteRelances(r, viewModel) }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }
         item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
@@ -86,6 +90,43 @@ private fun CarteRappels(
                 }
             }
             Text("Un second rappel sonne toujours à l'heure exacte.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarteRelances(
+    r: Reglages,
+    vm: ReglagesViewModel,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Relances", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Switch(checked = r.relances, onCheckedChange = vm::relances)
+            }
+            Text(
+                "Quand une tâche importante n'est pas faite, je vous relance entre le brief et le bilan, " +
+                    "quatre fois au plus par jour. Jamais pendant une plage protégée ni un rendez-vous.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (r.relances) {
+                Text("Intervalle entre deux relances", style = MaterialTheme.typography.bodyMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                    INTERVALLES.forEach { minutes ->
+                        FilterChip(
+                            selected = r.relanceMinutes == minutes,
+                            onClick = { vm.relanceMinutes(minutes) },
+                            label = { Text("${minutes / MINUTES_PAR_HEURE} h") },
+                        )
+                    }
+                }
+            }
         }
     }
 }

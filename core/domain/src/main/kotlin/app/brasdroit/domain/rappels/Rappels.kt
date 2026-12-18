@@ -8,7 +8,7 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE }
+enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE }
 
 /**
  * Un réveil à programmer. [cle] est stable d'un calcul à l'autre : la même échéance donne la même clé,
@@ -105,5 +105,6 @@ object Rappels {
             TypeRappel.A_LHEURE -> "C'est l'heure : ${rappel.titre}."
             TypeRappel.BRIEF -> "Brief du matin."
             TypeRappel.BILAN -> "Bilan du soir."
+            TypeRappel.RELANCE -> "Relance."
         }
 }

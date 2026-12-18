@@ -36,6 +36,10 @@ class ReglagesViewModel
 
         fun avance(minutes: Int) = appliquer("Avance refusée.") { it.copy(avanceMinutes = minutes) }
 
+        fun relances(actives: Boolean) = appliquer("Réglage refusé.") { it.copy(relances = actives) }
+
+        fun relanceMinutes(minutes: Int) = appliquer("Intervalle refusé.") { it.copy(relanceMinutes = minutes) }
+
         fun debutJournee(h: LocalTime) =
             appliquer("Le début de journée doit précéder sa fin.") { it.copy(debutJournee = h) }
 

@@ -3,6 +3,8 @@ package app.brasdroit.domain.reglages
 import app.brasdroit.domain.planning.Parametres
 import app.brasdroit.domain.planning.PlageProtegee
 import app.brasdroit.domain.rappels.Horaires
+import app.brasdroit.domain.rappels.Insistance
+import app.brasdroit.domain.rappels.RegleRelances
 import java.time.LocalTime
 import java.time.format.DateTimeParseException
 
@@ -17,16 +19,23 @@ data class Reglages(
     val debutJournee: LocalTime = LocalTime.of(7, 0),
     val finJournee: LocalTime = LocalTime.of(21, 0),
     val plages: List<PlageProtegee> = emptyList(),
+    val relances: Boolean = true,
+    val relanceMinutes: Int = 120,
 ) {
     init {
         require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
         require(debutJournee.isBefore(finJournee)) { "La journée doit finir après son début." }
+        require(relanceMinutes in Insistance.INTERVALLE_MIN..Insistance.INTERVALLE_MAX) {
+            "L'intervalle des relances va de ${Insistance.INTERVALLE_MIN} à ${Insistance.INTERVALLE_MAX} minutes."
+        }
     }
 
     fun parametres(): Parametres =
         Parametres(debutJournee = debutJournee, finJournee = finJournee, plagesProtegees = plages)
 
     fun horaires(): Horaires = Horaires(brief, bilan, avanceMinutes.toLong())
+
+    fun regleRelances(): RegleRelances = RegleRelances(relanceMinutes, brief, bilan, debutJournee, finJournee, plages)
 
     /** Texte simple, une ligne par réglage, relu par [decoder]. */
     fun encoder(): String =
@@ -36,6 +45,8 @@ data class Reglages(
             add("avance=$avanceMinutes")
             add("debut=$debutJournee")
             add("fin=$finJournee")
+            add("relances=$relances")
+            add("relance=$relanceMinutes")
             plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
         }.joinToString("\n")
 
@@ -63,6 +74,13 @@ data class Reglages(
                 debutJournee = if (journeeValide) debut else defauts.debutJournee,
                 finJournee = if (journeeValide) fin else defauts.finJournee,
                 plages = lignes.filter { it[0] == "plage" }.mapNotNull { plage(it[1]) },
+                relances = valeur("relances")?.toBooleanStrictOrNull() ?: defauts.relances,
+                relanceMinutes =
+                    valeur("relance")?.toIntOrNull()?.takeIf {
+                        it in
+                            Insistance.INTERVALLE_MIN..Insistance.INTERVALLE_MAX
+                    }
+                        ?: defauts.relanceMinutes,
             )
         }
 

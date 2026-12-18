@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 0.7.0 — Insistance intelligente (2026-12-18)
+
+- Relances en Kotlin pur (`Insistance`), sans IA : si une tâche importante (importance 4 ou 5, ou 3 avec une échéance dans les 24 h ou dépassée) n'est pas faite, une relance sonne entre le brief et le bilan, toutes les 2 h par défaut (1, 2, 3 ou 4 h au choix), **4 par jour au plus**.
+- Garde-fous : jamais dans une plage protégée, jamais pendant un événement de l'agenda, jamais hors de la journée de travail ; un jour sans tâche à relancer reste silencieux. Un seul message par relance : la tâche la plus pressante, plus le nombre des autres.
+- À la sonnerie, la liste est relue : une tâche faite ou reportée entre-temps ne déclenche plus rien. Le ton monte d'un cran, et la dernière relance du jour propose de reporter à demain plutôt que d'insister encore.
+- Réglages : interrupteur « Relances » et intervalle dans l'onglet Réglages. 16 tests d'insistance + 1 de réglages ; 154 au total.
+- **Vérifié sur l'émulateur** (horloge avancée) : relances programmées ; la première sonne à 16:00:00 (« Rappel : la tâche « … » n'est pas encore faite. L'échéance est dépassée. … ») et sa notification s'affiche ; la dernière sonne à 18:00:00 avec la proposition de reporter.
+- **Non vérifié** : la voix à la sonnerie (pas de son sur l'émulateur) ; le cas « tâche faite entre deux relances » sur appareil (couvert seulement par les tests) ; l'effet réel sur vous : le rythme (4 par jour, toutes les 2 h) est un choix de départ à ajuster à l'usage.
+- Les seuils d'importance et le plafond de 4 par jour sont dans le code, pas dans les réglages.
+
 ## 0.6.0 — Écran de réglages (2026-12-18)
 
 - Nouvel onglet « Réglages » : heure du brief et du bilan, avance des rappels (15, 30, 45 ou 60 min), début et fin de journée, **plages protégées** (nom, de, à ; une fin avant le début passe minuit). Aucune plage n'est préremplie : prière, repas, famille et sommeil restent à vous de donner.

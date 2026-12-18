@@ -36,6 +36,16 @@ class ReglagesTest {
     }
 
     @Test
+    fun `les relances sont actives toutes les deux heures par defaut et se relisent`() {
+        assertTrue(Reglages().relances)
+        assertEquals(120, Reglages().relanceMinutes)
+        val r = Reglages(relances = false, relanceMinutes = 180)
+        assertEquals(r, Reglages.decoder(r.encoder()))
+        assertEquals(120, Reglages.decoder("relance=5").relanceMinutes)
+        assertTrue(Reglages.decoder("relances=peut-etre").relances)
+    }
+
+    @Test
     fun `un texte absent ou abime redonne les valeurs par defaut`() {
         assertEquals(Reglages(), Reglages.decoder(null))
         assertEquals(Reglages(), Reglages.decoder(""))
