@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION }
+enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION, COURRIEL }
 
 /**
  * Un réveil à programmer. [cle] est stable d'un calcul à l'autre : la même échéance donne la même clé,
@@ -29,6 +29,10 @@ data class Horaires(
     val avanceMinutes: Long = 30,
     /** Point de contrôle « rien oublié d'enregistrer ? » toutes les N heures après le brief ; 0 le coupe. */
     val verificationHeures: Int = 4,
+    /** Vérification des nouveaux e-mails toutes les N minutes pendant la journée ; 0 la coupe. */
+    val courrielMinutes: Int = 0,
+    val debutJournee: LocalTime = LocalTime.of(7, 0),
+    val finJournee: LocalTime = LocalTime.of(21, 0),
 )
 
 /** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda et les tâches placées en produisent. */
@@ -54,7 +58,7 @@ object Rappels {
                 .flatMap { echeances("evt", it.id, it.titre, it.debut, horaires) }
         val taches =
             placements.flatMap { echeances("tache", it.tache.id, it.tache.titre, it.creneau.debut, horaires) }
-        return (quotidiens(maintenant, zone, horaires) + agenda + taches)
+        return (quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + taches)
             .filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
             .sortedBy { it.quand }
     }
@@ -83,6 +87,26 @@ object Rappels {
                     ),
                 )
         }
+    }
+
+    /** Un seul créneau à la fois, le prochain : la sonnerie reprogramme le suivant. */
+    private fun courriels(
+        maintenant: Instant,
+        zone: ZoneId,
+        horaires: Horaires,
+    ): List<Rappel> {
+        if (horaires.courrielMinutes <= 0) return emptyList()
+        val pas = horaires.courrielMinutes.toLong()
+        val aujourdhui = maintenant.atZone(zone).toLocalDate()
+        val prochain =
+            (0L..1L).firstNotNullOfOrNull { decalage ->
+                val jour = aujourdhui.plusDays(decalage)
+                generateSequence(jour.atTime(horaires.debutJournee)) { it.plusMinutes(pas) }
+                    .takeWhile { !it.isAfter(jour.atTime(horaires.finJournee)) }
+                    .map { it.atZone(zone).toInstant() }
+                    .firstOrNull { it.isAfter(maintenant) }
+            } ?: return emptyList()
+        return listOf(Rappel(prochain, TypeRappel.COURRIEL, "Courriels", "courriel-${prochain.epochSecond}"))
     }
 
     /** Brief + 4 h, + 8 h… tant que l'on reste avant le bilan : à 10:00 et 20:00, cela donne 14:00 et 18:00. */
@@ -135,5 +159,6 @@ object Rappels {
             TypeRappel.BILAN -> "Bilan du soir."
             TypeRappel.RELANCE -> "Relance."
             TypeRappel.VERIFICATION -> VERIFICATION
+            TypeRappel.COURRIEL -> "Nouveaux e-mails."
         }
 }

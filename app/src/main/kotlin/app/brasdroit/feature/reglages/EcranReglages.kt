@@ -68,6 +68,7 @@ fun EcranReglages(
         item { CarteRappels(r, viewModel) }
         item { CarteRelances(r, viewModel) }
         item { CarteVerification() }
+        item { CarteCourrielsVocal() }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }
         item { CarteExport() }

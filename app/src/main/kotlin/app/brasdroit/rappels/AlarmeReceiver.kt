@@ -11,6 +11,8 @@ import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.domain.rappels.TypeRappel
 import app.brasdroit.domain.voix.Brief
+import app.brasdroit.gmail.CourrielsAnnonces
+import app.brasdroit.gmail.GmailClient
 import app.brasdroit.modes.ModeDepot
 import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.voix.Voix
@@ -20,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
 
@@ -35,6 +38,10 @@ class AlarmeReceiver : BroadcastReceiver() {
     @Inject lateinit var reglages: ReglagesDepot
 
     @Inject lateinit var modes: ModeDepot
+
+    @Inject lateinit var gmail: GmailClient
+
+    @Inject lateinit var annonces: CourrielsAnnonces
 
     override fun onReceive(
         contexte: Context,
@@ -94,6 +101,7 @@ class AlarmeReceiver : BroadcastReceiver() {
                 Brief.bilan(jour.faitesAujourdhui, restantesDuJour(jour.taches, maintenant, zone))
             }
             TypeRappel.VERIFICATION -> Rappels.VERIFICATION
+            TypeRappel.COURRIEL -> phraseCourriels()
             TypeRappel.RELANCE -> Insistance.phrase(rappel.cle, plans.calculer(maintenant).taches, maintenant, zone)
             else ->
                 Rappels.phrase(
@@ -108,6 +116,19 @@ class AlarmeReceiver : BroadcastReceiver() {
         }
     }
 
+    /** Dit seulement qu'il y a du nouveau, jamais de quoi il s'agit. Silence si rien, ou si Gmail n'est pas prêt. */
+    private suspend fun phraseCourriels(): String? =
+        try {
+            when (val n = annonces.nouveaux(gmail.nonLusIds())) {
+                0 -> null
+                1 -> "Vous avez un nouvel e-mail."
+                else -> "Vous avez $n nouveaux e-mails."
+            }
+        } catch (e: IOException) {
+            Log.w("AlarmeReceiver", "Vérification des e-mails impossible : ${e.message}")
+            null
+        }
+
     private fun titreDe(rappel: Rappel) =
         when (rappel.type) {
             TypeRappel.BRIEF -> "Brief du matin"
@@ -116,6 +137,7 @@ class AlarmeReceiver : BroadcastReceiver() {
             TypeRappel.A_LHEURE -> "C'est l'heure"
             TypeRappel.RELANCE -> "Relance"
             TypeRappel.VERIFICATION -> "Point de contrôle"
+            TypeRappel.COURRIEL -> "Nouvel e-mail"
         }
 
     companion object {

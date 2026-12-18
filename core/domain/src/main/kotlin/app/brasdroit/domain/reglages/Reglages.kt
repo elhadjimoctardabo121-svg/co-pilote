@@ -22,11 +22,15 @@ data class Reglages(
     val relances: Boolean = true,
     val relanceMinutes: Int = 120,
     val verificationHeures: Int = 4,
+    val courrielMinutes: Int = 0,
 ) {
     init {
         require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
         require(verificationHeures in 0..VERIFICATION_MAX) {
             "Le point de contrôle va de 0 (coupé) à $VERIFICATION_MAX heures."
+        }
+        require(courrielMinutes == 0 || courrielMinutes in COURRIEL_MIN..COURRIEL_MAX) {
+            "Les e-mails se vérifient toutes les $COURRIEL_MIN à $COURRIEL_MAX minutes, ou jamais."
         }
         require(debutJournee.isBefore(finJournee)) { "La journée doit finir après son début." }
         require(relanceMinutes in Insistance.INTERVALLE_MIN..Insistance.INTERVALLE_MAX) {
@@ -37,7 +41,8 @@ data class Reglages(
     fun parametres(): Parametres =
         Parametres(debutJournee = debutJournee, finJournee = finJournee, plagesProtegees = plages)
 
-    fun horaires(): Horaires = Horaires(brief, bilan, avanceMinutes.toLong(), verificationHeures)
+    fun horaires(): Horaires =
+        Horaires(brief, bilan, avanceMinutes.toLong(), verificationHeures, courrielMinutes, debutJournee, finJournee)
 
     fun regleRelances(): RegleRelances = RegleRelances(relanceMinutes, brief, bilan, debutJournee, finJournee, plages)
 
@@ -52,6 +57,7 @@ data class Reglages(
             add("relances=$relances")
             add("relance=$relanceMinutes")
             add("verification=$verificationHeures")
+            add("courriel=$courrielMinutes")
             plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
         }.joinToString("\n")
 
@@ -59,6 +65,8 @@ data class Reglages(
         const val AVANCE_MIN = 5
         const val AVANCE_MAX = 120
         const val VERIFICATION_MAX = 12
+        const val COURRIEL_MIN = 15
+        const val COURRIEL_MAX = 240
 
         private fun nettoye(nom: String) = nom.replace('|', ' ').replace('\n', ' ').trim()
 
@@ -81,9 +89,8 @@ data class Reglages(
                 finJournee = if (journeeValide) fin else defauts.finJournee,
                 plages = lignes.filter { it[0] == "plage" }.mapNotNull { plage(it[1]) },
                 relances = valeur("relances")?.toBooleanStrictOrNull() ?: defauts.relances,
-                verificationHeures =
-                    valeur("verification")?.toIntOrNull()?.takeIf { it in 0..VERIFICATION_MAX }
-                        ?: defauts.verificationHeures,
+                courrielMinutes = entier(valeur("courriel"), COURRIEL_MIN..COURRIEL_MAX, 0) ?: defauts.courrielMinutes,
+                verificationHeures = entier(valeur("verification"), 0..VERIFICATION_MAX) ?: defauts.verificationHeures,
                 relanceMinutes =
                     valeur("relance")?.toIntOrNull()?.takeIf {
                         it in
@@ -92,6 +99,13 @@ data class Reglages(
                         ?: defauts.relanceMinutes,
             )
         }
+
+        /** Un entier dans [plage] (ou égal à [aussi]), sinon null. */
+        private fun entier(
+            texte: String?,
+            plage: IntRange,
+            aussi: Int? = null,
+        ): Int? = texte?.toIntOrNull()?.takeIf { it in plage || it == aussi }
 
         private fun heure(texte: String?): LocalTime? =
             try {

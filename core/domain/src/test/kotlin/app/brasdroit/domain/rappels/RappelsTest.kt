@@ -113,4 +113,18 @@ class RappelsTest {
         val r = Rappels.prochains(h(6), zone, emptyList(), emptyList(), horaires)
         assertTrue(r.none { it.type == TypeRappel.VERIFICATION })
     }
+
+    @Test
+    fun `la verification des courriels donne un seul creneau, le prochain, dans la journee`() {
+        val horaires = Horaires(courrielMinutes = 30)
+        val a = Rappels.prochains(h(9, 10), zone, emptyList(), emptyList(), horaires)
+        assertEquals(listOf(h(9, 30)), a.filter { it.type == TypeRappel.COURRIEL }.map { it.quand })
+        val nuit = Rappels.prochains(h(22), zone, emptyList(), emptyList(), horaires)
+        assertEquals(
+            listOf(h(7, j = jour.plusDays(1))),
+            nuit.filter { it.type == TypeRappel.COURRIEL }.map { it.quand },
+        )
+        val coupe = Rappels.prochains(h(9), zone, emptyList(), emptyList())
+        assertTrue(coupe.none { it.type == TypeRappel.COURRIEL })
+    }
 }

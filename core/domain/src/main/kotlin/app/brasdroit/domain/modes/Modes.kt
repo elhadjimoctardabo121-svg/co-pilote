@@ -36,6 +36,8 @@ data class Politique(
 object Modes {
     private val TOUT = Politique(notifier = true, parler = true)
     private val SILENCE = Politique(notifier = true, parler = false)
+    private val COUPES_EN_REPOS =
+        setOf(TypeRappel.RELANCE, TypeRappel.BILAN, TypeRappel.VERIFICATION, TypeRappel.COURRIEL)
     private val RIEN = Politique(notifier = false, parler = false)
 
     /** Un mode échu redevient NORMAL de lui-même : rien à nettoyer, rien qui reste bloqué par oubli. */
@@ -51,15 +53,7 @@ object Modes {
         when (mode) {
             Mode.NORMAL -> TOUT
             Mode.CONCENTRATION -> if (type == TypeRappel.RELANCE) RIEN else SILENCE
-            Mode.REPOS ->
-                if (type == TypeRappel.RELANCE ||
-                    type == TypeRappel.BILAN ||
-                    type == TypeRappel.VERIFICATION
-                ) {
-                    RIEN
-                } else {
-                    SILENCE
-                }
+            Mode.REPOS -> if (type in COUPES_EN_REPOS) RIEN else SILENCE
         }
 
     fun concentration(

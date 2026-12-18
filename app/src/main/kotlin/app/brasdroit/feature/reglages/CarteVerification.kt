@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 private const val HEURES_PAR_DEFAUT = 4
+private const val COURRIEL_PAR_DEFAUT = 30
 
 @HiltViewModel
 class VerificationViewModel
@@ -33,6 +34,12 @@ class VerificationViewModel
         private val depot: ReglagesDepot,
     ) : ViewModel() {
         val heures: Flow<Int> = depot.flux.map { it.verificationHeures }
+
+        val courrielMinutes: Flow<Int> = depot.flux.map { it.courrielMinutes }
+
+        fun activerCourriels(actif: Boolean) {
+            depot.modifier { it.copy(courrielMinutes = if (actif) COURRIEL_PAR_DEFAUT else 0) }
+        }
 
         fun activer(actif: Boolean) {
             depot.modifier { it.copy(verificationHeures = if (actif) HEURES_PAR_DEFAUT else 0) }
@@ -57,6 +64,32 @@ fun CarteVerification(vm: VerificationViewModel = hiltViewModel()) {
             Text(
                 "Entre le brief et le bilan, l'application demande à voix haute si vous avez un événement ou une " +
                     "tâche à enregistrer. Rien n'écoute en continu : vous répondez en touchant le micro.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+/** Annonce vocale de « nouvel e-mail » : jamais l'expéditeur, l'objet ni le texte. */
+@Composable
+fun CarteCourrielsVocal(vm: VerificationViewModel = hiltViewModel()) {
+    val minutes by vm.courrielMinutes.collectAsStateWithLifecycle(initialValue = 0)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    "Annoncer les nouveaux e-mails",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = minutes > 0, onCheckedChange = vm::activerCourriels)
+            }
+            Text(
+                "Toutes les 30 minutes, de votre début à votre fin de journée, l'application demande à Gmail combien " +
+                    "de messages non lus sont arrivés et dit seulement « vous avez N nouveaux e-mails ». Elle ne lit " +
+                    "ni l'expéditeur, ni l'objet, ni le texte. Demande que Gmail soit connecté (carte E-mails). " +
+                    "C'est la seule lecture de Gmail faite sans votre geste.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

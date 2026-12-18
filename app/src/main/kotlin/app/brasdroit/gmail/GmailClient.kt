@@ -34,6 +34,17 @@ class GmailClient
                 }
             }
 
+        /**
+         * Identifiants des messages non lus de la boîte de réception, sans rien lire d'eux : ni expéditeur, ni objet,
+         * ni texte. Sert seulement à dire « vous avez N nouveaux e-mails ».
+         */
+        suspend fun nonLusIds(): List<String> =
+            withContext(Dispatchers.IO) {
+                val jeton = acces.jeton() ?: throw GmailRefuse()
+                val requete = enc("in:inbox is:unread newer_than:1d")
+                GmailJson.identifiants(get("$RACINE/messages?maxResults=$MAX&q=$requete&fields=messages/id", jeton))
+            }
+
         private fun get(
             adresse: String,
             jeton: String,
