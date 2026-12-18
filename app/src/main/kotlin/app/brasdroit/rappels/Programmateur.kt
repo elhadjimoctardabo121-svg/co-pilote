@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
@@ -55,7 +56,8 @@ class Programmateur
         }
 
         /** Les alarmes exactes demandent une autorisation ; sans elle, Android peut les décaler de quelques minutes. */
-        fun alarmesExactesPermises(): Boolean = alarmes.canScheduleExactAlarms()
+        fun alarmesExactesPermises(): Boolean =
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmes.canScheduleExactAlarms()
 
         private fun intention(cle: String): Intent =
             Intent(contexte, AlarmeReceiver::class.java).setAction(ACTION_PREFIXE + cle)

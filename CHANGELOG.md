@@ -2,6 +2,15 @@
 
 ## Non publié — P6 en cours (2026-12-18)
 
+- **Diagnostic et réparations** (lint Android, qui n'avait jamais été lancé : 3 erreurs, toutes corrigées) :
+  - Android 8 à 12 : `canScheduleExactAlarms` n'existe pas avant Android 12 (plantage possible à la programmation des rappels) ; corrigé.
+  - Android 8 à 12 : la permission de notification n'existe pas avant Android 13, la vérifier refusait toutes les notifications ; corrigé.
+  - Android 8 à 12 : `nullOutputStream` (Android 13) dans l'import du modèle vocal ; remplacé par une lecture simple.
+  - Une exception autre que `IllegalStateException` pendant une sonnerie pouvait faire planter l'application et **arrêter la chaîne d'alarmes** ; la reprogrammation est maintenant faite dans tous les cas (SQLite gérée). Cause possible de la notification manquée, non prouvée.
+  - Le récepteur de démarrage (exporté) ignore désormais toute action qui n'est pas la sienne.
+  - `local.properties` : chemin du SDK échappé comme l'exige le format.
+  - Vérifié : tous les contrôles et le lint passent ; le brief de 10:00 sonne sur l'émulateur (Android 14) après les changements.
+
 - Licences relues aux sources : AppAuth (Apache 2.0), JNA 5.18.1 (double LGPL 2.1 / Apache 2.0, Apache 2.0 retenue), Glance (Apache 2.0, protobuf BSD-3), Qwen3-1.7B (Apache 2.0). Voir `LICENSES.md`.
 - Build release : règles R8 (JNI llama.cpp, Vosk, JNA), signature lue dans `keystore.properties` (ignoré par git), script `scripts/creer-cle.ps1`, versionName 0.12.0.
 - APK release de 40,6 Mo essayé sur émulateur (clé jetable) : démarrage et reconnaissance vocale OK. Le moteur llama.cpp réduit n'a pas été essayé.

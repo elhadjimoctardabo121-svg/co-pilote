@@ -19,6 +19,8 @@ class DemarrageReceiver : BroadcastReceiver() {
         contexte: Context,
         intent: Intent,
     ) {
+        // Le récepteur est exporté (le système doit pouvoir l'appeler) : on ignore tout ce qui n'est pas ses actions.
+        if (intent.action !in ACTIONS) return
         val resultat = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
@@ -27,5 +29,15 @@ class DemarrageReceiver : BroadcastReceiver() {
                 resultat.finish()
             }
         }
+    }
+
+    private companion object {
+        val ACTIONS =
+            setOf(
+                Intent.ACTION_BOOT_COMPLETED,
+                Intent.ACTION_MY_PACKAGE_REPLACED,
+                Intent.ACTION_TIME_CHANGED,
+                Intent.ACTION_TIMEZONE_CHANGED,
+            )
     }
 }

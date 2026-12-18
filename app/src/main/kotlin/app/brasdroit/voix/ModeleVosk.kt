@@ -11,7 +11,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
@@ -82,7 +81,8 @@ class ModeleVosk
                 val lu = DigestInputStream(brut.buffered(), empreinte)
                 // Le ZipInputStream n'est pas fermé ici : il fermerait [lu] avant la fin du calcul de l'empreinte.
                 extraireEntrees(ZipInputStream(lu), cible)
-                lu.copyTo(OutputStream.nullOutputStream())
+                val tampon = ByteArray(TAMPON_OCTETS)
+                while (lu.read(tampon) >= 0) continue
             }
             return empreinte.digest().joinToString("") { "%02x".format(it) }
         }
@@ -113,6 +113,8 @@ class ModeleVosk
         private fun estComplet(d: File) = File(d, "am/final.mdl").isFile && File(d, "conf/model.conf").isFile
 
         companion object {
+            private const val TAMPON_OCTETS = 8192
+
             /**
              * SHA-256 de `vosk-model-small-fr-0.22.zip`, calculé le 2026-12-18 sur l'archive téléchargée depuis
              * alphacephei.com. Le site ne publie pas d'empreinte : elle garantit que le fichier importé est

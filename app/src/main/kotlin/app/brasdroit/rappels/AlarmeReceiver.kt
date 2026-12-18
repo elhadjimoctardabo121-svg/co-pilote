@@ -3,6 +3,7 @@ package app.brasdroit.rappels
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.database.sqlite.SQLiteException
 import android.util.Log
 import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.rappels.Insistance
@@ -63,11 +64,19 @@ class AlarmeReceiver : BroadcastReceiver() {
                     if (politique.parler) voix.parler(phrase)
                     Log.i("AlarmeReceiver", "Phrase (voix ${if (politique.parler) "oui" else "non"}) : $phrase")
                 }
-                programmateur.reprogrammer(maintenant)
             } catch (e: IllegalStateException) {
                 Log.e("AlarmeReceiver", "Échec du rappel ${rappel.cle} : ${e.message}")
+            } catch (e: SQLiteException) {
+                Log.e("AlarmeReceiver", "Base illisible pour ${rappel.cle} : ${e.message}")
             } finally {
-                resultat.finish()
+                // Même après un échec, on reprogramme : sinon la chaîne d'alarmes s'arrête en silence.
+                try {
+                    programmateur.reprogrammer(Instant.now())
+                } catch (e: SQLiteException) {
+                    Log.e("AlarmeReceiver", "Reprogrammation impossible : ${e.message}")
+                } finally {
+                    resultat.finish()
+                }
             }
         }
     }

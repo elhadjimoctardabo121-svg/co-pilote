@@ -76,6 +76,12 @@ Ces points demandent le vrai téléphone, votre compte ou du temps :
 - Il ne devine pas vos plages protégées, ne choisit pas pour vous quoi abandonner, et ne déplace rien sans le dire.
 - Une tâche qui ne tient pas est comptée comme « non placée » et annoncée dans le brief du matin. L'écran Aujourd'hui en affiche la liste avec la raison (plus de place, trop longue, bloquée par une dépendance) : vérifié sur l'émulateur avec une tâche de 8 h.
 
+## 5 ter. Lint Android
+
+`:app:lintDebug` passe sans erreur (il en trouvait 3 le 2026-12-18, corrigées). Il reste des avertissements sans gravité : style KTX,
+ressources `aujourdhui_*` inutilisées, dossier `mipmap-anydpi-v26` inutile. **Aucun test n'a été fait sur Android 8 à 12** (seulement
+Android 14 sur émulateur et Android 15 attendu sur le TECNO) : les correctifs de compatibilité sont justifiés par le lint, pas exercés.
+
 ## 5 bis. APK de diffusion (essai du 2026-12-18)
 
 - Construit avec R8 (réduction et obfuscation) : 40,6 Mo, arm64-v8a et x86_64, `versionName` 0.12.0.

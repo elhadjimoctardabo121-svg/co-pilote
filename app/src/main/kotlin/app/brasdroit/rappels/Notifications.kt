@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import app.brasdroit.MainActivity
@@ -31,8 +32,11 @@ object Notifications {
         titre: String,
         texte: String,
     ): Boolean {
+        // Avant Android 13 la permission n'existe pas : la vérifier refuserait à tort toutes les notifications.
         val autorise =
-            contexte.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                contexte.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
         if (!autorise || !NotificationManagerCompat.from(contexte).areNotificationsEnabled()) return false
         assurerCanal(contexte)
         val ouverture =
