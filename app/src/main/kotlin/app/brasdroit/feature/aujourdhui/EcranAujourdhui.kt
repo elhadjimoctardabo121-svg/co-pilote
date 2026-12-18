@@ -6,6 +6,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,9 +23,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -38,6 +45,7 @@ import app.brasdroit.R
 import app.brasdroit.domain.planning.NiveauCharge
 import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.ui.theme.Espaces
+import app.brasdroit.voix.EtatVoix
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -48,6 +56,8 @@ fun EcranAujourdhui(
     viewModel: AujourdhuiViewModel = hiltViewModel(),
 ) {
     val etat by viewModel.etat.collectAsStateWithLifecycle()
+    val reponse by viewModel.reponse.collectAsStateWithLifecycle()
+    val etatVoix by viewModel.etatVoix.collectAsStateWithLifecycle()
     val lanceur =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.permissionChangee() }
     LifecycleResumeEffect(Unit) {
@@ -65,6 +75,7 @@ fun EcranAujourdhui(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item { EnTete(e) }
+                item { CarteVoix(reponse, etatVoix, viewModel::commander, viewModel::silence) }
                 if (!e.agendaAutorise) {
                     item { CarteAgenda { lanceur.launch(Manifest.permission.READ_CALENDAR) } }
                 }
@@ -209,5 +220,54 @@ private fun duree(minutes: Long): String {
         h == 0L -> "$m min"
         m == 0L -> "$h h"
         else -> "$h h ${m.toString().padStart(2, '0')}"
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarteVoix(
+    reponse: String?,
+    etatVoix: EtatVoix,
+    onCommande: (String) -> Unit,
+    onSilence: () -> Unit,
+) {
+    var saisie by remember { mutableStateOf("") }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Votre bras droit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            when (etatVoix) {
+                EtatVoix.VOIX_FRANCAISE_ABSENTE ->
+                    Text(
+                        "Aucune voix française installée : réglages Android > Synthèse vocale.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                EtatVoix.INDISPONIBLE ->
+                    Text(
+                        "Synthèse vocale indisponible.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                else -> Unit
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                OutlinedButton(onClick = { onCommande("ma journée") }) { Text("Ma journée") }
+                OutlinedButton(onClick = { onCommande("quoi maintenant") }) { Text("Quoi maintenant ?") }
+                OutlinedButton(onClick = onSilence) { Text("Silence") }
+            }
+            OutlinedTextField(
+                value = saisie,
+                onValueChange = { saisie = it },
+                label = { Text("Écrire une commande") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(
+                enabled = saisie.isNotBlank(),
+                onClick = {
+                    onCommande(saisie)
+                    saisie = ""
+                },
+            ) { Text("Envoyer") }
+        }
     }
 }

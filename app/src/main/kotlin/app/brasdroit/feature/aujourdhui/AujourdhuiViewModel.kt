@@ -9,6 +9,10 @@ import app.brasdroit.domain.planning.Parametres
 import app.brasdroit.domain.planning.Plan
 import app.brasdroit.domain.planning.Planificateur
 import app.brasdroit.domain.planning.Tache
+import app.brasdroit.voix.ContexteVocal
+import app.brasdroit.voix.EtatVoix
+import app.brasdroit.voix.ExecuteurCommande
+import app.brasdroit.voix.Voix
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -41,6 +46,7 @@ data class EtatAujourdhui(
     val date: LocalDate,
     val agendaAutorise: Boolean,
     val plan: Plan,
+    val taches: List<Tache>,
     /** Événement en cours ou prochain événement de la journée. */
     val prochain: Evenement?,
     val lignes: List<LigneJournee>,
@@ -55,6 +61,8 @@ class AujourdhuiViewModel
     constructor(
         private val agenda: AgendaRepository,
         taches: TacheRepository,
+        private val voix: Voix,
+        private val executeur: ExecuteurCommande,
     ) : ViewModel() {
         val parametres = Parametres()
         private val autorise = MutableStateFlow(agenda.autorise())
@@ -82,8 +90,32 @@ class AujourdhuiViewModel
                 .mapLatest { construire(it) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PERIODE_HORLOGE_MS), null)
 
+        val etatVoix: StateFlow<EtatVoix> = voix.etat
+
+        private val _reponse = MutableStateFlow<String?>(null)
+
+        /** Dernière phrase dite par l'assistant, gardée à l'écran pour ceux qui ne peuvent pas écouter. */
+        val reponse: StateFlow<String?> = _reponse
+
+        init {
+            voix.preparer()
+        }
+
         fun permissionChangee() {
             autorise.value = agenda.autorise()
+        }
+
+        /** Commande tapée ou, plus tard, reconnue par la voix : même chemin, mêmes règles. */
+        fun commander(texte: String) {
+            val e = etat.value ?: return
+            viewModelScope.launch {
+                val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
+                _reponse.value = executeur.executer(texte, ctx)
+            }
+        }
+
+        fun silence() {
+            voix.silence()
         }
 
         private suspend fun construire(e: Entrees): EtatAujourdhui {
@@ -121,6 +153,7 @@ class AujourdhuiViewModel
                 date = date,
                 agendaAutorise = e.autorise,
                 plan = plan,
+                taches = e.taches,
                 prochain = prochain,
                 lignes = lignes.sortedWith(compareBy({ !it.toutLaJournee }, { it.debut })),
             )

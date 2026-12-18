@@ -82,4 +82,11 @@ class BriefTest {
         val texte = Brief.bilan(1, reste)
         assertTrue(texte, "Il reste 5 : Tâche 1, Tâche 2, Tâche 3 et 2 autre(s)." in texte)
     }
+
+    @Test
+    fun `le premier rendez-vous est un evenement, jamais une tache`() {
+        val p = plan(taches = listOf(dueAujourdhui(1, duree = 30)), evenements = listOf(evt(1, h(14), h(15))))
+        val texte = Brief.matin(p, DAKAR)
+        assertTrue(texte, "Premier rendez-vous : Événement 1 à 14:00." in texte)
+    }
 }

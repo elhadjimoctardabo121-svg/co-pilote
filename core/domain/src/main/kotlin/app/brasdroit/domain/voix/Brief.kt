@@ -57,7 +57,9 @@ object Brief {
         val nbEvt = plan.evenements.size
         val nbTaches = plan.placements.size
         parties += "Journée $niveauDit : $nbEvt événement(s), $nbTaches tâche(s) placée(s)."
-        l.firstOrNull()?.let { parties += "Premier rendez-vous : ${it.titre} à ${Phrases.heure(it.debut, zone)}." }
+        plan.evenements.firstOrNull()?.let {
+            parties += "Premier rendez-vous : ${it.titre} à ${Phrases.heure(it.debut, zone)}."
+        }
         if (plan.conflits.isNotEmpty()) parties += "Attention, ${plan.conflits.size} conflit(s) dans l'agenda."
         if (plan.nonPlacees.isNotEmpty()) parties += "${plan.nonPlacees.size} tâche(s) ne tiennent pas aujourd'hui."
         plan.propositions.firstOrNull()?.let { parties += it.phrase }
@@ -82,12 +84,14 @@ object Brief {
         }
     }
 
+    /** [faitesAujourdhui] est `null` quand le nombre n'est pas connu : on ne l'invente pas. */
     fun bilan(
-        faitesAujourdhui: Int,
+        faitesAujourdhui: Int?,
         restantes: List<Tache>,
     ): String {
         val fait =
             when (faitesAujourdhui) {
+                null -> "Bilan de la journée."
                 0 -> "Aucune tâche terminée aujourd'hui."
                 1 -> "Une tâche terminée aujourd'hui."
                 else -> "$faitesAujourdhui tâches terminées aujourd'hui."
