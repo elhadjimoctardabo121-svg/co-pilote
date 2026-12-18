@@ -16,7 +16,9 @@ import javax.inject.Singleton
 object ModuleDonnees {
     @Provides
     @Singleton
-    fun base(@ApplicationContext contexte: Context): BaseDeDonnees = BaseDeDonnees.creer(contexte)
+    fun base(
+        @ApplicationContext contexte: Context,
+    ): BaseDeDonnees = BaseDeDonnees.creer(contexte)
 
     @Provides
     fun categorieDao(base: BaseDeDonnees): CategorieDao = base.categorieDao()

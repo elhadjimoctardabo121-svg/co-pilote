@@ -56,11 +56,12 @@ fun EcranAujourdhui(viewModel: AujourdhuiViewModel = hiltViewModel()) {
             ) {
                 IllustrationVide()
                 Text(
-                    text = if (etat.nombreTachesDuJour == 0) {
-                        stringResource(R.string.aujourdhui_rien)
-                    } else {
-                        stringResource(R.string.aujourdhui_n_taches, etat.nombreTachesDuJour)
-                    },
+                    text =
+                        if (etat.nombreTachesDuJour == 0) {
+                            stringResource(R.string.aujourdhui_rien)
+                        } else {
+                            stringResource(R.string.aujourdhui_n_taches, etat.nombreTachesDuJour)
+                        },
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                 )
@@ -74,10 +75,11 @@ fun EcranAujourdhui(viewModel: AujourdhuiViewModel = hiltViewModel()) {
             // Micro permanent : inerte tant que la voix (P2) n'est pas branchée.
             FloatingActionButton(
                 onClick = {},
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(64.dp)
-                    .semantics { contentDescription = "Micro, bientôt disponible" },
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(64.dp)
+                        .semantics { contentDescription = "Micro, bientôt disponible" },
             ) {
                 Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
             }
@@ -94,7 +96,14 @@ private fun IllustrationVide() {
         drawRoundRect(fond, size = Size(size.width, size.height), cornerRadius = CornerRadius(32.dp.toPx()))
         val centre = Offset(size.width / 2, size.height / 2)
         drawCircle(Color.Transparent, radius = 40.dp.toPx(), center = centre)
-        drawCircle(trait, radius = 40.dp.toPx(), center = centre, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx()))
+        drawCircle(
+            trait,
+            radius = 40.dp.toPx(),
+            center = centre,
+            style =
+                androidx.compose.ui.graphics.drawscope
+                    .Stroke(width = 4.dp.toPx()),
+        )
         drawLine(trait, centre, Offset(centre.x, centre.y - 28.dp.toPx()), strokeWidth = 4.dp.toPx())
         drawLine(trait, centre, Offset(centre.x + 20.dp.toPx(), centre.y), strokeWidth = 4.dp.toPx())
     }

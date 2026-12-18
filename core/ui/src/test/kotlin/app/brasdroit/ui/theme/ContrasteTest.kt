@@ -17,7 +17,10 @@ class ContrasteTest {
         return 0.2126 * canal(r) + 0.7152 * canal(g) + 0.0722 * canal(b)
     }
 
-    private fun contraste(a: Long, b: Long): Double {
+    private fun contraste(
+        a: Long,
+        b: Long,
+    ): Double {
         val la = luminance(a)
         val lb = luminance(b)
         return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)

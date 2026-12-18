@@ -20,7 +20,10 @@ interface TacheDao {
     suspend fun inserer(tache: TacheEntite): Long
 
     @Query("SELECT * FROM tache WHERE faite = 0 AND echeanceMs >= :debutMs AND echeanceMs < :finMs ORDER BY echeanceMs")
-    fun duJour(debutMs: Long, finMs: Long): Flow<List<TacheEntite>>
+    fun duJour(
+        debutMs: Long,
+        finMs: Long,
+    ): Flow<List<TacheEntite>>
 
     @Query("SELECT COUNT(*) FROM tache")
     suspend fun compter(): Int

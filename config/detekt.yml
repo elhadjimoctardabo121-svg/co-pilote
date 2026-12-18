@@ -1,0 +1,16 @@
+# Surcharges minimales de la configuration par défaut de detekt 2.
+style:
+  MagicNumber:
+    active: false   # les constantes métier sont nommées ou testées ; trop bruyant en Compose
+  MaxLineLength:
+    maxLineLength: 120
+  ReturnCount:
+    max: 4
+complexity:
+  LongMethod:
+    allowedLines: 60
+  TooManyFunctions:
+    allowedFunctionsPerFile: 20
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']

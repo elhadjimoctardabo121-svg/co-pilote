@@ -14,13 +14,15 @@ import app.brasdroit.domain.CategoriesParDefaut
 )
 abstract class BaseDeDonnees : RoomDatabase() {
     abstract fun categorieDao(): CategorieDao
+
     abstract fun tacheDao(): TacheDao
 
     companion object {
         const val NOM = "bras-droit.db"
 
         fun creer(contexte: Context): BaseDeDonnees =
-            Room.databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
+            Room
+                .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
                 .addCallback(SemisInitial)
                 .build()
     }

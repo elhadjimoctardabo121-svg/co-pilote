@@ -6,6 +6,19 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.hilt) apply false
     alias(libs.plugins.room) apply false
+    alias(libs.plugins.ktlint) apply false
+    alias(libs.plugins.detekt) apply false
+}
+
+subprojects {
+    apply(plugin = "org.jlleitschuh.gradle.ktlint")
+    apply(plugin = "dev.detekt")
+
+    extensions.configure<dev.detekt.gradle.extensions.DetektExtension> {
+        buildUponDefaultConfig = true
+        config.setFrom(rootProject.file("config/detekt.yml"))
+        source.setFrom("src/main/kotlin", "src/test/kotlin")
+    }
 }
 
 // Hilt 2.61 embarque kotlin-metadata-jvm 2.4.0, trop ancien pour lire les classes Kotlin 2.5.

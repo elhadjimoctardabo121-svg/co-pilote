@@ -11,6 +11,8 @@ Les versions exactes sont dans `gradle/libs.versions.toml`.
 | Dagger / Hilt, AndroidX Hilt | Injection de dépendances | Apache 2.0 | oui |
 | JUnit 4 | Tests unitaires | EPL 1.0 | **non** (tests seulement) |
 | Gradle, Android Gradle Plugin, KSP | Outils de build | Apache 2.0 | non |
+| ktlint (plugin ktlint-gradle) | Style du code | MIT | non |
+| detekt 2.0.0-alpha.8 | Analyse statique | Apache 2.0 | non (version alpha, outil de développement seulement) |
 
 ## À vérifier avant adoption (phases suivantes)
 

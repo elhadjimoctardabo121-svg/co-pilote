@@ -6,10 +6,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import app.brasdroit.feature.aujourdhui.EcranAujourdhui
 
-object Routes {
-    const val AUJOURDHUI = "aujourdhui"
-}
-
 /** Pour l'instant une seule destination ; Agenda, Tâches et E-mails arrivent dans les phases suivantes. */
 @Composable
 fun NavigationPrincipale() {

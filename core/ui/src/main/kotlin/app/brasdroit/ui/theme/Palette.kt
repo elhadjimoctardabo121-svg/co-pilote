@@ -15,14 +15,15 @@ object Palette {
     const val CRITIQUE_PROPOSE: Long = 0xFFA63D2F
 
     /** Paires (fond, texte) réellement utilisées par les thèmes. Vérifiées par test (≥ 4,5:1). */
-    val pairesFondTexte: List<Triple<String, Long, Long>> = listOf(
-        Triple("clair : fond / texte", BEIGE_CLAIR, BLEU_NUIT),
-        Triple("clair : carte / texte", BLANC, BLEU_NUIT),
-        Triple("clair : bouton / texte", BLEU_NUIT, BLANC),
-        Triple("clair : accent / texte", BEIGE_SOUTENU, BLEU_NUIT),
-        Triple("sombre : fond / texte", BLEU_NUIT, BLANC),
-        Triple("sombre : carte / texte", BLEU_NUIT_2, BLANC),
-        Triple("sombre : bouton / texte", BEIGE_SOUTENU, BLEU_NUIT),
-        Triple("critique proposé / blanc", CRITIQUE_PROPOSE, BLANC),
-    )
+    val pairesFondTexte: List<Triple<String, Long, Long>> =
+        listOf(
+            Triple("clair : fond / texte", BEIGE_CLAIR, BLEU_NUIT),
+            Triple("clair : carte / texte", BLANC, BLEU_NUIT),
+            Triple("clair : bouton / texte", BLEU_NUIT, BLANC),
+            Triple("clair : accent / texte", BEIGE_SOUTENU, BLEU_NUIT),
+            Triple("sombre : fond / texte", BLEU_NUIT, BLANC),
+            Triple("sombre : carte / texte", BLEU_NUIT_2, BLANC),
+            Triple("sombre : bouton / texte", BEIGE_SOUTENU, BLEU_NUIT),
+            Triple("critique proposé / blanc", CRITIQUE_PROPOSE, BLANC),
+        )
 }
