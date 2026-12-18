@@ -2,46 +2,127 @@ package app.brasdroit.feature.aujourdhui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.brasdroit.data.db.CategorieDao
-import app.brasdroit.data.db.TacheDao
+import app.brasdroit.data.agenda.AgendaRepository
+import app.brasdroit.data.taches.TacheRepository
+import app.brasdroit.domain.planning.Evenement
+import app.brasdroit.domain.planning.Parametres
+import app.brasdroit.domain.planning.Plan
+import app.brasdroit.domain.planning.Planificateur
+import app.brasdroit.domain.planning.Tache
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 import javax.inject.Inject
 
-data class EtatAujourdhui(
-    val date: LocalDate,
-    val nombreTachesDuJour: Int = 0,
-    val nombreCategories: Int = 0,
+/** Une ligne de la journée : un événement d'agenda ou une tâche planifiée. */
+data class LigneJournee(
+    val debut: Instant,
+    val fin: Instant,
+    val titre: String,
+    val detail: String,
+    val estEvenement: Boolean,
+    val toutLaJournee: Boolean = false,
 )
 
+data class EtatAujourdhui(
+    val maintenant: Instant,
+    val date: LocalDate,
+    val agendaAutorise: Boolean,
+    val plan: Plan,
+    /** Événement en cours ou prochain événement de la journée. */
+    val prochain: Evenement?,
+    val lignes: List<LigneJournee>,
+)
+
+private const val PERIODE_HORLOGE_MS = 60_000L
+
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class AujourdhuiViewModel
     @Inject
     constructor(
-        tacheDao: TacheDao,
-        categorieDao: CategorieDao,
+        private val agenda: AgendaRepository,
+        taches: TacheRepository,
     ) : ViewModel() {
-        private val zone = ZoneId.of("Africa/Dakar")
-        private val aujourdhui: LocalDate = LocalDate.now(zone)
+        val parametres = Parametres()
+        private val autorise = MutableStateFlow(agenda.autorise())
+        private val horloge =
+            flow {
+                while (true) {
+                    emit(Instant.now())
+                    delay(PERIODE_HORLOGE_MS)
+                }
+            }
 
-        val etat: StateFlow<EtatAujourdhui> =
+        private class Entrees(
+            val taches: List<Tache>,
+            val autorise: Boolean,
+            val maintenant: Instant,
+        )
+
+        val etat: StateFlow<EtatAujourdhui?> =
             combine(
-                tacheDao.duJour(
-                    debutMs = aujourdhui.atStartOfDay(zone).toInstant().toEpochMilli(),
-                    finMs =
-                        aujourdhui
-                            .plusDays(1)
-                            .atStartOfDay(zone)
-                            .toInstant()
-                            .toEpochMilli(),
-                ),
-                categorieDao.toutes(),
-            ) { taches, categories ->
-                EtatAujourdhui(aujourdhui, taches.size, categories.size)
-            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EtatAujourdhui(aujourdhui))
+                taches.actives(),
+                agenda.changements().onStart { emit(Unit) },
+                autorise,
+                horloge,
+            ) { liste, _, droit, maintenant -> Entrees(liste, droit, maintenant) }
+                .mapLatest { construire(it) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PERIODE_HORLOGE_MS), null)
+
+        fun permissionChangee() {
+            autorise.value = agenda.autorise()
+        }
+
+        private suspend fun construire(e: Entrees): EtatAujourdhui {
+            val zone = parametres.zone
+            val date = e.maintenant.atZone(zone).toLocalDate()
+            val evenements = withContext(Dispatchers.IO) { agenda.evenements(date, zone) }
+            val plan = Planificateur.planifier(date, e.taches, evenements, parametres, e.maintenant)
+            val prochain = plan.evenements.firstOrNull { it.fin.isAfter(e.maintenant) }
+
+            val lignes =
+                plan.evenementsToutLaJournee.map {
+                    LigneJournee(
+                        it.debut,
+                        it.fin,
+                        it.titre,
+                        "Toute la journée",
+                        estEvenement = true,
+                        toutLaJournee = true,
+                    )
+                } +
+                    plan.evenements.map {
+                        LigneJournee(it.debut, it.fin, it.titre, "Agenda", estEvenement = true)
+                    } +
+                    plan.placements.map {
+                        LigneJournee(
+                            it.creneau.debut,
+                            it.creneau.fin,
+                            it.tache.titre,
+                            "${it.tache.categorie} · ${it.raison}",
+                            estEvenement = false,
+                        )
+                    }
+            return EtatAujourdhui(
+                maintenant = e.maintenant,
+                date = date,
+                agendaAutorise = e.autorise,
+                plan = plan,
+                prochain = prochain,
+                lignes = lignes.sortedWith(compareBy({ !it.toutLaJournee }, { it.debut })),
+            )
+        }
     }

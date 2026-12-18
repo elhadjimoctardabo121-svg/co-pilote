@@ -1,110 +1,213 @@
 package app.brasdroit.feature.aujourdhui
 
-import androidx.compose.foundation.Canvas
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.R
+import app.brasdroit.domain.planning.NiveauCharge
+import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.ui.theme.Espaces
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun EcranAujourdhui(viewModel: AujourdhuiViewModel = hiltViewModel()) {
+fun EcranAujourdhui(
+    modifier: Modifier = Modifier,
+    viewModel: AujourdhuiViewModel = hiltViewModel(),
+) {
     val etat by viewModel.etat.collectAsStateWithLifecycle()
-    val date = etat.date
-    val jour = date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() }
-    val dateLongue = date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH))
+    val lanceur =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.permissionChangee() }
+    LifecycleResumeEffect(Unit) {
+        viewModel.permissionChangee()
+        onPauseOrDispose {}
+    }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(Espaces.l)) {
-            Column(verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
-                Text(stringResource(R.string.aujourdhui_titre), style = MaterialTheme.typography.headlineMedium)
-                Text("$jour $dateLongue", style = MaterialTheme.typography.titleMedium)
-            }
-
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Espaces.l),
+    Box(modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l)) {
+        val e = etat
+        if (e == null) {
+            Text("Chargement…", modifier = Modifier.align(Alignment.Center))
+        } else {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(Espaces.m),
+                modifier = Modifier.fillMaxSize(),
             ) {
-                IllustrationVide()
-                Text(
-                    text =
-                        if (etat.nombreTachesDuJour == 0) {
-                            stringResource(R.string.aujourdhui_rien)
-                        } else {
-                            stringResource(R.string.aujourdhui_n_taches, etat.nombreTachesDuJour)
-                        },
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.aujourdhui_aide),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                )
+                item { EnTete(e) }
+                if (!e.agendaAutorise) {
+                    item { CarteAgenda { lanceur.launch(Manifest.permission.READ_CALENDAR) } }
+                }
+                item { CarteProchain(e, viewModel.parametres.zone) }
+                item { CarteCharge(e) }
+                items(e.plan.propositions) { proposition ->
+                    Text("• ${proposition.phrase}", style = MaterialTheme.typography.bodyMedium)
+                }
+                if (e.plan.conflits.isNotEmpty()) {
+                    item {
+                        Text(
+                            "Attention : ${e.plan.conflits.size} conflit(s) dans l'agenda.",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                item { Text("Votre journée", style = MaterialTheme.typography.titleMedium) }
+                if (e.lignes.isEmpty()) {
+                    item { Text("Rien de prévu aujourd'hui.", style = MaterialTheme.typography.bodyLarge) }
+                }
+                items(e.lignes) { LigneJourneeVue(it, viewModel.parametres.zone) }
+                item { Spacer(Modifier.size(88.dp)) }
             }
+        }
 
-            // Micro permanent : inerte tant que la voix (P2) n'est pas branchée.
-            FloatingActionButton(
-                onClick = {},
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(64.dp)
-                        .semantics { contentDescription = "Micro, bientôt disponible" },
-            ) {
-                Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
+        // Micro permanent : inerte tant que la voix (P2) n'est pas branchée.
+        FloatingActionButton(
+            onClick = {},
+            modifier =
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(bottom = Espaces.l)
+                    .size(64.dp)
+                    .semantics { contentDescription = "Micro, bientôt disponible" },
+        ) {
+            Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
+        }
+    }
+}
+
+@Composable
+private fun EnTete(e: EtatAujourdhui) {
+    val jour =
+        e.date.dayOfWeek
+            .getDisplayName(TextStyle.FULL, Locale.FRENCH)
+            .replaceFirstChar { it.uppercase() }
+    val date = e.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH))
+    Column(modifier = Modifier.padding(top = Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+        Text("Aujourd'hui", style = MaterialTheme.typography.headlineMedium)
+        Text("$jour $date", style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun CarteAgenda(onAutoriser: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Agenda non connecté", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Pour voir vos événements, l'application lit en lecture seule l'agenda déjà présent sur ce " +
+                    "téléphone. Rien n'est envoyé sur Internet.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = onAutoriser, modifier = Modifier.padding(top = Espaces.xs)) {
+                Text("Autoriser la lecture de l'agenda")
             }
         }
     }
 }
 
-/** Petite illustration d'état vide : un cadran stylisé, dessiné en vectoriel. */
 @Composable
-private fun IllustrationVide() {
-    val trait = MaterialTheme.colorScheme.primary
-    val fond = MaterialTheme.colorScheme.primaryContainer
-    Canvas(modifier = Modifier.size(120.dp)) {
-        drawRoundRect(fond, size = Size(size.width, size.height), cornerRadius = CornerRadius(32.dp.toPx()))
-        val centre = Offset(size.width / 2, size.height / 2)
-        drawCircle(Color.Transparent, radius = 40.dp.toPx(), center = centre)
-        drawCircle(
-            trait,
-            radius = 40.dp.toPx(),
-            center = centre,
-            style =
-                androidx.compose.ui.graphics.drawscope
-                    .Stroke(width = 4.dp.toPx()),
-        )
-        drawLine(trait, centre, Offset(centre.x, centre.y - 28.dp.toPx()), strokeWidth = 4.dp.toPx())
-        drawLine(trait, centre, Offset(centre.x + 20.dp.toPx(), centre.y), strokeWidth = 4.dp.toPx())
+private fun CarteProchain(
+    e: EtatAujourdhui,
+    zone: java.time.ZoneId,
+) {
+    Card {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+            Text("Prochain événement", style = MaterialTheme.typography.labelLarge)
+            val p = e.prochain
+            if (p == null) {
+                Text("Aucun événement à venir aujourd'hui.", style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Text(p.titre, style = MaterialTheme.typography.titleLarge)
+                val rebours = Phrases.compteARebours(e.maintenant, p.debut, p.fin, zone)
+                Text(
+                    "${Phrases.heure(p.debut, zone)}–${Phrases.heure(p.fin, zone)} · $rebours",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarteCharge(e: EtatAujourdhui) {
+    val c = e.plan.charge
+    val libelle =
+        when (c.niveau) {
+            NiveauCharge.LEGERE -> "Journée légère"
+            NiveauCharge.NORMALE -> "Journée normale"
+            NiveauCharge.CHARGEE -> "Journée chargée"
+            NiveauCharge.SURCHARGE -> "Surcharge : tout ne tiendra pas"
+        }
+    Card {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+            Text(libelle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "À faire : ${duree(c.minutesDemandees)} · temps utilisable : ${duree(c.minutesUtilisables)} " +
+                    "(sur ${duree(c.minutesLibres)} libres, marge de 15 % réservée).",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LigneJourneeVue(
+    ligne: LigneJournee,
+    zone: java.time.ZoneId,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaces.m)) {
+        val horaire =
+            if (ligne.toutLaJournee) {
+                "Journée"
+            } else {
+                "${Phrases.heure(ligne.debut, zone)}\n${Phrases.heure(ligne.fin, zone)}"
+            }
+        Text(horaire, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(56.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            val type = if (ligne.estEvenement) "Événement" else "Tâche"
+            Text(ligne.titre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("$type · ${ligne.detail}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun duree(minutes: Long): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h == 0L -> "$m min"
+        m == 0L -> "$h h"
+        else -> "$h h ${m.toString().padStart(2, '0')}"
     }
 }

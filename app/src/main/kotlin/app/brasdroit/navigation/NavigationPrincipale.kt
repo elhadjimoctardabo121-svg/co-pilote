@@ -1,16 +1,67 @@
 package app.brasdroit.navigation
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.brasdroit.R
 import app.brasdroit.feature.aujourdhui.EcranAujourdhui
+import app.brasdroit.feature.taches.EcranTaches
 
-/** Pour l'instant une seule destination ; Agenda, Tâches et E-mails arrivent dans les phases suivantes. */
+private data class Onglet(
+    val route: String,
+    val libelle: String,
+    val icone: Int,
+)
+
+private val ONGLETS =
+    listOf(
+        Onglet(Routes.AUJOURDHUI, "Aujourd'hui", R.drawable.ic_aujourdhui),
+        Onglet(Routes.TACHES, "Tâches", R.drawable.ic_taches),
+    )
+
+/** Agenda complet et E-mails arriveront dans les phases suivantes. */
 @Composable
 fun NavigationPrincipale() {
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = Routes.AUJOURDHUI) {
-        composable(Routes.AUJOURDHUI) { EcranAujourdhui() }
+    val routeCourante =
+        nav
+            .currentBackStackEntryAsState()
+            .value
+            ?.destination
+            ?.route
+    Scaffold(
+        bottomBar = {
+            NavigationBar {
+                ONGLETS.forEach { onglet ->
+                    NavigationBarItem(
+                        selected = routeCourante == onglet.route,
+                        onClick = {
+                            nav.navigate(onglet.route) {
+                                popUpTo(Routes.AUJOURDHUI)
+                                launchSingleTop = true
+                            }
+                        },
+                        icon = { Icon(painterResource(onglet.icone), contentDescription = null) },
+                        label = { Text(onglet.libelle) },
+                    )
+                }
+            }
+        },
+    ) { interieur ->
+        NavHost(navController = nav, startDestination = Routes.AUJOURDHUI) {
+            composable(Routes.AUJOURDHUI) { EcranAujourdhui(Modifier.padding(interieur)) }
+            composable(Routes.TACHES) { EcranTaches(Modifier.padding(interieur)) }
+        }
     }
 }
