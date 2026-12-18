@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 0.3.0 — P2a Voix : parler et comprendre des commandes (2026-12-18)
+
+- Analyseur de commandes françaises par règles (quoi maintenant, ma journée, bilan, ajoute, fait, reporte, répète, silence) ; les titres gardent leurs accents. 18 tests.
+- Textes du brief du matin, du bilan et de « quoi maintenant » générés à partir du plan, sans rien inventer.
+- Lecture à voix haute par la synthèse d'Android, en français ; message à l'écran si la voix française manque.
+- Carte « Votre bras droit » : boutons et champ de commande écrite ; la réponse reste affichée.
+- Une tâche n'est désignée que si un seul titre correspond ; sinon l'assistant le dit.
+- **Pas encore fait** : reconnaissance vocale Vosk (micro inerte), brief automatique à 10:00 et bilan à 20:00, rappels (P3). Raison pour Vosk : l'émulateur n'a pas de micro, je ne peux pas le tester honnêtement.
+- **Non vérifié** : la qualité de la voix sur le TECNO. L'émulateur n'a pas de son : j'ai vu la réponse s'afficher, pas entendu.
+
 ## 0.2.0 — P1 Agenda, tâches et planificateur (2026-12-18)
 
 - Planificateur déterministe en Kotlin pur (créneaux libres, score de priorité, charge, prévisions 7 jours, réajustement, règle de report) : 94 tests unitaires verts.
