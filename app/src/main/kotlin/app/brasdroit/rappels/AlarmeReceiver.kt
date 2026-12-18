@@ -4,11 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import app.brasdroit.domain.rappels.Horaires
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.domain.rappels.TypeRappel
 import app.brasdroit.domain.voix.Brief
+import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.voix.Voix
 import app.brasdroit.voix.restantesDuJour
 import dagger.hilt.android.AndroidEntryPoint
@@ -27,6 +27,8 @@ class AlarmeReceiver : BroadcastReceiver() {
     @Inject lateinit var programmateur: Programmateur
 
     @Inject lateinit var voix: Voix
+
+    @Inject lateinit var reglages: ReglagesDepot
 
     override fun onReceive(
         contexte: Context,
@@ -64,13 +66,23 @@ class AlarmeReceiver : BroadcastReceiver() {
         maintenant: Instant,
     ): String {
         val zone = plans.parametres.zone
+        val avance = reglages.actuels.horaires().avanceMinutes
         return when (rappel.type) {
             TypeRappel.BRIEF -> Brief.matin(plans.calculer(maintenant).plan, zone)
             TypeRappel.BILAN -> {
                 val jour = plans.calculer(maintenant)
                 Brief.bilan(null, restantesDuJour(jour.taches, maintenant, zone))
             }
-            else -> Rappels.phrase(rappel, zone, debut = rappel.quand.plusSeconds(Horaires().avanceMinutes * SECONDES))
+            else ->
+                Rappels.phrase(
+                    rappel,
+                    zone,
+                    avanceMinutes = avance,
+                    debut =
+                        rappel.quand.plusSeconds(
+                            avance * SECONDES,
+                        ),
+                )
         }
     }
 
@@ -78,7 +90,7 @@ class AlarmeReceiver : BroadcastReceiver() {
         when (rappel.type) {
             TypeRappel.BRIEF -> "Brief du matin"
             TypeRappel.BILAN -> "Bilan du soir"
-            TypeRappel.ANTICIPE -> "Dans 30 minutes"
+            TypeRappel.ANTICIPE -> "Dans ${reglages.actuels.avanceMinutes} minutes"
             TypeRappel.A_LHEURE -> "C'est l'heure"
         }
 

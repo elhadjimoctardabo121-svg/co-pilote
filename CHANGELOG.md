@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.6.0 — Écran de réglages (2026-12-18)
+
+- Nouvel onglet « Réglages » : heure du brief et du bilan, avance des rappels (15, 30, 45 ou 60 min), début et fin de journée, **plages protégées** (nom, de, à ; une fin avant le début passe minuit). Aucune plage n'est préremplie : prière, repas, famille et sommeil restent à vous de donner.
+- Réglages gardés localement (préférences privées de l'application), relus sans planter même si le texte est abîmé : chaque valeur illisible retombe sur sa valeur par défaut. Modèle `Reglages` en Kotlin pur, 7 tests ; 137 au total.
+- Un changement agit tout de suite : le planificateur évite les plages protégées et les alarmes sont reprogrammées avec les nouvelles heures.
+- **Vérifié sur l'émulateur** : passage de l'avance à 15 min (alarmes déplacées de 07:30 à 07:45, de 09:30 à 09:45) ; ajout d'une plage 12:00–13:00 : plus aucune tâche placée entre 12:00 et 13:00 ; réglages conservés après arrêt forcé de l'application.
+- **Non vérifié** : les sélecteurs d'heure (TimePicker) n'ont pas été manipulés à l'écran ; changement de l'heure du brief ou de la journée non essayé sur appareil ; refus d'une journée incohérente seulement couvert par les tests.
+- Le fuseau (Africa/Dakar) n'est pas un réglage.
+
 ## 0.5.0 — P3a Brief, bilan et rappels (2026-12-18)
 
 - Calcul des rappels en Kotlin pur (`Rappels`) : brief à 10:00, bilan à 20:00, et pour chaque événement d'agenda ou tâche placée un rappel 30 minutes avant puis à l'heure. Horizon 36 h, rien de passé, clés stables. 10 tests ; 130 au total.

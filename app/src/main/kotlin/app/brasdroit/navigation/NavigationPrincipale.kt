@@ -16,6 +16,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.brasdroit.R
 import app.brasdroit.feature.aujourdhui.EcranAujourdhui
+import app.brasdroit.feature.reglages.EcranReglages
 import app.brasdroit.feature.taches.EcranTaches
 
 private data class Onglet(
@@ -28,6 +29,7 @@ private val ONGLETS =
     listOf(
         Onglet(Routes.AUJOURDHUI, "Aujourd'hui", R.drawable.ic_aujourdhui),
         Onglet(Routes.TACHES, "Tâches", R.drawable.ic_taches),
+        Onglet(Routes.REGLAGES, "Réglages", R.drawable.ic_reglages),
     )
 
 /** Agenda complet et E-mails arriveront dans les phases suivantes. */
@@ -62,6 +64,7 @@ fun NavigationPrincipale() {
         NavHost(navController = nav, startDestination = Routes.AUJOURDHUI) {
             composable(Routes.AUJOURDHUI) { EcranAujourdhui(Modifier.padding(interieur)) }
             composable(Routes.TACHES) { EcranTaches(Modifier.padding(interieur)) }
+            composable(Routes.REGLAGES) { EcranReglages(Modifier.padding(interieur)) }
         }
     }
 }

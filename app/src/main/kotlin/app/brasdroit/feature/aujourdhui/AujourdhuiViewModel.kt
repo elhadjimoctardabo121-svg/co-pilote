@@ -15,6 +15,7 @@ import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.Reponse
 import app.brasdroit.rappels.Programmateur
+import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.voix.ContexteVocal
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
@@ -76,8 +77,9 @@ class AujourdhuiViewModel
         private val ecoute: Ecoute,
         private val modele: ModeleVosk,
         private val programmateur: Programmateur,
+        private val reglages: ReglagesDepot,
     ) : ViewModel() {
-        val parametres = Parametres()
+        val parametres: Parametres get() = reglages.actuels.parametres()
         private val autorise = MutableStateFlow(agenda.autorise())
         private val horloge =
             flow {
@@ -99,7 +101,8 @@ class AujourdhuiViewModel
                 agenda.changements().onStart { emit(Unit) },
                 autorise,
                 horloge,
-            ) { liste, _, droit, maintenant -> Entrees(liste, droit, maintenant) }
+                reglages.flux,
+            ) { liste, _, droit, maintenant, _ -> Entrees(liste, droit, maintenant) }
                 .mapLatest { construire(it) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(PERIODE_HORLOGE_MS), null)
 
@@ -123,7 +126,12 @@ class AujourdhuiViewModel
             voix.preparer()
             // Les rappels suivent l'agenda et les tâches : on les recalcule à chaque changement.
             viewModelScope.launch {
-                combine(taches.actives(), agenda.changements().onStart { emit(Unit) }, autorise) { _, _, _ -> }
+                combine(
+                    taches.actives(),
+                    agenda.changements().onStart { emit(Unit) },
+                    autorise,
+                    reglages.flux,
+                ) { _, _, _, _ -> }
                     .collect { programmateur.reprogrammer() }
             }
         }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
+import app.brasdroit.reglages.ReglagesDepot
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import javax.inject.Inject
@@ -21,6 +22,7 @@ class Programmateur
     constructor(
         @ApplicationContext private val contexte: Context,
         private val plans: PlanDuJour,
+        private val reglages: ReglagesDepot,
     ) {
         private val alarmes = contexte.getSystemService(AlarmManager::class.java)
         private val memoire = contexte.getSharedPreferences("rappels", Context.MODE_PRIVATE)
@@ -34,6 +36,7 @@ class Programmateur
                     zone,
                     jour.plan.evenements + jour.evenementsDemain,
                     jour.plan.placements,
+                    reglages.actuels.horaires(),
                 )
             val anciennes = memoire.getStringSet(CLES, emptySet()).orEmpty()
             val nouvelles = rappels.map { it.cle }.toSet()

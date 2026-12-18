@@ -1,0 +1,84 @@
+package app.brasdroit.domain.reglages
+
+import app.brasdroit.domain.planning.Parametres
+import app.brasdroit.domain.planning.PlageProtegee
+import app.brasdroit.domain.rappels.Horaires
+import java.time.LocalTime
+import java.time.format.DateTimeParseException
+
+/**
+ * Ce que l'utilisateur règle lui-même. Aucune plage protégée n'est préremplie : prière, repas, famille et sommeil
+ * sont à saisir, jamais devinés.
+ */
+data class Reglages(
+    val brief: LocalTime = LocalTime.of(10, 0),
+    val bilan: LocalTime = LocalTime.of(20, 0),
+    val avanceMinutes: Int = 30,
+    val debutJournee: LocalTime = LocalTime.of(7, 0),
+    val finJournee: LocalTime = LocalTime.of(21, 0),
+    val plages: List<PlageProtegee> = emptyList(),
+) {
+    init {
+        require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
+        require(debutJournee.isBefore(finJournee)) { "La journée doit finir après son début." }
+    }
+
+    fun parametres(): Parametres =
+        Parametres(debutJournee = debutJournee, finJournee = finJournee, plagesProtegees = plages)
+
+    fun horaires(): Horaires = Horaires(brief, bilan, avanceMinutes.toLong())
+
+    /** Texte simple, une ligne par réglage, relu par [decoder]. */
+    fun encoder(): String =
+        buildList {
+            add("brief=$brief")
+            add("bilan=$bilan")
+            add("avance=$avanceMinutes")
+            add("debut=$debutJournee")
+            add("fin=$finJournee")
+            plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
+        }.joinToString("\n")
+
+    companion object {
+        const val AVANCE_MIN = 5
+        const val AVANCE_MAX = 120
+
+        private fun nettoye(nom: String) = nom.replace('|', ' ').replace('\n', ' ').trim()
+
+        /** Relit un texte abîmé sans planter : chaque valeur illisible retombe sur sa valeur par défaut. */
+        fun decoder(texte: String?): Reglages {
+            val defauts = Reglages()
+            if (texte.isNullOrBlank()) return defauts
+            val lignes = texte.lines().mapNotNull { l -> l.split('=', limit = 2).takeIf { it.size == 2 } }
+
+            fun valeur(cle: String) = lignes.firstOrNull { it[0] == cle }?.get(1)
+            val debut = heure(valeur("debut")) ?: defauts.debutJournee
+            val fin = heure(valeur("fin")) ?: defauts.finJournee
+            val journeeValide = debut.isBefore(fin)
+            return Reglages(
+                brief = heure(valeur("brief")) ?: defauts.brief,
+                bilan = heure(valeur("bilan")) ?: defauts.bilan,
+                avanceMinutes =
+                    valeur("avance")?.toIntOrNull()?.takeIf { it in AVANCE_MIN..AVANCE_MAX } ?: defauts.avanceMinutes,
+                debutJournee = if (journeeValide) debut else defauts.debutJournee,
+                finJournee = if (journeeValide) fin else defauts.finJournee,
+                plages = lignes.filter { it[0] == "plage" }.mapNotNull { plage(it[1]) },
+            )
+        }
+
+        private fun heure(texte: String?): LocalTime? =
+            try {
+                texte?.let { LocalTime.parse(it) }
+            } catch (_: DateTimeParseException) {
+                null
+            }
+
+        private fun plage(texte: String): PlageProtegee? {
+            val morceaux = texte.split('|')
+            if (morceaux.size != 3 || morceaux[0].isBlank()) return null
+            val debut = heure(morceaux[1]) ?: return null
+            val fin = heure(morceaux[2]) ?: return null
+            return if (debut == fin) null else PlageProtegee(morceaux[0], debut, fin)
+        }
+    }
+}

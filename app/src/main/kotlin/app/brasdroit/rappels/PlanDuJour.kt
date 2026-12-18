@@ -7,6 +7,7 @@ import app.brasdroit.domain.planning.Parametres
 import app.brasdroit.domain.planning.Plan
 import app.brasdroit.domain.planning.Planificateur
 import app.brasdroit.domain.planning.Tache
+import app.brasdroit.reglages.ReglagesDepot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -27,8 +28,9 @@ class PlanDuJour
     constructor(
         private val agenda: AgendaRepository,
         private val depot: TacheRepository,
+        private val reglages: ReglagesDepot,
     ) {
-        val parametres = Parametres()
+        val parametres: Parametres get() = reglages.actuels.parametres()
 
         suspend fun calculer(maintenant: Instant): Jour =
             withContext(Dispatchers.IO) {

@@ -1,0 +1,223 @@
+package app.brasdroit.feature.reglages
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.domain.planning.PlageProtegee
+import app.brasdroit.domain.reglages.Reglages
+import app.brasdroit.ui.theme.Espaces
+import java.time.LocalTime
+
+private val AVANCES = listOf(15, 30, 45, 60)
+
+@Composable
+fun EcranReglages(
+    modifier: Modifier = Modifier,
+    viewModel: ReglagesViewModel = hiltViewModel(),
+) {
+    val r by viewModel.reglages.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
+        verticalArrangement = Arrangement.spacedBy(Espaces.m),
+    ) {
+        item {
+            Text(
+                "Réglages",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(top = Espaces.l),
+            )
+        }
+        message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
+        item { CarteRappels(r, viewModel) }
+        item { CarteJournee(r, viewModel) }
+        item { CartePlages(r, viewModel) }
+        item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarteRappels(
+    r: Reglages,
+    vm: ReglagesViewModel,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Rappels", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            LigneHeure("Brief du matin", r.brief, vm::brief)
+            LigneHeure("Bilan du soir", r.bilan, vm::bilan)
+            Text("Rappel avant un rendez-vous ou une tâche", style = MaterialTheme.typography.bodyMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                AVANCES.forEach { minutes ->
+                    FilterChip(
+                        selected = r.avanceMinutes == minutes,
+                        onClick = { vm.avance(minutes) },
+                        label = { Text("$minutes min") },
+                    )
+                }
+            }
+            Text("Un second rappel sonne toujours à l'heure exacte.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun CarteJournee(
+    r: Reglages,
+    vm: ReglagesViewModel,
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Journée de travail", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            LigneHeure("Début", r.debutJournee, vm::debutJournee)
+            LigneHeure("Fin", r.finJournee, vm::finJournee)
+            Text(
+                "Le planificateur ne place des tâches que dans cette plage.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CartePlages(
+    r: Reglages,
+    vm: ReglagesViewModel,
+) {
+    var ajout by remember { mutableStateOf(false) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Plages protégées", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Prière, repas, famille, sommeil : aucune tâche n'y sera placée. Rien n'est prérempli, " +
+                    "c'est à vous de les donner.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (r.plages.isEmpty()) Text("Aucune plage pour l'instant.", style = MaterialTheme.typography.bodyLarge)
+            r.plages.forEach { p ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text("${p.nom} · ${p.debut}–${p.fin}", style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { vm.supprimerPlage(p) }) { Text("Supprimer") }
+                }
+            }
+            OutlinedButton(onClick = { ajout = true }) { Text("Ajouter une plage") }
+        }
+    }
+    if (ajout) {
+        DialogueNouvellePlage(
+            onValider = {
+                vm.ajouterPlage(it)
+                ajout = false
+            },
+            onFermer = { ajout = false },
+        )
+    }
+}
+
+@Composable
+private fun LigneHeure(
+    libelle: String,
+    valeur: LocalTime,
+    onChange: (LocalTime) -> Unit,
+) {
+    var dialogue by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(libelle, style = MaterialTheme.typography.bodyLarge)
+        OutlinedButton(onClick = { dialogue = true }) { Text(valeur.toString()) }
+    }
+    if (dialogue) {
+        DialogueHeure(
+            titre = libelle,
+            initiale = valeur,
+            onValider = {
+                onChange(it)
+                dialogue = false
+            },
+            onFermer = { dialogue = false },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialogueHeure(
+    titre: String,
+    initiale: LocalTime,
+    onValider: (LocalTime) -> Unit,
+    onFermer: () -> Unit,
+) {
+    val etat = rememberTimePickerState(initiale.hour, initiale.minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onFermer,
+        title = { Text(titre) },
+        text = { TimePicker(state = etat) },
+        confirmButton = { Button(onClick = { onValider(LocalTime.of(etat.hour, etat.minute)) }) { Text("Valider") } },
+        dismissButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
+    )
+}
+
+@Composable
+private fun DialogueNouvellePlage(
+    onValider: (PlageProtegee) -> Unit,
+    onFermer: () -> Unit,
+) {
+    var nom by remember { mutableStateOf("") }
+    var debut by remember { mutableStateOf(LocalTime.of(12, 0)) }
+    var fin by remember { mutableStateOf(LocalTime.of(13, 0)) }
+    AlertDialog(
+        onDismissRequest = onFermer,
+        title = { Text("Nouvelle plage protégée") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                OutlinedTextField(nom, { nom = it }, label = { Text("Nom (ex. déjeuner)") }, singleLine = true)
+                LigneHeure("De", debut) { debut = it }
+                LigneHeure("À", fin) { fin = it }
+                Text("Si la fin est avant le début, la plage passe minuit.", style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = nom.isNotBlank() && debut != fin,
+                onClick = { onValider(PlageProtegee(nom.trim(), debut, fin)) },
+            ) { Text("Ajouter") }
+        },
+        dismissButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
+    )
+}
