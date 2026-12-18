@@ -7,6 +7,7 @@ import android.content.Intent
 import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
+import app.brasdroit.modes.ModeDepot
 import app.brasdroit.reglages.ReglagesDepot
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
@@ -24,6 +25,7 @@ class Programmateur
         @ApplicationContext private val contexte: Context,
         private val plans: PlanDuJour,
         private val reglages: ReglagesDepot,
+        private val modes: ModeDepot,
     ) {
         private val alarmes = contexte.getSystemService(AlarmManager::class.java)
         private val memoire = contexte.getSharedPreferences("rappels", Context.MODE_PRIVATE)
@@ -49,6 +51,7 @@ class Programmateur
             (anciennes - nouvelles).forEach { annuler(it) }
             rappels.forEach { programmer(it) }
             memoire.edit().putStringSet(CLES, nouvelles).apply()
+            modes.rafraichirWidget()
         }
 
         /** Les alarmes exactes demandent une autorisation ; sans elle, Android peut les décaler de quelques minutes. */

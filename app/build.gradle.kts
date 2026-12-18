@@ -78,6 +78,7 @@ dependencies {
 
     implementation(libs.vosk.android)
     implementation(libs.appauth)
+    implementation(libs.glance.appwidget)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

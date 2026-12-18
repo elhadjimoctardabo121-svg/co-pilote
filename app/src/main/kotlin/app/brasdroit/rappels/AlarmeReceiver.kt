@@ -4,11 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.domain.rappels.TypeRappel
 import app.brasdroit.domain.voix.Brief
+import app.brasdroit.modes.ModeDepot
 import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.voix.Voix
 import app.brasdroit.voix.restantesDuJour
@@ -31,6 +33,8 @@ class AlarmeReceiver : BroadcastReceiver() {
 
     @Inject lateinit var reglages: ReglagesDepot
 
+    @Inject lateinit var modes: ModeDepot
+
     override fun onReceive(
         contexte: Context,
         intent: Intent,
@@ -48,14 +52,16 @@ class AlarmeReceiver : BroadcastReceiver() {
             try {
                 val maintenant = Instant.now()
                 Log.i("AlarmeReceiver", "Sonnerie ${rappel.type} ${rappel.cle}")
-                val phrase = composer(rappel, maintenant)
+                val mode = modes.effectif(maintenant)
+                val politique = Modes.politique(mode, rappel.type)
+                val phrase = if (politique.notifier) composer(rappel, maintenant) else null
                 if (phrase == null) {
-                    Log.i("AlarmeReceiver", "Rien à dire pour ${rappel.cle} : tâche faite ou reportée")
+                    Log.i("AlarmeReceiver", "Rien à dire pour ${rappel.cle} (mode $mode, ou tâche faite/reportée)")
                 } else {
                     val notifiee = Notifications.afficher(contexte, rappel.cle.hashCode(), titreDe(rappel), phrase)
                     if (!notifiee) Log.w("AlarmeReceiver", "Notification refusée : autorisation absente")
-                    voix.parler(phrase)
-                    Log.i("AlarmeReceiver", "Phrase : $phrase")
+                    if (politique.parler) voix.parler(phrase)
+                    Log.i("AlarmeReceiver", "Phrase (voix ${if (politique.parler) "oui" else "non"}) : $phrase")
                 }
                 programmateur.reprogrammer(maintenant)
             } catch (e: IllegalStateException) {

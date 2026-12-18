@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Bras droit</string>
+    <string name="widget_description">Ce qui est en cours, la charge de la journée et le mode.</string>
     <string name="aujourdhui_titre">Aujourd’hui</string>
     <string name="aujourdhui_rien">Rien de prévu aujourd’hui</string>
     <string name="aujourdhui_n_taches">%d tâche(s) aujourd’hui</string>

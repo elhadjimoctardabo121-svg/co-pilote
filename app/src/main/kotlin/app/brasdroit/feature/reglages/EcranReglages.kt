@@ -32,10 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.domain.modes.Mode
+import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.planning.PlageProtegee
 import app.brasdroit.domain.reglages.Reglages
 import app.brasdroit.ui.theme.Espaces
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneId
 
 private val AVANCES = listOf(15, 30, 45, 60)
 private val INTERVALLES = listOf(60, 120, 180, 240)
@@ -60,11 +64,48 @@ fun EcranReglages(
             )
         }
         message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
+        item { CarteMode() }
         item { CarteRappels(r, viewModel) }
         item { CarteRelances(r, viewModel) }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }
         item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CarteMode(vm: ModeViewModel = hiltViewModel()) {
+    val actif by vm.mode.collectAsStateWithLifecycle()
+    val maintenant = Instant.now()
+    val mode = Modes.effectif(actif, maintenant)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Mode", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "Actuel : " + Modes.libelle(mode, actif.jusqua, ZoneId.of("Africa/Dakar")),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                FilterChip(selected = mode == Mode.NORMAL, onClick = vm::normal, label = { Text("Normal") })
+                FilterChip(
+                    selected = mode == Mode.CONCENTRATION,
+                    onClick = { vm.concentration(MINUTES_PAR_HEURE.toLong()) },
+                    label = { Text("Concentration 1 h") },
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { vm.concentration(2L * MINUTES_PAR_HEURE) },
+                    label = { Text("2 h") },
+                )
+                FilterChip(selected = mode == Mode.REPOS, onClick = vm::repos, label = { Text("Repos jusqu'au brief") })
+            }
+            Text(
+                "Concentration : plus de voix ni de relances, les notifications restent. Repos : en plus, " +
+                    "pas de bilan. Un mode s'arrête seul à son heure.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 
