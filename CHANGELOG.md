@@ -1,5 +1,12 @@
 # Journal des changements
 
+## Non publié — P6 en cours (2026-12-18)
+
+- Licences relues aux sources : AppAuth (Apache 2.0), JNA 5.18.1 (double LGPL 2.1 / Apache 2.0, Apache 2.0 retenue), Glance (Apache 2.0, protobuf BSD-3), Qwen3-1.7B (Apache 2.0). Voir `LICENSES.md`.
+- Build release : règles R8 (JNI llama.cpp, Vosk, JNA), signature lue dans `keystore.properties` (ignoré par git), script `scripts/creer-cle.ps1`, versionName 0.12.0.
+- APK release de 40,6 Mo essayé sur émulateur (clé jetable) : démarrage et reconnaissance vocale OK. Le moteur llama.cpp réduit n'a pas été essayé.
+- Pas fait : police (téléchargement, licence OFL à lire) et rouge brique : ils attendent votre accord.
+
 ## 0.12.0 — P5 terminée (2026-12-18)
 
 - Base Room en version 3 : date de fin des tâches (`termineeLeMs`), migration 2→3 sans perte (vérifiée sur l'émulateur avec des données existantes).

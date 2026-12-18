@@ -21,7 +21,8 @@ Statut : **version 0.12.0, en développement**. Tout fonctionne sur l'émulateur
 | Gmail en lecture seule (propositions de tâches, confirmation obligatoire) | fait, **connexion complète non testée** |
 | IA locale (llama.cpp) pour comprendre le langage libre | moteur compilé (llama.cpp), import du modèle dans Réglages ; essayé sur émulateur avec un petit modèle (qualité médiocre) ; **facultatif, inactif sans fichier** |
 | Export JSON, bilan chiffré, tâches non placées | fait (0.12.0) |
-| Finition, APK de diffusion | pas commencé (P6) |
+| APK de diffusion signé | prêt à construire (clé à créer par vous), voir ci-dessous ; essayé sur émulateur signé avec une clé jetable |
+| Finition visuelle (police, rouge brique) | non fait : attend vos choix |
 
 L'ordre est toujours le même : le **planificateur déterministe** décide, l'IA ne fera que parler.
 
@@ -48,6 +49,13 @@ Première fois seulement : `.\scripts\recuperer-llama.ps1` (code de llama.cpp, 2
 
 Lance le contrôle de style (ktlint), l'analyse statique (detekt), les tests, puis produit
 `app\build\outputs\apk\debug\app-debug.apk`.
+
+## APK de diffusion (signé)
+
+1. Une seule fois, sur votre machine : `.\scripts\creer-cle.ps1` (vous tapez le mot de passe, il n'est écrit nulle part dans git).
+   **Sauvegardez `cle-diffusion.jks` et son mot de passe ailleurs** : perdus, plus aucune mise à jour ne pourra remplacer l'application installée.
+2. `.\gradlew.bat :app:assembleRelease` donne `app/build/outputs/apk/release/app-release.apk` (≈ 40 Mo, code réduit par R8).
+   Sans clé, Gradle produit `app-release-unsigned.apk`, qu'Android refuse d'installer.
 
 ## Installer sur un téléphone
 

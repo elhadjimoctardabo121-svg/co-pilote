@@ -35,8 +35,8 @@ android {
         applicationId = "app.brasdroit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 12
+        versionName = "0.12.0"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
         manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
@@ -55,8 +55,29 @@ android {
         }
     }
 
+    // Signature de diffusion : lue dans keystore.properties (jamais commité, voir scripts/creer-cle.ps1).
+    val cle =
+        Properties().apply {
+            rootProject
+                .file("keystore.properties")
+                .takeIf { it.exists() }
+                ?.inputStream()
+                ?.use { load(it) }
+        }
+    signingConfigs {
+        if (cle.containsKey("storeFile")) {
+            create("diffusion") {
+                storeFile = rootProject.file(cle.getProperty("storeFile"))
+                storePassword = cle.getProperty("storePassword")
+                keyAlias = cle.getProperty("keyAlias")
+                keyPassword = cle.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("diffusion")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

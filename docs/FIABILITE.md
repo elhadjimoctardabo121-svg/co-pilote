@@ -76,6 +76,14 @@ Ces points demandent le vrai téléphone, votre compte ou du temps :
 - Il ne devine pas vos plages protégées, ne choisit pas pour vous quoi abandonner, et ne déplace rien sans le dire.
 - Une tâche qui ne tient pas est comptée comme « non placée » et annoncée dans le brief du matin. L'écran Aujourd'hui en affiche la liste avec la raison (plus de place, trop longue, bloquée par une dépendance) : vérifié sur l'émulateur avec une tâche de 8 h.
 
+## 5 bis. APK de diffusion (essai du 2026-12-18)
+
+- Construit avec R8 (réduction et obfuscation) : 40,6 Mo, arm64-v8a et x86_64, `versionName` 0.12.0.
+- Installé sur l'émulateur, signé avec une **clé jetable** (la vraie clé est à créer par vous) : démarrage sans plantage, base, agenda,
+  import du modèle vocal et **reconnaissance vocale démarrée (« J'écoute… »)**, donc les règles R8 pour Vosk et JNA suffisent.
+- **Non essayé en version réduite** : le moteur llama.cpp (règle de conservation du pont JNI écrite, pas exercée), Gmail, le widget.
+- La signature avec votre clé n'a pas été faite ici : la clé n'existe pas encore.
+
 ## 6. Permissions et réseau
 
 | Permission | Pourquoi | Quand |
