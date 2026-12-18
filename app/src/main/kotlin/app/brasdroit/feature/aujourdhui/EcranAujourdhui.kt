@@ -48,6 +48,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.BuildConfig
 import app.brasdroit.R
 import app.brasdroit.domain.planning.NiveauCharge
 import app.brasdroit.domain.planning.Phrases
@@ -95,7 +96,7 @@ fun EcranAujourdhui(
                 item { CarteProchain(e, viewModel.parametres.zone) }
                 item { CarteCharge(e) }
                 if (e.plan.nonPlacees.isNotEmpty()) item { CarteNonPlacees(e.plan.nonPlacees) }
-                item { CarteCourriels() }
+                if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
                 items(e.plan.propositions) { proposition ->
                     Text("• ${proposition.phrase}", style = MaterialTheme.typography.bodyMedium)
                 }

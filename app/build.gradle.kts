@@ -16,7 +16,9 @@ val local =
             ?.inputStream()
             ?.use { load(it) }
     }
-val gmailClientId: String = local.getProperty("gmail.clientId", "").trim()
+// Version publique : « ./gradlew assembleRelease -PsansGmail=true » retire Gmail (aucune carte, aucun accès).
+val sansGmail: Boolean = project.findProperty("sansGmail")?.toString() == "true"
+val gmailClientId: String = if (sansGmail) "" else local.getProperty("gmail.clientId", "").trim()
 val gmailRedirectScheme: String =
     local.getProperty("gmail.redirectScheme")?.trim()?.takeIf { it.isNotEmpty() }
         ?: gmailClientId
@@ -38,6 +40,7 @@ android {
         versionCode = 14
         versionName = "0.14.0"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
+        buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
         manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
         // Moteur de langage local (llama.cpp) : téléphone réel (arm64) et émulateur (x86_64) seulement.

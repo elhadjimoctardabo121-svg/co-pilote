@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.BuildConfig
 import app.brasdroit.domain.modes.Mode
 import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.planning.PlageProtegee
@@ -68,7 +69,7 @@ fun EcranReglages(
         item { CarteRappels(r, viewModel) }
         item { CarteRelances(r, viewModel) }
         item { CarteVerification() }
-        item { CarteCourrielsVocal() }
+        if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourrielsVocal() }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }
         item { CarteExport() }
