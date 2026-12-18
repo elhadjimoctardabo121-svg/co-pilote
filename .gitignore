@@ -1,0 +1,32 @@
+# Secrets et signature
+*.jks
+*.keystore
+*.pem
+*.p12
+.env
+.env.*
+keystore.properties
+local.properties
+google-services.json
+client_secret*.json
+
+# Modèles IA et voix (importés à la main sur le téléphone)
+*.gguf
+*.bin
+*.onnx
+vosk-model*/
+
+# Build et outils
+build/
+.gradle/
+.kotlin/
+.idea/
+*.iml
+captures/
+.cxx/
+*.apk
+*.aab
+
+# Système
+.DS_Store
+Thumbs.db
