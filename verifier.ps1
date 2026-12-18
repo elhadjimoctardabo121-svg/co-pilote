@@ -1,4 +1,4 @@
-# Vérification locale : tests unitaires puis compilation debug.
+﻿# Vérification locale : tests unitaires puis compilation debug.
 # Usage : .\verifier.ps1
 $ErrorActionPreference = "Stop"
 $jdk = Get-ChildItem "C:\Program Files\Eclipse Adoptium" -Directory -Filter "jdk-17*" | Select-Object -First 1
