@@ -48,9 +48,11 @@ fun CarteLangage(vm: LangageViewModel = hiltViewModel()) {
                 ) { Text("Importer un modèle (.gguf)") }
             }
             Text(
-                "Le plus léger, recommandé : « Qwen3-0.6B-Q4_0.gguf » (429 Mo, licence Apache 2.0), dépôt " +
-                    "ggml-org/Qwen3-0.6B-GGUF sur huggingface.co : téléchargez-le avec le navigateur du téléphone, " +
-                    "puis importez-le ici. Facultatif : sans modèle, les commandes restent comprises par règles. " +
+                "Modèle retenu : « Qwen3-1.7B-Q4_K_M.gguf » (1,28 Go, licence Apache 2.0), dépôt " +
+                    "ggml-org/Qwen3-1.7B-GGUF sur huggingface.co : téléchargez-le avec le navigateur du téléphone, " +
+                    "puis importez-le ici. Il peut mettre plusieurs dizaines de secondes à répondre ; au-delà de " +
+                    "45 s, l'application abandonne. Facultatif : sans modèle, les règles comprennent " +
+                    "déjà l'essentiel. " +
                     "Toute commande venue du modèle qui modifie vos données vous est redemandée.",
                 style = MaterialTheme.typography.bodySmall,
             )

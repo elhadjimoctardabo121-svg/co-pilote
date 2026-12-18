@@ -5,10 +5,11 @@ import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.planning.Placement
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE }
+enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION }
 
 /**
  * Un réveil à programmer. [cle] est stable d'un calcul à l'autre : la même échéance donne la même clé,
@@ -26,12 +27,18 @@ data class Horaires(
     val brief: LocalTime = LocalTime.of(10, 0),
     val bilan: LocalTime = LocalTime.of(20, 0),
     val avanceMinutes: Long = 30,
+    /** Point de contrôle « rien oublié d'enregistrer ? » toutes les N heures après le brief ; 0 le coupe. */
+    val verificationHeures: Int = 4,
 )
 
 /** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda et les tâches placées en produisent. */
 object Rappels {
     private const val HORIZON_HEURES = 36L
     private const val JOURS_A_ESSAYER = 2L
+
+    /** Dite à voix haute puis affichée : une question, jamais une écoute en arrière-plan. */
+    const val VERIFICATION =
+        "Point de contrôle. Avez-vous un événement ou une tâche à enregistrer ? Touchez le micro et dites par exemple : ajoute, suivi de la tâche."
 
     fun prochains(
         maintenant: Instant,
@@ -60,21 +67,42 @@ object Rappels {
         val aujourdhui = maintenant.atZone(zone).toLocalDate()
         return (0L..JOURS_A_ESSAYER).flatMap { decalage ->
             val jour = aujourdhui.plusDays(decalage)
-            listOf(
-                Rappel(
-                    jour.atTime(horaires.brief).atZone(zone).toInstant(),
-                    TypeRappel.BRIEF,
-                    "Brief du matin",
-                    "brief-$jour",
-                ),
-                Rappel(
-                    jour.atTime(horaires.bilan).atZone(zone).toInstant(),
-                    TypeRappel.BILAN,
-                    "Bilan du soir",
-                    "bilan-$jour",
-                ),
-            )
+            verifications(jour, zone, horaires) +
+                listOf(
+                    Rappel(
+                        jour.atTime(horaires.brief).atZone(zone).toInstant(),
+                        TypeRappel.BRIEF,
+                        "Brief du matin",
+                        "brief-$jour",
+                    ),
+                    Rappel(
+                        jour.atTime(horaires.bilan).atZone(zone).toInstant(),
+                        TypeRappel.BILAN,
+                        "Bilan du soir",
+                        "bilan-$jour",
+                    ),
+                )
         }
+    }
+
+    /** Brief + 4 h, + 8 h… tant que l'on reste avant le bilan : à 10:00 et 20:00, cela donne 14:00 et 18:00. */
+    private fun verifications(
+        jour: LocalDate,
+        zone: ZoneId,
+        horaires: Horaires,
+    ): List<Rappel> {
+        if (horaires.verificationHeures <= 0) return emptyList()
+        return generateSequence(horaires.brief.plusHours(horaires.verificationHeures.toLong())) {
+            it.plusHours(horaires.verificationHeures.toLong())
+        }.takeWhile { it.isAfter(horaires.brief) && it.isBefore(horaires.bilan) }
+            .map { heure ->
+                Rappel(
+                    jour.atTime(heure).atZone(zone).toInstant(),
+                    TypeRappel.VERIFICATION,
+                    "Point de contrôle",
+                    "verif-$jour-$heure",
+                )
+            }.toList()
     }
 
     private fun echeances(
@@ -106,5 +134,6 @@ object Rappels {
             TypeRappel.BRIEF -> "Brief du matin."
             TypeRappel.BILAN -> "Bilan du soir."
             TypeRappel.RELANCE -> "Relance."
+            TypeRappel.VERIFICATION -> VERIFICATION
         }
 }

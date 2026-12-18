@@ -101,4 +101,12 @@ class ModesTest {
         assertEquals(1, Widget.agenda(plan, h(9, 30), DAKAR, 1).size)
         assertTrue(Widget.agenda(plan, h(20), DAKAR, 5).isEmpty())
     }
+
+    @Test
+    fun `le point de controle est coupe en repos et muet en concentration`() {
+        val repos = Modes.politique(Mode.REPOS, TypeRappel.VERIFICATION)
+        assertFalse(repos.notifier || repos.parler)
+        assertFalse(Modes.politique(Mode.CONCENTRATION, TypeRappel.VERIFICATION).parler)
+        assertTrue(Modes.politique(Mode.NORMAL, TypeRappel.VERIFICATION).parler)
+    }
 }

@@ -1,6 +1,9 @@
 package app.brasdroit.domain.voix
 
 import java.text.Normalizer
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 
 /** Ce que l'utilisateur demande à voix haute. Analyse par règles : aucune IA, résultat toujours explicable. */
 sealed interface Commande {
@@ -40,26 +43,90 @@ sealed interface Commande {
     ) : Commande
 }
 
-enum class EcheanceDite { AUCUNE, AUJOURDHUI, DEMAIN }
+/** Quand la chose dite est attendue. Un jour de semaine veut dire sa prochaine occurrence, jamais aujourd'hui. */
+enum class EcheanceDite(
+    val libelle: String,
+    private val semaine: DayOfWeek? = null,
+) {
+    AUCUNE(""),
+    AUJOURDHUI("aujourd'hui"),
+    DEMAIN("demain"),
+    APRES_DEMAIN("après-demain"),
+    LUNDI("lundi", DayOfWeek.MONDAY),
+    MARDI("mardi", DayOfWeek.TUESDAY),
+    MERCREDI("mercredi", DayOfWeek.WEDNESDAY),
+    JEUDI("jeudi", DayOfWeek.THURSDAY),
+    VENDREDI("vendredi", DayOfWeek.FRIDAY),
+    SAMEDI("samedi", DayOfWeek.SATURDAY),
+    DIMANCHE("dimanche", DayOfWeek.SUNDAY),
+    ;
+
+    val estJourDeSemaine: Boolean get() = semaine != null
+
+    /** La date visée, ou null si aucune échéance n'a été dite. */
+    fun date(aujourdhui: LocalDate): LocalDate? =
+        when {
+            this == AUCUNE -> null
+            this == AUJOURDHUI -> aujourdhui
+            this == DEMAIN -> aujourdhui.plusDays(1)
+            this == APRES_DEMAIN -> aujourdhui.plusDays(2)
+            else -> aujourdhui.with(TemporalAdjusters.next(semaine))
+        }
+}
 
 object AnalyseurCommande {
     private val QUOI =
-        listOf("quoi maintenant", "que dois je faire", "qu est ce que je fais", "prochaine tache", "et maintenant")
-    private val JOURNEE = listOf("ma journee", "mon planning", "mon programme", "brief", "resume de la journee")
-    private val BILAN = listOf("bilan", "comment s est passee ma journee")
+        listOf(
+            "quoi maintenant",
+            "que dois je faire",
+            "qu est ce que je fais",
+            "qu est ce que je dois faire",
+            "je fais quoi",
+            "prochaine tache",
+            "et maintenant",
+            "c est quoi la suite",
+            "quelle est la suite",
+        )
+    private val JOURNEE =
+        listOf(
+            "ma journee",
+            "mon planning",
+            "mon programme",
+            "brief",
+            "resume de la journee",
+            "mon agenda",
+            "programme du jour",
+            "planning du jour",
+            "qu est ce que j ai aujourd hui",
+            "qu est ce qu il y a aujourd hui",
+        )
+    private val BILAN = listOf("bilan", "comment s est passee ma journee", "ou j en suis")
     private val REPETER = listOf("repete", "redis")
     private val SILENCE = listOf("stop", "tais toi", "silence", "arrete")
-    private val AJOUT = Regex("""^\s*(?:ajoute|ajouter|note|cree|rappelle moi(?: de| d)?)\s+(?:une tache\s+)?(.+)$""")
+    private const val DEBUTS_AJOUT =
+        "ajoute|ajouter|note|cree|creer|mets|mettre|planifie|prevois|rappelle moi(?: de| d)?|" +
+            "n oublie pas(?: de| d)?|pense a|penser a|il faut que je|il faut|je dois"
+    private val AJOUT = Regex("""^\s*(?:$DEBUTS_AJOUT)\s+(?:une tache\s+)?(?:a ma liste\s+)?(.+)$""")
     private val NOTE =
         Regex(
             """^\s*(?:prends? (?:une )?note(?: vocale)?(?: que| de)?|note vocale|note que|memo|retiens que)\s+(.+)$""",
         )
     private val POUR = Regex("""^pour\s+|\s+pour$""")
-    private val FAIT = Regex("""^\s*(?:j ai (?:fini|termine)|c est fait|termine|fini|fait)\b\s*(.*)$""")
-    private val REPORT = Regex("""^\s*(?:reporter|reporte|repousse)\b\s*(.*?)\s*(?:a demain)?$""")
+    private val FAIT =
+        Regex("""^\s*(?:j ai (?:fini|termine|fait)|c est (?:fait|termine)|termine|fini|fait|valide)\b\s*(.*)$""")
+    private val REPORT = Regex("""^\s*(?:reporter|reporte|repousse|decale)\b\s*(.*?)\s*(?:a demain)?$""")
     private val DUREE = Regex("""\bpendant\s+(\d+)\s*(minutes?|min|heures?|h)\b""")
-    private val DEMAIN = Regex("""\bdemain\b""")
-    private val AUJOURDHUI = Regex("""\baujourd hui\b""")
+
+    /** Du plus précis au moins précis : « après demain » doit être vu avant « demain ». */
+    private val DATES =
+        listOf(
+            Regex("""\bapres demain\b""") to EcheanceDite.APRES_DEMAIN,
+            Regex("""\bdemain\b""") to EcheanceDite.DEMAIN,
+            Regex("""\b(?:aujourd hui|ce matin|ce soir|cet apres midi)\b""") to EcheanceDite.AUJOURDHUI,
+        ) +
+            EcheanceDite.entries
+                .filter { it.estJourDeSemaine }
+                .map { Regex("""\b${it.libelle}(?: prochain)?\b""") to it }
     private val ARTICLES = Regex("""^(?:le|la|les|l|mon|ma|mes|un|une|de|d|du)\s+""")
     private val ESPACES = Regex("""\s+""")
     private const val MINUTES_PAR_HEURE = 60
@@ -101,15 +168,16 @@ object AnalyseurCommande {
                 val n = it.groupValues[1].toInt()
                 if (it.groupValues[2].startsWith("h")) n * MINUTES_PAR_HEURE else n
             }
-        val demain = DEMAIN.find(plat, plage.first)?.also { effacer(it.range) }
-        val aujourdhui = AUJOURDHUI.find(plat, plage.first)?.also { effacer(it.range) }
-        val echeance =
-            when {
-                demain != null -> EcheanceDite.DEMAIN
-                aujourdhui != null -> EcheanceDite.AUJOURDHUI
-                else -> EcheanceDite.AUCUNE
-            }
-        val titre = String(masque).substring(plage).replace(ESPACES, " ").trim()
+        val trouve = DATES.firstNotNullOfOrNull { (motif, quand) -> motif.find(plat, plage.first)?.let { it to quand } }
+        trouve?.let { effacer(it.first.range) }
+        val echeance = trouve?.second ?: EcheanceDite.AUCUNE
+        val titre =
+            String(masque)
+                .substring(plage)
+                .replace(ESPACES, " ")
+                .trim()
+                .replace(POUR, "")
+                .trim()
         return if (titre.isEmpty()) Commande.Inconnue(brut) else Commande.AjouterTache(titre, echeance, duree)
     }
 

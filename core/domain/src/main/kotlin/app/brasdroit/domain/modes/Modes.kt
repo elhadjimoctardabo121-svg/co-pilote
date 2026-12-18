@@ -51,7 +51,15 @@ object Modes {
         when (mode) {
             Mode.NORMAL -> TOUT
             Mode.CONCENTRATION -> if (type == TypeRappel.RELANCE) RIEN else SILENCE
-            Mode.REPOS -> if (type == TypeRappel.RELANCE || type == TypeRappel.BILAN) RIEN else SILENCE
+            Mode.REPOS ->
+                if (type == TypeRappel.RELANCE ||
+                    type == TypeRappel.BILAN ||
+                    type == TypeRappel.VERIFICATION
+                ) {
+                    RIEN
+                } else {
+                    SILENCE
+                }
         }
 
     fun concentration(

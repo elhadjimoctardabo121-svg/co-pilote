@@ -65,6 +65,10 @@ données demande toujours une confirmation, même tapée au clavier.
 demande, réponse gloutonne, grammaire GBNF appliquée par llama.cpp, délai de 20 s **appliqué dans le calcul natif** (il interrompt aussi la
 lecture de l'invite). L'APK embarque arm64-v8a (téléphone) et x86_64 (émulateur).
 
+### Essai du 2026-12-18 : Qwen3-1.7B Q4_K_M (1,28 Go) sur l'émulateur
+
+Importé (SHA-256 `d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5`, identique à celui du dépôt). Sur l'émulateur (3 Go de RAM, CPU émulé) la phrase « penser appeler directeur demain » n'a **pas reçu de réponse en 240 s** (l'application a même signalé un blocage pendant l'import du fichier de 1,28 Go, à surveiller). Ce chiffre ne dit rien du TECNO ; il reste à mesurer sur le téléphone. Coupure de sécurité : 45 s.
+
 ### Essai du 2026-12-18 : Qwen3-0.6B Q4_0 (429 Mo) sur l'émulateur
 
 Fichier : dépôt `ggml-org/Qwen3-0.6B-GGUF`, `Qwen3-0.6B-Q4_0.gguf` (ce dépôt n'a pas de Q4_K_M). SHA-256 mesuré

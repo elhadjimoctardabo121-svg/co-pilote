@@ -67,6 +67,7 @@ fun EcranReglages(
         item { CarteMode() }
         item { CarteRappels(r, viewModel) }
         item { CarteRelances(r, viewModel) }
+        item { CarteVerification() }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }
         item { CarteExport() }

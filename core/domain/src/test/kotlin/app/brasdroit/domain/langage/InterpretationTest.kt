@@ -120,7 +120,7 @@ class InterpretationTest {
             "```json\n" + json("bilan") + "\n```",
             json("bilan").replace("duree_minutes\":0", "duree_minutes\":abc"),
         ).forEach {
-            val r = interpreter("peux tu me dire ou j'en suis", Faux(it))
+            val r = interpreter("peux tu me raconter une histoire", Faux(it))
             assertTrue("sortie : $it", r.commande is Commande.Inconnue)
         }
     }

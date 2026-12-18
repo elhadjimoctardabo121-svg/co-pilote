@@ -129,7 +129,7 @@ class MoteurLocal
 
         private companion object {
             const val TAG = "MoteurLocal"
-            const val DELAI_MS = 20_000
+            const val DELAI_MS = 45_000
             const val MAX_JETONS = 96
             const val TAMPON = 1 shl 16
             val MAGIQUE = "GGUF".toByteArray(Charsets.US_ASCII)

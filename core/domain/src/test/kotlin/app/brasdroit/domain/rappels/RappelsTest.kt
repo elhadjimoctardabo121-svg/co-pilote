@@ -99,4 +99,18 @@ class RappelsTest {
         assertEquals("Dans 30 minutes : Réunion à 14:00.", Rappels.phrase(r, zone, debut = h(14)))
         assertEquals("C'est l'heure : Réunion.", Rappels.phrase(r.copy(type = TypeRappel.A_LHEURE), zone))
     }
+
+    @Test
+    fun `un point de controle toutes les 4 heures entre le brief et le bilan`() {
+        val r = Rappels.prochains(h(6), zone, emptyList(), emptyList()).filter { it.type == TypeRappel.VERIFICATION }
+        assertEquals(listOf(h(14), h(18)), r.filter { it.quand < h(23) }.map { it.quand })
+        assertTrue(r.all { it.cle.startsWith("verif-") })
+    }
+
+    @Test
+    fun `le point de controle se coupe avec zero heure`() {
+        val horaires = Horaires(verificationHeures = 0)
+        val r = Rappels.prochains(h(6), zone, emptyList(), emptyList(), horaires)
+        assertTrue(r.none { it.type == TypeRappel.VERIFICATION })
+    }
 }

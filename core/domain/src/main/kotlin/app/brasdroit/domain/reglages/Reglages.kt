@@ -21,9 +21,13 @@ data class Reglages(
     val plages: List<PlageProtegee> = emptyList(),
     val relances: Boolean = true,
     val relanceMinutes: Int = 120,
+    val verificationHeures: Int = 4,
 ) {
     init {
         require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
+        require(verificationHeures in 0..VERIFICATION_MAX) {
+            "Le point de contrôle va de 0 (coupé) à $VERIFICATION_MAX heures."
+        }
         require(debutJournee.isBefore(finJournee)) { "La journée doit finir après son début." }
         require(relanceMinutes in Insistance.INTERVALLE_MIN..Insistance.INTERVALLE_MAX) {
             "L'intervalle des relances va de ${Insistance.INTERVALLE_MIN} à ${Insistance.INTERVALLE_MAX} minutes."
@@ -33,7 +37,7 @@ data class Reglages(
     fun parametres(): Parametres =
         Parametres(debutJournee = debutJournee, finJournee = finJournee, plagesProtegees = plages)
 
-    fun horaires(): Horaires = Horaires(brief, bilan, avanceMinutes.toLong())
+    fun horaires(): Horaires = Horaires(brief, bilan, avanceMinutes.toLong(), verificationHeures)
 
     fun regleRelances(): RegleRelances = RegleRelances(relanceMinutes, brief, bilan, debutJournee, finJournee, plages)
 
@@ -47,12 +51,14 @@ data class Reglages(
             add("fin=$finJournee")
             add("relances=$relances")
             add("relance=$relanceMinutes")
+            add("verification=$verificationHeures")
             plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
         }.joinToString("\n")
 
     companion object {
         const val AVANCE_MIN = 5
         const val AVANCE_MAX = 120
+        const val VERIFICATION_MAX = 12
 
         private fun nettoye(nom: String) = nom.replace('|', ' ').replace('\n', ' ').trim()
 
@@ -75,6 +81,9 @@ data class Reglages(
                 finJournee = if (journeeValide) fin else defauts.finJournee,
                 plages = lignes.filter { it[0] == "plage" }.mapNotNull { plage(it[1]) },
                 relances = valeur("relances")?.toBooleanStrictOrNull() ?: defauts.relances,
+                verificationHeures =
+                    valeur("verification")?.toIntOrNull()?.takeIf { it in 0..VERIFICATION_MAX }
+                        ?: defauts.verificationHeures,
                 relanceMinutes =
                     valeur("relance")?.toIntOrNull()?.takeIf {
                         it in

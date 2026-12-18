@@ -93,9 +93,9 @@ class ExecuteurCommande
             ctx: ContexteVocal,
         ): String {
             val aujourdhui = ctx.maintenant.atZone(ctx.zone).toLocalDate()
-            val jour = if (c.jour == EcheanceDite.DEMAIN) aujourdhui.plusDays(1) else aujourdhui
+            val jour = c.jour.date(aujourdhui) ?: aujourdhui
             notes.ajouter(c.texte, jour, ctx.maintenant)
-            val quand = if (c.jour == EcheanceDite.DEMAIN) "demain" else "aujourd'hui"
+            val quand = if (c.jour == EcheanceDite.AUCUNE) "aujourd'hui" else c.jour.libelle
             return "Note enregistrée pour $quand : ${c.texte}."
         }
 
@@ -149,12 +149,7 @@ class ExecuteurCommande
             ctx: ContexteVocal,
         ): String {
             val aujourdhui = ctx.maintenant.atZone(ctx.zone).toLocalDate()
-            val jour =
-                when (c.echeance) {
-                    EcheanceDite.AUCUNE -> null
-                    EcheanceDite.AUJOURDHUI -> aujourdhui
-                    EcheanceDite.DEMAIN -> aujourdhui.plusDays(1)
-                }
+            val jour = c.echeance.date(aujourdhui)
             val echeance = jour?.atTime(LocalTime.of(HEURE_ECHEANCE, 0))?.atZone(ctx.zone)?.toInstant()
             depot.ajouter(
                 NouvelleTache(
@@ -167,7 +162,7 @@ class ExecuteurCommande
                 ),
                 ctx.maintenant,
             )
-            val quand = jour?.let { if (it == aujourdhui) ", pour aujourd'hui" else ", pour demain" }.orEmpty()
+            val quand = if (jour == null) "" else ", pour ${c.echeance.libelle}"
             return "Ajouté : ${c.titre}$quand."
         }
 

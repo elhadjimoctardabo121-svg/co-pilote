@@ -93,6 +93,7 @@ class AlarmeReceiver : BroadcastReceiver() {
                 val jour = plans.calculer(maintenant)
                 Brief.bilan(jour.faitesAujourdhui, restantesDuJour(jour.taches, maintenant, zone))
             }
+            TypeRappel.VERIFICATION -> Rappels.VERIFICATION
             TypeRappel.RELANCE -> Insistance.phrase(rappel.cle, plans.calculer(maintenant).taches, maintenant, zone)
             else ->
                 Rappels.phrase(
@@ -114,6 +115,7 @@ class AlarmeReceiver : BroadcastReceiver() {
             TypeRappel.ANTICIPE -> "Dans ${reglages.actuels.avanceMinutes} minutes"
             TypeRappel.A_LHEURE -> "C'est l'heure"
             TypeRappel.RELANCE -> "Relance"
+            TypeRappel.VERIFICATION -> "Point de contrôle"
         }
 
     companion object {

@@ -98,4 +98,41 @@ class AnalyseurCommandeTest {
         assertTrue(a("note appeler le maçon") is Commande.AjouterTache)
         assertTrue(a("note vocale") is Commande.Inconnue)
     }
+
+    @Test
+    fun `de nouvelles facons de demander une tache`() {
+        fun t(
+            titre: String,
+            e: EcheanceDite = EcheanceDite.AUCUNE,
+            d: Int? = null,
+        ) = Commande.AjouterTache(titre, e, d)
+        assertEquals(t("appeler le directeur", EcheanceDite.DEMAIN), a("Rappelle-moi d'appeler le directeur demain"))
+        assertEquals(t("corrige les copies", EcheanceDite.VENDREDI), a("il faut que je corrige les copies vendredi"))
+        assertEquals(t("envoyer le rapport", EcheanceDite.LUNDI), a("n'oublie pas d'envoyer le rapport lundi"))
+        assertEquals(t("acheter du pain", EcheanceDite.AUJOURDHUI), a("pense à acheter du pain ce soir"))
+        assertEquals(
+            t("préparer le cours", EcheanceDite.APRES_DEMAIN, 60),
+            a("mets préparer le cours après-demain pendant 1 heure"),
+        )
+        assertEquals(t("appeler Paul", EcheanceDite.MARDI), a("je dois appeler Paul pour mardi prochain"))
+    }
+
+    @Test
+    fun `de nouvelles facons de dire fait, reporter, journee`() {
+        assertEquals(Commande.Fait("rapport"), a("c'est terminé le rapport"))
+        assertEquals(Commande.Fait("rapport"), a("j'ai fait le rapport"))
+        assertEquals(Commande.Reporter("rapport"), a("décale le rapport"))
+        assertEquals(Commande.MaJournee, a("mon agenda"))
+        assertEquals(Commande.QuoiMaintenant, a("je fais quoi"))
+        assertEquals(Commande.Bilan, a("où j'en suis"))
+    }
+
+    @Test
+    fun `les jours de semaine donnent leur prochaine occurrence`() {
+        val vendredi = java.time.LocalDate.of(2026, 12, 18)
+        assertEquals(java.time.LocalDate.of(2026, 12, 21), EcheanceDite.LUNDI.date(vendredi))
+        assertEquals(java.time.LocalDate.of(2026, 12, 25), EcheanceDite.VENDREDI.date(vendredi))
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), EcheanceDite.APRES_DEMAIN.date(vendredi))
+        assertEquals(null, EcheanceDite.AUCUNE.date(vendredi))
+    }
 }

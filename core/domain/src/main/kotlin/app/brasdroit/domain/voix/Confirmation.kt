@@ -22,12 +22,7 @@ object Confirmation {
     fun question(commande: Commande): String =
         when (commande) {
             is Commande.AjouterTache -> {
-                val quand =
-                    when (commande.echeance) {
-                        EcheanceDite.AUCUNE -> ""
-                        EcheanceDite.AUJOURDHUI -> ", pour aujourd'hui"
-                        EcheanceDite.DEMAIN -> ", pour demain"
-                    }
+                val quand = if (commande.echeance == EcheanceDite.AUCUNE) "" else ", pour ${commande.echeance.libelle}"
                 val duree = commande.dureeMinutes?.let { ", $it minutes" }.orEmpty()
                 "J'ajoute « ${commande.titre} »$quand$duree. Confirmez-vous ?"
             }

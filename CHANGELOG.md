@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.14.0 — Règles plus riches, point de contrôle, modèle 1,7B (2026-12-18)
+
+- **Règles de compréhension élargies** : échéances « après-demain », « ce soir/ce matin », et les jours de semaine (« lundi », « mardi prochain » = la prochaine occurrence, jamais aujourd'hui) pour les tâches comme pour les notes ; nouvelles tournures : « n'oublie pas de… », « pense à… », « il faut que je… », « je dois… », « mets… », « planifie… », « c'est terminé », « j'ai fait », « décale », « je fais quoi », « mon agenda », « où j'en suis ». Tests ajoutés (domaine).
+- **Point de contrôle toutes les 4 h** : entre le brief et le bilan (14:00 et 18:00 avec 10:00/20:00), l'application dit et affiche « Avez-vous un événement ou une tâche à enregistrer ? » ; on répond en touchant le micro. Réglable (interrupteur dans Réglages, 0 = coupé), muet en Concentration, coupé en Repos. Alarme et rappel testés en logique ; **sonnerie réelle non essayée**.
+- **Écoute des conversations : non réalisée, par choix.** Un micro ouvert en permanence sur des tiers est contraire à la règle « privé, local, sans fuite », Android coupe de toute façon le micro en arrière-plan et cela viderait la batterie. Alternative proposée : dictée volontaire (« note vocale »).
+- **Qwen3-1.7B Q4_K_M** (1,28 Go, SHA-256 vérifié `d2387ca2…c7b5`) importé et chargé sur l'émulateur ; **sa réponse n'a pas abouti** en 240 s (émulateur 3 Go, CPU émulé : non représentatif du TECNO). Délai de coupure du modèle porté de 20 s à 45 s ; l'efficacité réelle reste à mesurer sur le téléphone. Sans modèle, les règles font le travail.
+
 ## 0.13.0 — Calendrier, notes vocales, voix mains libres (2026-12-18)
 
 Demandes faites après un essai sur le téléphone :
