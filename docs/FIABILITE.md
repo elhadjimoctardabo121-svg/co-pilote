@@ -10,7 +10,7 @@ sais pas » plutôt qu'inventer une date ou un montant. Ce document applique cet
 |---|---|---|
 | ktlint (style) | passe | |
 | detekt (analyse statique) | passe | version alpha de l'outil, développement seulement |
-| Tests `:core:domain` | **174 tests, 0 échec** | planificateur, priorités, rappels, relances, voix, modes, réglages, e-mails |
+| Tests `:core:domain` | **187 tests, 0 échec** | planificateur, priorités, rappels, relances, voix, modes, réglages, e-mails, interprète de langage libre |
 | Tests `:app` | 4 tests, 0 échec | lecture des réponses JSON de Gmail |
 | Tests `:core:ui` | 1 test, 0 échec | contraste ≥ 4,5:1 de chaque paire fond / texte |
 | Tests `:core:data` | **aucun** | la base Room et les dépôts ne sont couverts que par l'essai à la main sur émulateur |
@@ -48,7 +48,8 @@ Ces points demandent le vrai téléphone, votre compte ou du temps :
 - **Sélecteurs d'heure** des réglages manipulés à la main ; changement de l'heure du brief sur appareil.
 - **Rafraîchissement automatique du widget** (30 min) et tailles de widget autres que l'unique essayée.
 - **Migration de la base** de la version 1 à la version 2 sur un appareil qui avait déjà des données.
-- **Modèle de langage** : n'existe pas encore.
+- **Modèle de langage** : le moteur n'existe pas (voir GUIDE_MODELES). La logique autour (grammaire, relecture stricte) est testée avec un faux modèle, jamais avec un vrai ; la grammaire GBNF n'a jamais été chargée par llama.cpp, sa syntaxe n'est donc pas validée.
+- **Branchement de l'interprète dans l'écran** (commande tapée ou dite) : compile et passe l'analyse, mais n'a pas été rejoué sur l'émulateur après ce changement.
 
 ## 4. Limites connues
 

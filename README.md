@@ -3,7 +3,7 @@
 Assistant Android personnel, en français : il lit votre agenda, tient vos tâches, planifie la journée, parle,
 écoute, rappelle, relance, et montre l'essentiel dans un widget. Local, privé, gratuit, open source.
 
-Statut : **version 0.9.0, en développement**. Tout fonctionne sur l'émulateur ; le test sur le vrai téléphone
+Statut : **version 0.10.0, en développement**. Tout fonctionne sur l'émulateur ; le test sur le vrai téléphone
 (TECNO CAMON 40 PRO, 4 Go) reste à faire. Voir `docs/FIABILITE.md` pour ce qui est vérifié et ce qui ne l'est pas.
 
 ## Ce que fait l'application
@@ -19,7 +19,7 @@ Statut : **version 0.9.0, en développement**. Tout fonctionne sur l'émulateur 
 | Réglages : heures, avance des rappels, journée de travail, plages protégées, relances | fait |
 | Modes Concentration et Repos, widget d'accueil | fait |
 | Gmail en lecture seule (propositions de tâches, confirmation obligatoire) | fait, **connexion complète non testée** |
-| IA locale (llama.cpp) pour comprendre le langage libre | **pas commencé** (phase P4) |
+| IA locale (llama.cpp) pour comprendre le langage libre | **moitié faite** : interprète et garde-fous en Kotlin testés ; le moteur n'est pas encore compilé, donc **inactif** |
 | Export, finition, APK de diffusion | pas commencé (P5 fin, P6) |
 
 L'ordre est toujours le même : le **planificateur déterministe** décide, l'IA ne fera que parler.

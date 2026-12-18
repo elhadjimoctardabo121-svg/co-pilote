@@ -1,4 +1,4 @@
-# Architecture (version 0.9.0)
+# Architecture (version 0.10.0)
 
 ```
 :app ──────────────────►  :core:ui      thème bleu nuit / blanc / beige, contraste ≥ 4,5:1 testé
@@ -27,6 +27,7 @@ en commande stricte, validée par le code, et ne calculera jamais une date ou un
 | `rappels` | `Rappels` (brief, bilan, avant et à l'heure), `Insistance` (relances) |
 | `reglages` | `Reglages` : valeurs validées, texte de sauvegarde tolérant aux erreurs |
 | `modes` | `Modes` (Normal, Concentration, Repos), vue du widget |
+| `langage` | `Interprete` : règles d'abord, puis modèle local (interface `ModeleLangage`), grammaire GBNF, relecture stricte, refus de tout ce qui n'est pas dans la phrase dite |
 | `courriel` | `AnalyseCourriel` : e-mail = donnée non fiable, ne produit qu'une proposition |
 
 ## Ce que contient `:app`
@@ -62,4 +63,4 @@ en commande stricte, validée par le code, et ne calculera jamais une date ou un
 
 ## Ce qui n'existe pas encore
 
-Le modèle de langage local (P4), l'export des données, la finition visuelle et l'APK de diffusion (P6).
+Le moteur du modèle de langage (llama.cpp en JNI, `app/langage/MoteurLocal` est un emplacement qui répond « indisponible »), l'export des données, la finition visuelle et l'APK de diffusion (P6).

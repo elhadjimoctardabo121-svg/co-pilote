@@ -51,21 +51,43 @@ pas qu'il est « authentique » au sens d'une signature de l'éditeur.
   chargement sur 4 Go de mémoire sont à tester sur le téléphone.
 - Un modèle plus grand serait plus précis mais plus lourd. Je ne l'ai pas essayé.
 
-## 3. Le modèle de langage local (phase P4, pas commencé)
+## 3. Le modèle de langage local (phase P4, première moitié faite)
 
-Rien de ce qui suit n'existe encore dans l'application. C'est le plan, à confirmer avant de coder.
+**Ce qui existe (testé par 13 tests, sans modèle réel)** : tout le côté Kotlin. `domain/langage` définit l'interface
+`ModeleLangage`, le gabarit de l'invite (format ChatML de Qwen3, réflexion coupée), la grammaire GBNF qui force la réponse
+à un JSON fixe, et la relecture stricte de la réponse. Les règles passent toujours en premier ; le modèle n'est consulté que
+si elles ne comprennent pas la phrase. Sa réponse est refusée si elle sort du format, si le titre contient un mot absent de
+la phrase dite, ou si l'échéance et la durée ne figurent pas dans la phrase. Une commande venue du modèle qui modifie des
+données demande toujours une confirmation, même tapée au clavier.
 
-- **Rôle** : comprendre une phrase libre et la traduire en commande stricte (JSON contraint par une grammaire GBNF), que le
-  code Kotlin valide. Le modèle ne calcule jamais une date, un score ni un horaire. Sans modèle, l'application marche comme aujourd'hui.
-- **Moteur prévu** : llama.cpp, appelé par JNI, avec un modèle au format GGUF quantifié Q4_K_M.
-- **Modèle par défaut envisagé** pour 4 Go de mémoire : Qwen3-1.7B. Un modèle plus petit serait le repli.
-- **À faire avant d'écrire une ligne** : vérifier en ligne la licence exacte du dépôt llama.cpp (annoncée MIT) et celle du
-  modèle choisi sur sa page officielle ; relever la taille réelle du fichier ; mesurer la mémoire et la vitesse sur le
-  téléphone. **Aucun chiffre de taille, de mémoire ou de vitesse n'est donné ici : je ne les ai pas mesurés.**
-- **Import prévu** comme pour Vosk : vous placez le `.gguf` vous-même, l'application vérifie son SHA-256, le copie dans
-  son stockage privé. Les fichiers `.gguf` ne sont jamais commités (`.gitignore`) ni livrés dans l'APK.
-- **Sécurité** : le texte d'un e-mail ou d'une page sera toujours traité comme une donnée, jamais comme une instruction ;
-  toute action passera par une confirmation.
+**Ce qui n'existe pas** : le moteur. `MoteurLocal` répond « indisponible » : aucun llama.cpp n'est compilé dans l'application,
+aucun modèle n'a été chargé, aucune phrase n'a jamais été comprise par un vrai modèle. Rien n'est donc mesuré (taille
+en mémoire, vitesse, qualité du français sur 4 Go).
+
+### Licences vérifiées en ligne le 2026-12-18 (recherche web, sources secondaires)
+
+| Élément | Résultat | Réserve |
+|---|---|---|
+| llama.cpp | MIT (README et Wikipédia) | je n'ai pas lu le fichier LICENSE du dépôt |
+| Qwen3-1.7B (GGUF, dépôt ggml-org) | Apache 2.0 | page officielle `Qwen/Qwen3-1.7B-GGUF` non lue directement |
+| Qwen3-0.6B (GGUF) | Apache 2.0 | idem |
+
+### Tailles relevées sur des dépôts tiers (non mesurées par moi)
+
+- Qwen3-1.7B Q4_K_M : environ **1,28 Go** (deux dépôts concordent). C'est le modèle par défaut envisagé pour 4 Go de mémoire.
+- Qwen3-0.6B Q4_K_M : environ **0,46 à 0,48 Go**, repli si le 1,7B est trop lent ou trop lourd.
+- Ces fichiers ne se téléchargent pas dans l'application : vous les importez, comme Vosk.
+
+### Ce qui reste à faire (et qui demande votre accord)
+
+1. Télécharger le code de llama.cpp et le NDK Android (plusieurs centaines de Mo), compiler le moteur pour arm64.
+2. Écrire le pont JNI et l'import du `.gguf` (SAF, SHA-256 calculé et affiché ; aucune empreinte attendue n'est connue
+   à l'avance, donc l'application affichera celle du fichier et vous la comparerez à celle du dépôt).
+3. Mesurer sur le TECNO : temps de chargement, mémoire, vitesse, qualité. Décider seulement ensuite si l'IA reste activée par défaut.
+
+- **Sécurité** : le texte d'un e-mail ou d'une page sera toujours traité comme une donnée, jamais comme une instruction.
+  L'invite ne contient que la phrase dite (nettoyée : balises de conversation et caractères de contrôle retirés), jamais
+  vos tâches ni votre agenda.
 
 ## Supprimer un modèle
 

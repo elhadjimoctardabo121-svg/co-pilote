@@ -5,12 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.data.agenda.AgendaRepository
 import app.brasdroit.data.taches.TacheRepository
+import app.brasdroit.domain.langage.Source
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Parametres
 import app.brasdroit.domain.planning.Plan
 import app.brasdroit.domain.planning.Planificateur
 import app.brasdroit.domain.planning.Tache
-import app.brasdroit.domain.voix.AnalyseurCommande
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.Reponse
@@ -144,8 +144,13 @@ class AujourdhuiViewModel
         fun commander(texte: String) {
             val e = etat.value ?: return
             viewModelScope.launch {
-                val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
-                _reponse.value = executeur.executer(texte, ctx)
+                val comprise = executeur.comprendre(texte)
+                if (comprise.source == Source.MODELE && Confirmation.necessaire(comprise.commande)) {
+                    demander(comprise.commande, texte)
+                } else {
+                    val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
+                    _reponse.value = executeur.executer(comprise.commande, ctx)
+                }
             }
         }
 
@@ -177,23 +182,37 @@ class AujourdhuiViewModel
             if (attente != null) {
                 when (Confirmation.lire(texte)) {
                     Reponse.OUI -> appliquer(attente)
-                    Reponse.NON -> annuler()
+                    Reponse.NON -> repondre(false)
                     Reponse.AUTRE -> dire("J'ai entendu « $texte ». ${Confirmation.question(attente)}")
                 }
                 return
             }
-            val commande = AnalyseurCommande.analyser(texte)
+            val comprise = executeur.comprendre(texte)
+            val commande = comprise.commande
+            // Une commande venue du modèle de langage est toujours confirmée si elle change des données.
             if (Confirmation.necessaire(commande)) {
-                _confirmation.value = commande
-                dire("J'ai entendu « $texte ». ${Confirmation.question(commande)}")
+                demander(commande, texte)
             } else {
                 appliquer(commande)
             }
         }
 
+        private fun demander(
+            commande: Commande,
+            texte: String,
+        ) {
+            _confirmation.value = commande
+            dire("J'ai entendu « $texte ». ${Confirmation.question(commande)}")
+        }
+
         fun repondre(oui: Boolean) {
             val attente = _confirmation.value ?: return
-            viewModelScope.launch { if (oui) appliquer(attente) else annuler() }
+            if (oui) {
+                viewModelScope.launch { appliquer(attente) }
+            } else {
+                _confirmation.value = null
+                dire("D'accord, j'annule.")
+            }
         }
 
         private suspend fun appliquer(commande: Commande) {
@@ -201,11 +220,6 @@ class AujourdhuiViewModel
             val e = etat.value ?: return
             val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
             _reponse.value = executeur.executer(commande, ctx)
-        }
-
-        private fun annuler() {
-            _confirmation.value = null
-            dire("D'accord, j'annule.")
         }
 
         private fun dire(phrase: String) {

@@ -2,6 +2,8 @@ package app.brasdroit.voix
 
 import app.brasdroit.data.taches.NouvelleTache
 import app.brasdroit.data.taches.TacheRepository
+import app.brasdroit.domain.langage.Interpretation
+import app.brasdroit.domain.langage.Interprete
 import app.brasdroit.domain.planning.Energie
 import app.brasdroit.domain.planning.Plan
 import app.brasdroit.domain.planning.Tache
@@ -9,6 +11,7 @@ import app.brasdroit.domain.voix.AnalyseurCommande
 import app.brasdroit.domain.voix.Brief
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.EcheanceDite
+import app.brasdroit.langage.MoteurLocal
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -46,11 +49,15 @@ class ExecuteurCommande
     constructor(
         private val voix: Voix,
         private val depot: TacheRepository,
+        private val moteur: MoteurLocal,
     ) {
+        /** Règles d'abord, puis modèle local s'il est disponible. La source est renvoyée pour pouvoir le dire. */
+        suspend fun comprendre(texte: String): Interpretation = Interprete.interpreter(texte, moteur)
+
         suspend fun executer(
             texte: String,
             ctx: ContexteVocal,
-        ): String = executer(AnalyseurCommande.analyser(texte), ctx)
+        ): String = executer(comprendre(texte).commande, ctx)
 
         suspend fun executer(
             commande: Commande,

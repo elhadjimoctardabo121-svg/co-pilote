@@ -1,5 +1,13 @@
 # Journal des changements
 
+## 0.10.0 — P4a IA locale, première moitié (2026-12-18)
+
+- Interprète de langage libre en Kotlin pur : les règles passent d'abord, le modèle ensuite ; grammaire GBNF, relecture stricte, refus de tout titre, échéance ou durée absents de la phrase dite. 13 tests avec un faux modèle ; 187 au total côté domaine.
+- Une commande venue du modèle qui change des données est toujours confirmée, même tapée au clavier.
+- `MoteurLocal` : emplacement du futur llama.cpp, **inactif** (le comportement par règles est inchangé).
+- Licences relevées en ligne (llama.cpp MIT, Qwen3 Apache 2.0) sur sources secondaires ; tailles Qwen3 relevées, non mesurées.
+- **Non vérifié** : le moteur natif (n'existe pas), tout modèle réel, la syntaxe de la grammaire côté llama.cpp, un rejeu sur émulateur après le branchement.
+
 ## 0.9.0 — P5 Widget et modes (2026-12-18)
 
 - **Modes** en Kotlin pur (`Modes`) : NORMAL ; CONCENTRATION (1 h ou 2 h) : plus de voix ni de relances, les notifications restent ; REPOS (jusqu'au prochain brief) : en plus, pas de bilan. Un mode a toujours une fin et redevient NORMAL tout seul, rien ne reste bloqué par oubli. Texte de sauvegarde abîmé = mode normal.
