@@ -1,0 +1,92 @@
+package app.brasdroit.rappels
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import app.brasdroit.domain.rappels.Horaires
+import app.brasdroit.domain.rappels.Rappel
+import app.brasdroit.domain.rappels.Rappels
+import app.brasdroit.domain.rappels.TypeRappel
+import app.brasdroit.domain.voix.Brief
+import app.brasdroit.voix.Voix
+import app.brasdroit.voix.restantesDuJour
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.time.Instant
+import javax.inject.Inject
+
+/** Sonnerie d'un rappel : compose la phrase avec les données du moment, notifie, parle, puis reprogramme. */
+@AndroidEntryPoint
+class AlarmeReceiver : BroadcastReceiver() {
+    @Inject lateinit var plans: PlanDuJour
+
+    @Inject lateinit var programmateur: Programmateur
+
+    @Inject lateinit var voix: Voix
+
+    override fun onReceive(
+        contexte: Context,
+        intent: Intent,
+    ) {
+        val type = intent.getStringExtra(TYPE)?.let { TypeRappel.valueOf(it) } ?: return
+        val rappel =
+            Rappel(
+                Instant.ofEpochMilli(intent.getLongExtra(QUAND, 0L)),
+                type,
+                intent.getStringExtra(TITRE).orEmpty(),
+                intent.getStringExtra(CLE).orEmpty(),
+            )
+        val resultat = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val maintenant = Instant.now()
+                Log.i("AlarmeReceiver", "Sonnerie ${rappel.type} ${rappel.cle}")
+                val phrase = composer(rappel, maintenant)
+                val notifiee = Notifications.afficher(contexte, rappel.cle.hashCode(), titreDe(rappel), phrase)
+                if (!notifiee) Log.w("AlarmeReceiver", "Notification refusée : autorisation absente")
+                voix.parler(phrase)
+                Log.i("AlarmeReceiver", "Phrase : $phrase")
+                programmateur.reprogrammer(maintenant)
+            } catch (e: IllegalStateException) {
+                Log.e("AlarmeReceiver", "Échec du rappel ${rappel.cle} : ${e.message}")
+            } finally {
+                resultat.finish()
+            }
+        }
+    }
+
+    private suspend fun composer(
+        rappel: Rappel,
+        maintenant: Instant,
+    ): String {
+        val zone = plans.parametres.zone
+        return when (rappel.type) {
+            TypeRappel.BRIEF -> Brief.matin(plans.calculer(maintenant).plan, zone)
+            TypeRappel.BILAN -> {
+                val jour = plans.calculer(maintenant)
+                Brief.bilan(null, restantesDuJour(jour.taches, maintenant, zone))
+            }
+            else -> Rappels.phrase(rappel, zone, debut = rappel.quand.plusSeconds(Horaires().avanceMinutes * SECONDES))
+        }
+    }
+
+    private fun titreDe(rappel: Rappel) =
+        when (rappel.type) {
+            TypeRappel.BRIEF -> "Brief du matin"
+            TypeRappel.BILAN -> "Bilan du soir"
+            TypeRappel.ANTICIPE -> "Dans 30 minutes"
+            TypeRappel.A_LHEURE -> "C'est l'heure"
+        }
+
+    companion object {
+        const val TYPE = "type"
+        const val TITRE = "titre"
+        const val CLE = "cle"
+        const val QUAND = "quand"
+        private const val SECONDES = 60L
+    }
+}

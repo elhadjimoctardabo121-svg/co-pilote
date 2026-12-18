@@ -7,6 +7,12 @@
     <!-- Micro : demandé au premier appui sur le bouton micro. Le son est traité sur le téléphone, jamais envoyé. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Rappels : notifications, alarmes à l'heure exacte (brief 10:00, bilan 20:00, 30 min avant) et reprise au démarrage. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <application
         android:name=".BrasDroitApp"
         android:allowBackup="false"
@@ -23,5 +29,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".rappels.AlarmeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".rappels.DemarrageReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

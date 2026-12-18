@@ -1,5 +1,16 @@
 # Journal des changements
 
+## 0.5.0 — P3a Brief, bilan et rappels (2026-12-18)
+
+- Calcul des rappels en Kotlin pur (`Rappels`) : brief à 10:00, bilan à 20:00, et pour chaque événement d'agenda ou tâche placée un rappel 30 minutes avant puis à l'heure. Horizon 36 h, rien de passé, clés stables. 10 tests ; 130 au total.
+- Alarmes exactes (`AlarmManager`), notifications, reprogrammation à chaque changement d'agenda ou de tâches, après chaque sonnerie, après un redémarrage, un changement d'heure ou une mise à jour de l'application.
+- Le brief et le bilan sont composés au moment de sonner, avec le plan du moment ; les rappels d'événements reprennent le titre de l'agenda.
+- Permissions ajoutées : notifications (demandée à l'ouverture), alarmes exactes, démarrage. Toujours aucune permission réseau.
+- **Vérifié sur l'émulateur** (en avançant l'horloge) : 41 alarmes programmées avec « exact autorisé » ; les rappels « Dans 30 minutes » et « C'est l'heure » s'affichent avec les bons titres ; le brief sonne à 10:00:00 et sa notification s'affiche ; la réinstallation reprogramme les alarmes.
+- **Non vérifié** : le bilan de 20:00 (même code que le brief, non joué) ; le redémarrage réel du téléphone ; la voix à la sonnerie (l'émulateur n'a pas de son : le code demande à parler, je n'ai rien entendu) ; le comportement face aux économiseurs de batterie de HiOS/TECNO, qui peuvent tuer les alarmes, à tester sur le téléphone sur plusieurs jours.
+- Au premier essai, la notification du brief de 10:00 ne s'est pas affichée alors que l'alarme avait sonné ; je n'ai pas pu l'expliquer. Elle s'affiche au second essai, après ajout de traces. À surveiller.
+- Pas encore fait : l'insistance (relances si une tâche n'est pas faite), le choix des heures dans un écran de réglages (10:00 et 20:00 sont fixées dans le code), le bilan chiffré du nombre de tâches faites. `USE_EXACT_ALARM` convient à une installation directe ; le Play Store la réserve aux applis de réveil et d'agenda.
+
 ## 0.4.0 — P2b Voix : écouter avec Vosk (2026-12-18)
 
 - Reconnaissance vocale hors ligne Vosk (bibliothèque 0.3.75, modèle `vosk-model-small-fr-0.22`) : le bouton micro écoute une phrase, l'affiche pendant qu'on parle, puis exécute la commande. Le son n'est ni enregistré ni envoyé.

@@ -14,6 +14,7 @@ import app.brasdroit.domain.voix.AnalyseurCommande
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.Reponse
+import app.brasdroit.rappels.Programmateur
 import app.brasdroit.voix.ContexteVocal
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
@@ -74,6 +75,7 @@ class AujourdhuiViewModel
         private val executeur: ExecuteurCommande,
         private val ecoute: Ecoute,
         private val modele: ModeleVosk,
+        private val programmateur: Programmateur,
     ) : ViewModel() {
         val parametres = Parametres()
         private val autorise = MutableStateFlow(agenda.autorise())
@@ -119,6 +121,11 @@ class AujourdhuiViewModel
 
         init {
             voix.preparer()
+            // Les rappels suivent l'agenda et les tâches : on les recalcule à chaque changement.
+            viewModelScope.launch {
+                combine(taches.actives(), agenda.changements().onStart { emit(Unit) }, autorise) { _, _, _ -> }
+                    .collect { programmateur.reprogrammer() }
+            }
         }
 
         fun permissionChangee() {

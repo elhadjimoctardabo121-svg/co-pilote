@@ -3,6 +3,7 @@ package app.brasdroit.feature.aujourdhui
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +68,7 @@ fun EcranAujourdhui(
 ) {
     val etat by viewModel.etat.collectAsStateWithLifecycle()
     val pont = rememberPontVocal(viewModel)
+    DemandeNotifications()
     val lanceur =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.permissionChangee() }
     LifecycleResumeEffect(Unit) {
@@ -128,6 +131,20 @@ private fun BoxScope.BoutonMicro(pont: PontVocal) {
                 },
     ) {
         Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
+    }
+}
+
+/** Android 13+ : sans cette autorisation, les rappels ne peuvent pas s'afficher. Demandée une fois à l'ouverture. */
+@Composable
+private fun DemandeNotifications() {
+    val contexte = LocalContext.current
+    val lanceur = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) {
+        val manque =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(contexte, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+        if (manque) lanceur.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 

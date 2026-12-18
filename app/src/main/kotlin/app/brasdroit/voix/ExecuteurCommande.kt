@@ -23,6 +23,22 @@ class ContexteVocal(
     val zone: ZoneId,
 )
 
+/** Tâches à échéance avant la fin de la journée en cours. */
+fun restantesDuJour(
+    taches: List<Tache>,
+    maintenant: Instant,
+    zone: ZoneId,
+): List<Tache> {
+    val fin =
+        maintenant
+            .atZone(zone)
+            .toLocalDate()
+            .plusDays(1)
+            .atStartOfDay(zone)
+            .toInstant()
+    return taches.filter { t -> t.echeance?.isBefore(fin) == true }
+}
+
 /** Applique une commande, parle et renvoie la phrase dite (affichée aussi à l'écran). */
 @Singleton
 class ExecuteurCommande
@@ -44,7 +60,7 @@ class ExecuteurCommande
                 when (val c = commande) {
                     Commande.QuoiMaintenant -> Brief.quoiMaintenant(ctx.plan, ctx.maintenant, ctx.zone)
                     Commande.MaJournee -> Brief.matin(ctx.plan, ctx.zone)
-                    Commande.Bilan -> Brief.bilan(null, restantesDuJour(ctx))
+                    Commande.Bilan -> Brief.bilan(null, restantesDuJour(ctx.taches, ctx.maintenant, ctx.zone))
                     Commande.Repeter -> return repeter()
                     Commande.Silence -> return silence()
                     is Commande.Fait -> fait(c.titre, ctx)
@@ -64,18 +80,6 @@ class ExecuteurCommande
         private fun silence(): String {
             voix.silence()
             return "D'accord, silence."
-        }
-
-        private fun restantesDuJour(ctx: ContexteVocal): List<Tache> {
-            val finDeJournee =
-                ctx.maintenant
-                    .atZone(
-                        ctx.zone,
-                    ).toLocalDate()
-                    .plusDays(1)
-                    .atStartOfDay(ctx.zone)
-                    .toInstant()
-            return ctx.taches.filter { it.echeance != null && it.echeance!!.isBefore(finDeJournee) }
         }
 
         /** Une tâche n'est désignée que si un seul titre correspond : sinon on le dit au lieu de deviner. */

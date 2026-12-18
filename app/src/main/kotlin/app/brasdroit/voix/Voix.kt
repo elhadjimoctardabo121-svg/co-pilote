@@ -26,12 +26,19 @@ class Voix
 
         private var moteur: TextToSpeech? = null
         private var derniereParole: String? = null
+        private var enAttente: String? = null
 
         private fun assurerMoteur(): TextToSpeech {
             moteur?.let { return it }
             val tts =
                 TextToSpeech(contexte) { statut ->
                     _etat.value = if (statut == TextToSpeech.SUCCESS) choisirFrancais() else EtatVoix.INDISPONIBLE
+                    // Une alarme peut demander à parler avant que le moteur ait fini de démarrer.
+                    enAttente
+                        ?.takeIf {
+                            _etat.value == EtatVoix.PRETE
+                        }?.let { moteur?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "bras-droit") }
+                    enAttente = null
                 }
             moteur = tts
             return tts
@@ -53,8 +60,10 @@ class Voix
         fun parler(texte: String) {
             derniereParole = texte
             val tts = assurerMoteur()
-            if (_etat.value == EtatVoix.PRETE) {
-                tts.speak(texte, TextToSpeech.QUEUE_FLUSH, null, "bras-droit")
+            when (_etat.value) {
+                EtatVoix.PRETE -> tts.speak(texte, TextToSpeech.QUEUE_FLUSH, null, "bras-droit")
+                EtatVoix.INITIALISATION -> enAttente = texte
+                else -> Unit
             }
         }
 

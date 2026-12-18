@@ -1,0 +1,102 @@
+package app.brasdroit.domain.rappels
+
+import app.brasdroit.domain.planning.Creneau
+import app.brasdroit.domain.planning.Evenement
+import app.brasdroit.domain.planning.Placement
+import app.brasdroit.domain.planning.Tache
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+class RappelsTest {
+    private val zone = ZoneId.of("Africa/Dakar")
+    private val jour = LocalDate.of(2026, 12, 21)
+
+    private fun h(
+        heure: Int,
+        minute: Int = 0,
+        j: LocalDate = jour,
+    ): Instant = j.atTime(heure, minute).atZone(zone).toInstant()
+
+    private fun evt(
+        id: Long,
+        debut: Instant,
+        titre: String = "Réunion",
+    ) = Evenement(id, titre, debut, debut.plusSeconds(3600))
+
+    @Test
+    fun `brief et bilan viennent aux heures fixees`() {
+        val r = Rappels.prochains(h(6), zone, emptyList(), emptyList())
+        assertEquals(h(10), r.first { it.type == TypeRappel.BRIEF }.quand)
+        assertEquals(h(20), r.first { it.type == TypeRappel.BILAN }.quand)
+    }
+
+    @Test
+    fun `apres 10h le brief est pour demain`() {
+        val r = Rappels.prochains(h(11), zone, emptyList(), emptyList())
+        assertEquals(h(10, j = jour.plusDays(1)), r.first { it.type == TypeRappel.BRIEF }.quand)
+        assertEquals(h(20), r.first { it.type == TypeRappel.BILAN }.quand)
+    }
+
+    @Test
+    fun `un evenement donne un rappel 30 minutes avant puis a l'heure`() {
+        val r = Rappels.prochains(h(6), zone, listOf(evt(1, h(14))), emptyList())
+        val e = r.filter { it.titre == "Réunion" }
+        assertEquals(listOf(h(13, 30), h(14)), e.map { it.quand })
+        assertEquals(listOf(TypeRappel.ANTICIPE, TypeRappel.A_LHEURE), e.map { it.type })
+    }
+
+    @Test
+    fun `un rappel deja passe n'est pas reprogramme`() {
+        val r = Rappels.prochains(h(13, 45), zone, listOf(evt(1, h(14))), emptyList())
+        assertEquals(listOf(TypeRappel.A_LHEURE), r.filter { it.titre == "Réunion" }.map { it.type })
+    }
+
+    @Test
+    fun `un evenement termine ne produit rien`() {
+        val r = Rappels.prochains(h(15), zone, listOf(evt(1, h(14))), emptyList())
+        assertTrue(r.none { it.titre == "Réunion" })
+    }
+
+    @Test
+    fun `les evenements de toute la journee n'ont pas de rappel`() {
+        val tout = Evenement(2, "Férié", h(0), h(0).plusSeconds(86_400), toutLaJournee = true)
+        val r = Rappels.prochains(h(6), zone, listOf(tout), emptyList())
+        assertTrue(r.none { it.titre == "Férié" })
+    }
+
+    @Test
+    fun `une tache placee est rappelee comme un evenement`() {
+        val t = Tache(7, "Corriger les copies", "Travail", 60, 3, h(5))
+        val p = Placement(t, Creneau(h(16), h(17)), "raison")
+        val r = Rappels.prochains(h(6), zone, emptyList(), listOf(p))
+        assertEquals(listOf(h(15, 30), h(16)), r.filter { it.titre == "Corriger les copies" }.map { it.quand })
+    }
+
+    @Test
+    fun `la liste est triee et les cles sont uniques et stables`() {
+        val evts = listOf(evt(1, h(14)), evt(2, h(9), "Cours"))
+        val a = Rappels.prochains(h(6), zone, evts, emptyList())
+        val b = Rappels.prochains(h(6), zone, evts, emptyList())
+        assertEquals(a, b)
+        assertEquals(a.map { it.quand }, a.map { it.quand }.sorted())
+        assertEquals(a.size, a.map { it.cle }.toSet().size)
+    }
+
+    @Test
+    fun `rien au-dela de l'horizon`() {
+        val loin = evt(3, h(10, j = jour.plusDays(5)), "Lointain")
+        assertFalse(Rappels.prochains(h(6), zone, listOf(loin), emptyList()).any { it.titre == "Lointain" })
+    }
+
+    @Test
+    fun `phrases des rappels`() {
+        val r = Rappel(h(13, 30), TypeRappel.ANTICIPE, "Réunion", "k")
+        assertEquals("Dans 30 minutes : Réunion à 14:00.", Rappels.phrase(r, zone, debut = h(14)))
+        assertEquals("C'est l'heure : Réunion.", Rappels.phrase(r.copy(type = TypeRappel.A_LHEURE), zone))
+    }
+}
