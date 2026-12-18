@@ -19,11 +19,24 @@ interface TacheDao {
     @Insert
     suspend fun inserer(tache: TacheEntite): Long
 
-    @Query("SELECT * FROM tache WHERE faite = 0 AND echeanceMs >= :debutMs AND echeanceMs < :finMs ORDER BY echeanceMs")
-    fun duJour(
-        debutMs: Long,
-        finMs: Long,
-    ): Flow<List<TacheEntite>>
+    @Query(
+        "SELECT tache.*, categorie.nom AS categorieNom FROM tache " +
+            "LEFT JOIN categorie ON categorie.id = tache.categorieId " +
+            "WHERE tache.faite = 0 ORDER BY tache.echeanceMs IS NULL, tache.echeanceMs, tache.id",
+    )
+    fun actives(): Flow<List<TacheAvecCategorie>>
+
+    @Query("SELECT * FROM tache WHERE id = :id")
+    suspend fun parId(id: Long): TacheEntite?
+
+    @Query("UPDATE tache SET faite = 1 WHERE id = :id")
+    suspend fun terminer(id: Long)
+
+    @Query("UPDATE tache SET echeanceMs = :echeanceMs, nbReports = nbReports + 1 WHERE id = :id")
+    suspend fun reporter(
+        id: Long,
+        echeanceMs: Long,
+    )
 
     @Query("SELECT COUNT(*) FROM tache")
     suspend fun compter(): Int

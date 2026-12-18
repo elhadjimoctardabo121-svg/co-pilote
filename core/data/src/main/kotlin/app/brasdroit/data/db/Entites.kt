@@ -1,5 +1,6 @@
 package app.brasdroit.data.db
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -35,4 +36,14 @@ data class TacheEntite(
     val importance: Int = 3,
     val faite: Boolean = false,
     val creeLeMs: Long,
+    /** ELEVEE, MOYENNE ou FAIBLE (ajouté en version 2). */
+    val energie: String = "MOYENNE",
+    /** Nombre de fois où la tâche a été reportée (ajouté en version 2). */
+    val nbReports: Int = 0,
+)
+
+/** Résultat d'une jointure : la tâche et le nom de sa catégorie. */
+data class TacheAvecCategorie(
+    @Embedded val tache: TacheEntite,
+    val categorieNom: String?,
 )

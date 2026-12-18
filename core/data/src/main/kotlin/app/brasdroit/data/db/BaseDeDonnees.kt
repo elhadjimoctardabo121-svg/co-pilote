@@ -4,12 +4,13 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.brasdroit.domain.CategoriesParDefaut
 
 @Database(
     entities = [CategorieEntite::class, TacheEntite::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class BaseDeDonnees : RoomDatabase() {
@@ -20,10 +21,20 @@ abstract class BaseDeDonnees : RoomDatabase() {
     companion object {
         const val NOM = "bras-droit.db"
 
+        /** Version 2 : niveau d'énergie et compteur de reports sur les tâches. */
+        val MIGRATION_1_2 =
+            object : Migration(1, 2) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE tache ADD COLUMN energie TEXT NOT NULL DEFAULT 'MOYENNE'")
+                    db.execSQL("ALTER TABLE tache ADD COLUMN nbReports INTEGER NOT NULL DEFAULT 0")
+                }
+            }
+
         fun creer(contexte: Context): BaseDeDonnees =
             Room
                 .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
                 .addCallback(SemisInitial)
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 

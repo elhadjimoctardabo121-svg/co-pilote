@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Aucune permission en P0. Elles seront demandées au bon moment, avec explication. -->
+    <!-- Lecture seule des agendas du téléphone. Demandée depuis l'écran « Aujourd'hui », avec explication. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <application
         android:name=".BrasDroitApp"
