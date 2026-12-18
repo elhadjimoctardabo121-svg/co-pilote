@@ -1,5 +1,15 @@
 # Journal des changements
 
+## 0.4.0 — P2b Voix : écouter avec Vosk (2026-12-18)
+
+- Reconnaissance vocale hors ligne Vosk (bibliothèque 0.3.75, modèle `vosk-model-small-fr-0.22`) : le bouton micro écoute une phrase, l'affiche pendant qu'on parle, puis exécute la commande. Le son n'est ni enregistré ni envoyé.
+- Le modèle n'est pas dans l'application : l'utilisateur importe l'archive (« Importer le modèle vocal »). Son SHA-256 est vérifié ; une autre archive est refusée et effacée. Chemins `../` dans l'archive refusés.
+- **Confirmation** : toute commande dite à voix haute qui modifie des données (ajout, « c'est fait », report) est répétée, puis attend « oui » ou « non » (boutons ou voix). Dans le doute, c'est non. Les commandes tapées au clavier n'en ont pas besoin. 7 tests ; 120 tests au total.
+- Permission `RECORD_AUDIO` demandée au premier appui sur le micro. Toujours aucune permission réseau.
+- **Vérifié sur l'émulateur** : import du modèle avec contrôle d'empreinte, chargement du modèle par Vosk, passage à « J'écoute… ».
+- **Non vérifié** : la reconnaissance elle-même (l'émulateur n'a pas de micro), la précision avec votre accent, le temps de chargement sur le TECNO (4 Go), les boutons Oui/Non à l'écran. À tester sur votre téléphone.
+- Le SHA-256 du modèle a été calculé sur le fichier téléchargé : le site ne publie pas d'empreinte. Il garantit qu'on importe le fichier examiné, pas qu'il est authentique.
+
 ## 0.3.0 — P2a Voix : parler et comprendre des commandes (2026-12-18)
 
 - Analyseur de commandes françaises par règles (quoi maintenant, ma journée, bilan, ajoute, fait, reporte, répète, silence) ; les titres gardent leurs accents. 18 tests.
