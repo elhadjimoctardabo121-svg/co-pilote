@@ -24,26 +24,56 @@ class GmailClient
     constructor(
         private val acces: GmailAcces,
     ) {
-        suspend fun recents(): List<Courriel> =
-            withContext(Dispatchers.IO) {
-                val jeton = acces.jeton() ?: throw GmailRefuse()
-                val requete = enc("in:inbox newer_than:$JOURS" + "d")
-                val liste = get("$RACINE/messages?maxResults=$MAX&q=$requete", jeton)
-                GmailJson.identifiants(liste).mapNotNull { id ->
-                    GmailJson.courriel(get("$RACINE/messages/${enc(id)}?format=metadata$CHAMPS", jeton))
-                }
-            }
+        /** Les derniers e-mails de tous les comptes connectés. Les identifiants sont préfixés par le compte. */
+        suspend fun recents(): List<Courriel> = chaqueCompte { compte, jeton -> recentsDe(compte, jeton) }
 
         /**
          * Identifiants des messages non lus de la boîte de réception, sans rien lire d'eux : ni expéditeur, ni objet,
          * ni texte. Sert seulement à dire « vous avez N nouveaux e-mails ».
          */
-        suspend fun nonLusIds(): List<String> =
+        suspend fun nonLusIds(): List<String> = chaqueCompte { compte, jeton -> nonLusDe(compte, jeton) }
+
+        /** Un compte qui échoue n'empêche pas les autres ; on ne signale l'échec que si tous échouent. */
+        private suspend fun <T> chaqueCompte(travail: suspend (String, String) -> List<T>): List<T> =
             withContext(Dispatchers.IO) {
-                val jeton = acces.jeton() ?: throw GmailRefuse()
-                val requete = enc("in:inbox is:unread newer_than:1d")
-                GmailJson.identifiants(get("$RACINE/messages?maxResults=$MAX&q=$requete&fields=messages/id", jeton))
+                val comptes = acces.comptes.value
+                if (comptes.isEmpty()) throw GmailRefuse()
+                var echec: IOException? = null
+                val resultats =
+                    comptes.mapNotNull { compte ->
+                        try {
+                            travail(compte, acces.jeton(compte) ?: throw GmailRefuse())
+                        } catch (e: IOException) {
+                            echec = e
+                            null
+                        }
+                    }
+                if (resultats.isEmpty()) throw echec ?: GmailRefuse()
+                resultats.flatten()
             }
+
+        private fun recentsDe(
+            compte: String,
+            jeton: String,
+        ): List<Courriel> {
+            val requete = enc("in:inbox newer_than:$JOURS" + "d")
+            val liste = get("$RACINE/messages?maxResults=$MAX&q=$requete", jeton)
+            return GmailJson.identifiants(liste).mapNotNull { id ->
+                GmailJson
+                    .courriel(get("$RACINE/messages/${enc(id)}?format=metadata$CHAMPS", jeton))
+                    ?.let { it.copy(id = "$compte/${it.id}") }
+            }
+        }
+
+        private fun nonLusDe(
+            compte: String,
+            jeton: String,
+        ): List<String> {
+            val requete = enc("in:inbox is:unread newer_than:1d")
+            return GmailJson
+                .identifiants(get("$RACINE/messages?maxResults=$MAX&q=$requete&fields=messages/id", jeton))
+                .map { "$compte/$it" }
+        }
 
         private fun get(
             adresse: String,

@@ -18,6 +18,8 @@ import net.openid.appauth.AuthorizationResponse
 import net.openid.appauth.AuthorizationService
 import net.openid.appauth.AuthorizationServiceConfiguration
 import net.openid.appauth.ResponseTypeValues
+import org.json.JSONException
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -29,8 +31,9 @@ enum class EtatGmail { NON_CONFIGURE, DECONNECTE, CONNECTE }
 
 /**
  * Connexion à Gmail, en lecture seule (`gmail.readonly`), par OAuth 2.0 avec PKCE dans le navigateur du téléphone :
- * l'application ne voit jamais votre mot de passe. Pas de secret client (client Android). Les jetons sont gardés
- * chiffrés par [CoffreJetons] ; « Déconnecter » les révoque chez Google puis les efface.
+ * l'application ne voit jamais votre mot de passe. Pas de secret client (client Android). Plusieurs comptes peuvent
+ * être connectés : chacun a son état de connexion, chiffré à part par [CoffreJetons], et « Retirer » révoque puis
+ * efface celui-là seulement.
  */
 @Singleton
 class GmailAcces
@@ -42,19 +45,33 @@ class GmailAcces
         private val service by lazy { AuthorizationService(contexte) }
         private val configuration =
             AuthorizationServiceConfiguration(Uri.parse(AUTORISATION), Uri.parse(JETON))
-        private var etat: AuthState? = relire()
+        private val etats: MutableMap<String, AuthState> =
+            coffre
+                .comptes()
+                .mapNotNull { c -> relire(c)?.let { c to it } }
+                .toMap()
+                .toMutableMap()
+        private val _comptes = MutableStateFlow(etats.keys.sorted())
         private val _statut = MutableStateFlow(calculer())
         val statut: StateFlow<EtatGmail> = _statut
 
-        private fun relire(): AuthState? =
-            coffre.lire()?.let { runCatching { AuthState.jsonDeserialize(it) }.getOrNull() }
+        /** Adresses des comptes connectés. */
+        val comptes: StateFlow<List<String>> = _comptes
+
+        private fun relire(compte: String): AuthState? =
+            coffre.lire(compte)?.let { runCatching { AuthState.jsonDeserialize(it) }.getOrNull() }
 
         private fun calculer(): EtatGmail =
             when {
                 BuildConfig.GMAIL_CLIENT_ID.isBlank() -> EtatGmail.NON_CONFIGURE
-                etat?.isAuthorized == true -> EtatGmail.CONNECTE
+                etats.values.any { it.isAuthorized } -> EtatGmail.CONNECTE
                 else -> EtatGmail.DECONNECTE
             }
+
+        private fun publier() {
+            _comptes.value = etats.keys.sorted()
+            _statut.value = calculer()
+        }
 
         /** Intention à lancer pour ouvrir la page de connexion de Google dans le navigateur. */
         fun intentionConnexion(): Intent {
@@ -67,18 +84,23 @@ class GmailAcces
                         ResponseTypeValues.CODE,
                         Uri.parse("${BuildConfig.GMAIL_REDIRECT_SCHEME}:/oauth2redirect"),
                     ).setScope(PORTEE)
+                    // Sans cela, Google reprendrait le compte déjà connecté au lieu de proposer d'en ajouter un autre.
+                    .setPrompt(AuthorizationRequest.Prompt.SELECT_ACCOUNT)
                     .build()
             return service.getAuthorizationRequestIntent(requete)
         }
 
-        /** Termine la connexion avec la réponse du navigateur. Renvoie `false` en cas d'échec ou d'annulation. */
-        suspend fun terminerConnexion(retour: Intent): Boolean {
+        /**
+         * Termine la connexion avec la réponse du navigateur et renvoie l'adresse du compte ajouté, ou `null` en
+         * cas d'échec ou d'annulation. L'adresse vient de Gmail lui-même (profil), jamais d'une saisie.
+         */
+        suspend fun terminerConnexion(retour: Intent): String? {
             val reponse = AuthorizationResponse.fromIntent(retour)
             val erreur = AuthorizationException.fromIntent(retour)
             val nouvel = AuthState(reponse, erreur)
             if (reponse == null) {
                 Log.w(TAG, "Connexion non terminée (code ${erreur?.code})")
-                return false
+                return null
             }
             val ok =
                 suspendCancellableCoroutine { suite ->
@@ -87,38 +109,76 @@ class GmailAcces
                         suite.resume(jetons != null && ex == null)
                     }
                 }
-            if (ok) garder(nouvel) else Log.w(TAG, "Échange de jetons refusé")
-            return ok
+            if (!ok) {
+                Log.w(TAG, "Échange de jetons refusé")
+                return null
+            }
+            val adresse = nouvel.accessToken?.let { adresseDe(it) } ?: "compte ${etats.size + 1}"
+            garder(adresse, nouvel)
+            return adresse
         }
 
-        /** Jeton d'accès valable (renouvelé au besoin), ou `null` si la connexion est perdue. */
-        suspend fun jeton(): String? {
-            val courant = etat ?: return null
+        /** Jeton d'accès valable (renouvelé au besoin) pour [compte], ou `null` si la connexion est perdue. */
+        suspend fun jeton(compte: String): String? {
+            val courant = etats[compte] ?: return null
             val jeton =
                 suspendCancellableCoroutine { suite ->
                     courant.performActionWithFreshTokens(service) { acces, _, ex ->
                         suite.resume(if (ex == null) acces else null)
                     }
                 }
-            garder(courant)
+            garder(compte, courant)
             if (jeton == null) Log.w(TAG, "Jeton non renouvelable")
             return jeton
         }
 
-        /** Révoque l'accès chez Google (au mieux, sans réseau on efface quand même) puis efface tout en local. */
-        suspend fun deconnecter() {
-            val jeton = etat?.refreshToken ?: etat?.accessToken
-            etat = null
-            coffre.effacer()
-            _statut.value = calculer()
+        /** Révoque l'accès de [compte] chez Google (au mieux) puis l'efface en local, sans toucher aux autres. */
+        suspend fun deconnecter(compte: String) {
+            val jeton = etats[compte]?.let { it.refreshToken ?: it.accessToken }
+            etats.remove(compte)
+            coffre.effacer(compte)
+            publier()
             if (jeton != null) withContext(Dispatchers.IO) { revoquer(jeton) }
         }
 
-        private fun garder(nouvel: AuthState) {
-            etat = nouvel
-            coffre.ecrire(nouvel.jsonSerializeString())
-            _statut.value = calculer()
+        private fun garder(
+            compte: String,
+            nouvel: AuthState,
+        ) {
+            etats[compte] = nouvel
+            coffre.ecrire(compte, nouvel.jsonSerializeString())
+            publier()
         }
+
+        /** Adresse du compte, lue dans son profil Gmail (seul champ demandé). `null` si le réseau échoue. */
+        private suspend fun adresseDe(jeton: String): String? =
+            withContext(Dispatchers.IO) {
+                try {
+                    val url = URL(PROFIL)
+                    require(url.protocol == "https" && url.host == "gmail.googleapis.com") { "Hôte non autorisé." }
+                    val c = url.openConnection() as HttpURLConnection
+                    try {
+                        c.connectTimeout = DELAI_MS
+                        c.readTimeout = DELAI_MS
+                        c.setRequestProperty("Authorization", "Bearer $jeton")
+                        if (c.responseCode != HttpURLConnection.HTTP_OK) {
+                            null
+                        } else {
+                            JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                                .optString("emailAddress")
+                                .ifBlank { null }
+                        }
+                    } finally {
+                        c.disconnect()
+                    }
+                } catch (e: java.io.IOException) {
+                    Log.w(TAG, "Profil illisible (${e.javaClass.simpleName})")
+                    null
+                } catch (e: JSONException) {
+                    Log.w(TAG, "Profil illisible (${e.javaClass.simpleName})")
+                    null
+                }
+            }
 
         private fun revoquer(jeton: String) {
             try {
@@ -145,6 +205,7 @@ class GmailAcces
             const val TAG = "GmailAcces"
             const val AUTORISATION = "https://accounts.google.com/o/oauth2/v2/auth"
             const val JETON = "https://oauth2.googleapis.com/token"
+            const val PROFIL = "https://gmail.googleapis.com/gmail/v1/users/me/profile?fields=emailAddress"
             const val REVOCATION = "https://oauth2.googleapis.com/revoke"
             const val PORTEE = "https://www.googleapis.com/auth/gmail.readonly"
             const val DELAI_MS = 15_000

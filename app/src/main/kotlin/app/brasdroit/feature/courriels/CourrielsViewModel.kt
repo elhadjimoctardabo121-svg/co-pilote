@@ -50,19 +50,22 @@ class CourrielsViewModel
         private val _etat = MutableStateFlow(EtatCourriels())
         val etat: StateFlow<EtatCourriels> = _etat
         val statut: StateFlow<EtatGmail> = acces.statut
+        val comptes: StateFlow<List<String>> = acces.comptes
 
         fun intentionConnexion(): Intent = acces.intentionConnexion()
 
         fun apresConnexion(retour: Intent) {
             viewModelScope.launch {
-                val ok = acces.terminerConnexion(retour)
-                _etat.update { it.copy(message = if (ok) null else "La connexion à Gmail n'a pas abouti.") }
+                val adresse = acces.terminerConnexion(retour)
+                _etat.update {
+                    it.copy(message = if (adresse != null) null else "La connexion à Gmail n'a pas abouti.")
+                }
             }
         }
 
-        fun deconnecter() {
+        fun retirer(compte: String) {
             viewModelScope.launch {
-                acces.deconnecter()
+                acces.deconnecter(compte)
                 _etat.value = EtatCourriels()
             }
         }

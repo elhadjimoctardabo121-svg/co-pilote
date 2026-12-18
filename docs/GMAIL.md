@@ -4,6 +4,7 @@ Sans cette configuration, la carte « E-mails » de l'écran Aujourd'hui affiche
 
 ## Ce que fait l'application
 
+- **Plusieurs comptes** : « Ajouter un compte » (la page Google propose de choisir un autre compte) ; chaque compte a ses jetons chiffrés à part, « Retirer » ne révoque que celui-là. L'analyse et l'annonce regroupent tous les comptes ; si l'un échoue, les autres continuent.
 - Connexion OAuth 2.0 avec PKCE dans le **navigateur** du téléphone : l'application ne voit jamais votre mot de passe. Pas de secret client.
 - Autorisation demandée : `gmail.readonly` uniquement (lecture, aucune écriture, aucun envoi, aucune suppression).
 - Option « Annoncer les nouveaux e-mails » (désactivée par défaut) : toutes les 30 min, seuls les identifiants des non-lus sont demandés, pour dire « vous avez N nouveaux e-mails ». Rien d'autre n'est lu.
@@ -33,3 +34,7 @@ gmail.clientId=XXXXXXXXXXXX-xxxxxxxx.apps.googleusercontent.com
 - Tant que l'application reste en mode « Test » chez Google (utilisateur test, application non vérifiée), **le jeton expire au bout de 7 jours** : il faudra vous reconnecter chaque semaine. Une application publiée avec une portée restreinte comme `gmail.readonly` demande une vérification Google (et, pour un usage public, un audit de sécurité). Ce sont des règles de Google, relevées sur des sources secondaires : à confirmer dans la documentation officielle.
 - Google affichera « application non vérifiée » : c'est normal pour un usage personnel.
 - Le schéma de retour de l'identifiant Android n'a pas pu être vérifié de bout en bout : si Google refuse le retour, c'est la première chose à regarder.
+
+## État de la configuration (2026-12-18)
+
+Projet Google Cloud `co-pilote-518113`, écran de consentement « CO-PILOTE » (externe, mode Test), portée `gmail.readonly` seule, 3 utilisateurs test. Client Android « CO-PILOTE diffusion » (paquet `app.brasdroit`, SHA-1 de la clé de diffusion `E4:1C:C1:A5:A3:F9:93:69:33:E7:4C:12:AD:BA:3B:72:A7:8C:6F:78`). L'identifiant client n'est pas un secret mais reste dans `local.properties`. Un APK signé avec une autre clé (debug, émulateur) demande son propre client Android.

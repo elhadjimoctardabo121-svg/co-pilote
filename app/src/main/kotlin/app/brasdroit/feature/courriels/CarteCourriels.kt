@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -58,7 +59,7 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
                     )
                     Button(onClick = { lanceur.launch(viewModel.intentionConnexion()) }) { Text("Connecter Gmail") }
                 }
-                EtatGmail.CONNECTE -> Connecte(etat, viewModel)
+                EtatGmail.CONNECTE -> Connecte(etat, viewModel) { lanceur.launch(viewModel.intentionConnexion()) }
             }
             etat.message?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
         }
@@ -69,12 +70,23 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
 private fun Connecte(
     etat: EtatCourriels,
     vm: CourrielsViewModel,
+    ajouterCompte: () -> Unit,
 ) {
+    val comptes by vm.comptes.collectAsStateWithLifecycle()
+    comptes.forEach { compte ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Espaces.s),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(compte, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            OutlinedButton(onClick = { vm.retirer(compte) }) { Text("Retirer") }
+        }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
         Button(onClick = vm::analyser, enabled = !etat.enCours) {
             Text(if (etat.enCours) "Analyse…" else "Analyser mes e-mails")
         }
-        OutlinedButton(onClick = vm::deconnecter) { Text("Déconnecter") }
+        OutlinedButton(onClick = ajouterCompte) { Text("Ajouter un compte") }
     }
     if (etat.analyseFaite && etat.propositions.isEmpty()) {
         Text("Aucun e-mail ne demande d'action.", style = MaterialTheme.typography.bodyMedium)

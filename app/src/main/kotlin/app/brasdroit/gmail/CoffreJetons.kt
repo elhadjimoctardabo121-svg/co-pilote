@@ -21,16 +21,26 @@ class CoffreJetons(
 ) {
     private val prefs = contexte.getSharedPreferences("gmail", Context.MODE_PRIVATE)
 
-    fun ecrire(clair: String) {
+    /** Adresses des comptes dont un état est gardé. */
+    fun comptes(): List<String> =
+        prefs.all.keys
+            .filter { it.startsWith(PREFIXE) }
+            .map { it.removePrefix(PREFIXE) }
+            .sorted()
+
+    fun ecrire(
+        compte: String,
+        clair: String,
+    ) {
         val chiffre = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, cle()) }
         val iv = Base64.encodeToString(chiffre.iv, Base64.NO_WRAP)
         val corps = Base64.encodeToString(chiffre.doFinal(clair.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
-        prefs.edit().putString(CLE_PREF, "$iv:$corps").apply()
+        prefs.edit().putString(PREFIXE + compte, "$iv:$corps").apply()
     }
 
     /** `null` s'il n'y a rien, ou si le texte est illisible (clé perdue, données abîmées) : on se reconnecte alors. */
-    fun lire(): String? {
-        val morceaux = prefs.getString(CLE_PREF, null)?.split(':') ?: return null
+    fun lire(compte: String): String? {
+        val morceaux = prefs.getString(PREFIXE + compte, null)?.split(':') ?: return null
         if (morceaux.size != 2) return null
         return try {
             val iv = Base64.decode(morceaux[0], Base64.NO_WRAP)
@@ -44,8 +54,8 @@ class CoffreJetons(
         }
     }
 
-    fun effacer() {
-        prefs.edit().remove(CLE_PREF).apply()
+    fun effacer(compte: String) {
+        prefs.edit().remove(PREFIXE + compte).apply()
     }
 
     private fun cle(): SecretKey {
@@ -67,7 +77,7 @@ class CoffreJetons(
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "bras_droit_jetons"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
-        const val CLE_PREF = "etat"
+        const val PREFIXE = "etat:"
         const val TAG_BITS = 128
         const val KEY_BITS = 256
     }
