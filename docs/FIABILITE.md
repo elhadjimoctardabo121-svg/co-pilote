@@ -48,7 +48,7 @@ Ces points demandent le vrai téléphone, votre compte ou du temps :
 - **Sélecteurs d'heure** des réglages manipulés à la main ; changement de l'heure du brief sur appareil.
 - **Rafraîchissement automatique du widget** (30 min) et tailles de widget autres que l'unique essayée.
 - **Migration de la base** de la version 1 à la version 2 sur un appareil qui avait déjà des données.
-- **Modèle de langage** : le moteur n'existe pas (voir GUIDE_MODELES). La logique autour (grammaire, relecture stricte) est testée avec un faux modèle, jamais avec un vrai ; la grammaire GBNF n'a jamais été chargée par llama.cpp, sa syntaxe n'est donc pas validée.
+- **Modèle de langage** : le moteur compile et est embarqué (APK arm64 et x86_64 ; l'application démarre sur l'émulateur), mais aucun modèle n'a été chargé : le pont JNI n'a jamais exécuté une génération. Compilé pour arm64 avec `dotprod`, non vérifié sur le TECNO. La logique autour (grammaire, relecture stricte) est testée avec un faux modèle, jamais avec un vrai ; la grammaire GBNF n'a jamais été chargée par llama.cpp, sa syntaxe n'est donc pas validée.
 - **Branchement de l'interprète dans l'écran** (commande tapée ou dite) : compile et passe l'analyse, mais n'a pas été rejoué sur l'émulateur après ce changement.
 
 ## 4. Limites connues

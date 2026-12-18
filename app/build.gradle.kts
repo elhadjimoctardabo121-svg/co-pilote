@@ -40,6 +40,19 @@ android {
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
         manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
+        // Moteur de langage local (llama.cpp) : téléphone réel (arm64) et émulateur (x86_64) seulement.
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        externalNativeBuild {
+            cmake { arguments += listOf("-DCMAKE_BUILD_TYPE=Release", "-DANDROID_STL=c++_shared") }
+        }
+    }
+
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.31.6"
+        }
     }
 
     buildTypes {

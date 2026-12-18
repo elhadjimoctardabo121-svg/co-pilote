@@ -63,4 +63,4 @@ en commande stricte, validée par le code, et ne calculera jamais une date ou un
 
 ## Ce qui n'existe pas encore
 
-Le moteur du modèle de langage (llama.cpp en JNI, `app/langage/MoteurLocal` est un emplacement qui répond « indisponible »), l'export des données, la finition visuelle et l'APK de diffusion (P6).
+L'essai du moteur de langage avec un vrai modèle (llama.cpp est compilé : `app/src/main/cpp`, `langage/PontLlama`, `langage/MoteurLocal`), l'export des données, la finition visuelle et l'APK de diffusion (P6).

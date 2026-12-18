@@ -69,6 +69,7 @@ fun EcranReglages(
         item { CarteRelances(r, viewModel) }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }
+        item { CarteLangage() }
         item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
     }
 }

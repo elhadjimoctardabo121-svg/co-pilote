@@ -51,7 +51,7 @@ pas qu'il est « authentique » au sens d'une signature de l'éditeur.
   chargement sur 4 Go de mémoire sont à tester sur le téléphone.
 - Un modèle plus grand serait plus précis mais plus lourd. Je ne l'ai pas essayé.
 
-## 3. Le modèle de langage local (phase P4, première moitié faite)
+## 3. Le modèle de langage local (phase P4, moteur compilé, pas encore essayé)
 
 **Ce qui existe (testé par 13 tests, sans modèle réel)** : tout le côté Kotlin. `domain/langage` définit l'interface
 `ModeleLangage`, le gabarit de l'invite (format ChatML de Qwen3, réflexion coupée), la grammaire GBNF qui force la réponse
@@ -60,9 +60,21 @@ si elles ne comprennent pas la phrase. Sa réponse est refusée si elle sort du 
 la phrase dite, ou si l'échéance et la durée ne figurent pas dans la phrase. Une commande venue du modèle qui modifie des
 données demande toujours une confirmation, même tapée au clavier.
 
-**Ce qui n'existe pas** : le moteur. `MoteurLocal` répond « indisponible » : aucun llama.cpp n'est compilé dans l'application,
-aucun modèle n'a été chargé, aucune phrase n'a jamais été comprise par un vrai modèle. Rien n'est donc mesuré (taille
-en mémoire, vitesse, qualité du français sur 4 Go).
+**Le moteur est maintenant compilé** (llama.cpp b13455, commit `752103e9`, récupéré par `scripts/recuperer-llama.ps1`, non
+versionné dans git) avec un pont JNI de 150 lignes (`app/src/main/cpp/moteur.cpp`) : un contexte neuf par demande, réponse
+gloutonne (même phrase, même résultat), grammaire GBNF appliquée par llama.cpp, délai de 20 s. L'APK embarque le moteur pour
+arm64-v8a (téléphone) et x86_64 (émulateur). L'application démarre sur l'émulateur avec la bibliothèque dedans.
+**Mais aucun modèle n'a encore été chargé** : aucune phrase n'a été comprise par un vrai modèle, la grammaire n'a jamais été
+exécutée, et rien n'est mesuré (mémoire, vitesse, qualité du français). Sans fichier importé, tout reste par règles.
+
+**Importer un modèle** : Réglages, carte « Compréhension du langage libre (expérimental) », « Importer un modèle (.gguf) ».
+L'application vérifie seulement que le fichier commence par `GGUF`, le copie dans son stockage privé et affiche son SHA-256 :
+comparez-le à celui de la page officielle du modèle (je n'ai lu aucune empreinte officielle, donc rien n'est « attendu »).
+Un fichier GGUF est lu par du code C++ : n'importez que des fichiers de sources que vous jugez sûres.
+
+**Réserve connue (arm64)** : le moteur est compilé pour les processeurs avec instructions `dotprod` (Cortex-A76 et plus). Je pense que
+votre TECNO en a (Helio G100 ou Dimensity 7020 selon la version), sans l'avoir vérifié ; sur un processeur plus ancien, l'application
+planterait au premier usage du modèle.
 
 ### Licences vérifiées en ligne le 2026-12-18 (recherche web, sources secondaires)
 
@@ -78,12 +90,11 @@ en mémoire, vitesse, qualité du français sur 4 Go).
 - Qwen3-0.6B Q4_K_M : environ **0,46 à 0,48 Go**, repli si le 1,7B est trop lent ou trop lourd.
 - Ces fichiers ne se téléchargent pas dans l'application : vous les importez, comme Vosk.
 
-### Ce qui reste à faire (et qui demande votre accord)
+### Ce qui reste à faire
 
-1. Télécharger le code de llama.cpp et le NDK Android (plusieurs centaines de Mo), compiler le moteur pour arm64.
-2. Écrire le pont JNI et l'import du `.gguf` (SAF, SHA-256 calculé et affiché ; aucune empreinte attendue n'est connue
-   à l'avance, donc l'application affichera celle du fichier et vous la comparerez à celle du dépôt).
-3. Mesurer sur le TECNO : temps de chargement, mémoire, vitesse, qualité. Décider seulement ensuite si l'IA reste activée par défaut.
+1. Un fichier modèle : à télécharger et à confirmer avec vous (Qwen3-0.6B d'abord, environ 0,5 Go, pour tester vite ; puis 1,7B).
+2. Charger le modèle sur l'émulateur : valider la grammaire, mesurer temps de chargement, mémoire, vitesse.
+3. Refaire les mesures sur le TECNO. Décider ensuite seulement si l'on recommande ce réglage.
 
 - **Sécurité** : le texte d'un e-mail ou d'une page sera toujours traité comme une donnée, jamais comme une instruction.
   L'invite ne contient que la phrase dite (nettoyée : balises de conversation et caractères de contrôle retirés), jamais

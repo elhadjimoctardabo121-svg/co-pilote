@@ -19,7 +19,7 @@ Statut : **version 0.10.0, en développement**. Tout fonctionne sur l'émulateur
 | Réglages : heures, avance des rappels, journée de travail, plages protégées, relances | fait |
 | Modes Concentration et Repos, widget d'accueil | fait |
 | Gmail en lecture seule (propositions de tâches, confirmation obligatoire) | fait, **connexion complète non testée** |
-| IA locale (llama.cpp) pour comprendre le langage libre | **moitié faite** : interprète et garde-fous en Kotlin testés ; le moteur n'est pas encore compilé, donc **inactif** |
+| IA locale (llama.cpp) pour comprendre le langage libre | **moteur compilé** (llama.cpp), import du modèle dans Réglages ; **jamais essayé avec un vrai modèle** |
 | Export, finition, APK de diffusion | pas commencé (P5 fin, P6) |
 
 L'ordre est toujours le même : le **planificateur déterministe** décide, l'IA ne fera que parler.
@@ -38,6 +38,8 @@ L'ordre est toujours le même : le **planificateur déterministe** décide, l'IA
 - Un téléphone en mode débogage USB, ou l'émulateur `tecno_camon40_api34`
 
 ## Compiler et tester
+
+Première fois seulement : `.\scripts\recuperer-llama.ps1` (code de llama.cpp, 250 Mo) puis NDK 28.2.13676358 et CMake 3.31.6 (`sdkmanager`). La première compilation native dure plus de 20 minutes.
 
 ```powershell
 .\verifier.ps1

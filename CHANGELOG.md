@@ -1,5 +1,12 @@
 # Journal des changements
 
+## 0.11.0 — P4b moteur llama.cpp compilé (2026-12-18)
+
+- llama.cpp b13455 (MIT, LICENSE lu) compilé dans l'APK pour arm64-v8a et x86_64 (NDK 28.2, CMake 3.31.6) ; pont JNI minimal (`moteur.cpp`, `PontLlama`) ; `scripts/recuperer-llama.ps1` fige le commit.
+- `MoteurLocal` : import d'un `.gguf` (copie privée, SHA-256 affiché, en-tête vérifié), délai de 20 s, suppression ; carte dans Réglages.
+- **Vérifié** : compilation des deux architectures ; l'application démarre sur l'émulateur avec la bibliothèque.
+- **Non vérifié** : tout chargement de modèle, la grammaire, la vitesse et la mémoire, le fonctionnement sur le TECNO (dotprod supposé).
+
 ## 0.10.0 — P4a IA locale, première moitié (2026-12-18)
 
 - Interprète de langage libre en Kotlin pur : les règles passent d'abord, le modèle ensuite ; grammaire GBNF, relecture stricte, refus de tout titre, échéance ou durée absents de la phrase dite. 13 tests avec un faux modèle ; 187 au total côté domaine.
