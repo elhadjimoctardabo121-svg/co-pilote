@@ -19,7 +19,7 @@ Statut : **version 0.10.0, en développement**. Tout fonctionne sur l'émulateur
 | Réglages : heures, avance des rappels, journée de travail, plages protégées, relances | fait |
 | Modes Concentration et Repos, widget d'accueil | fait |
 | Gmail en lecture seule (propositions de tâches, confirmation obligatoire) | fait, **connexion complète non testée** |
-| IA locale (llama.cpp) pour comprendre le langage libre | **moteur compilé** (llama.cpp), import du modèle dans Réglages ; **jamais essayé avec un vrai modèle** |
+| IA locale (llama.cpp) pour comprendre le langage libre | moteur compilé (llama.cpp), import du modèle dans Réglages ; essayé sur émulateur avec un petit modèle (qualité médiocre) ; **facultatif, inactif sans fichier** |
 | Export, finition, APK de diffusion | pas commencé (P5 fin, P6) |
 
 L'ordre est toujours le même : le **planificateur déterministe** décide, l'IA ne fera que parler.

@@ -4,8 +4,10 @@
 
 - llama.cpp b13455 (MIT, LICENSE lu) compilé dans l'APK pour arm64-v8a et x86_64 (NDK 28.2, CMake 3.31.6) ; pont JNI minimal (`moteur.cpp`, `PontLlama`) ; `scripts/recuperer-llama.ps1` fige le commit.
 - `MoteurLocal` : import d'un `.gguf` (copie privée, SHA-256 affiché, en-tête vérifié), délai de 20 s, suppression ; carte dans Réglages.
-- **Vérifié** : compilation des deux architectures ; l'application démarre sur l'émulateur avec la bibliothèque.
-- **Non vérifié** : tout chargement de modèle, la grammaire, la vitesse et la mémoire, le fonctionnement sur le TECNO (dotprod supposé).
+- Délai de 20 s appliqué dans le calcul natif (interrompt aussi la lecture de l'invite) ; threads limités à 2, priorité basse ; invite avec 5 exemples.
+- **Vérifié sur l'émulateur avec Qwen3-0.6B Q4_0** : import et SHA-256 (identique à celui publié), chargement, grammaire GBNF (sorties toujours au bon format), délai de 20 s, repli sur les règles.
+- **Constaté** : qualité médiocre du 0,6B (3 phrases : 1 correcte à un titre tronqué près, 1 mauvaise action) ; 30 à 75 s par phrase sur l'émulateur (non représentatif).
+- **Non vérifié** : le TECNO (dotprod supposé), le 1,7B, la mémoire réelle, l'usage par la voix.
 
 ## 0.10.0 — P4a IA locale, première moitié (2026-12-18)
 

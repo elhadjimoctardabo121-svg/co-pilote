@@ -3,8 +3,10 @@
 #include <android/log.h>
 #include <jni.h>
 #include <algorithm>
+#include <chrono>
 #include <mutex>
 #include <string>
+#include <sys/resource.h>
 #include <unistd.h>
 
 #include "common.h"
@@ -23,9 +25,16 @@ bool g_backend_pret = false;
 constexpr int TAILLE_CONTEXTE = 1024;
 constexpr int TAILLE_LOT = 256;
 
+using Horloge = std::chrono::steady_clock;
+
+// Échéance de la demande en cours : au-delà, le calcul est interrompu (même au milieu de la lecture de l'invite).
+bool delai_depasse(void *donnees) {
+    return Horloge::now() > *static_cast<Horloge::time_point *>(donnees);
+}
+
 int nb_threads() {
     const int coeurs = (int) sysconf(_SC_NPROCESSORS_ONLN);
-    return std::max(2, std::min(4, coeurs - 2));
+    return std::max(1, std::min(2, coeurs - 2));
 }
 
 std::string texte(JNIEnv *env, jstring s) {
@@ -36,8 +45,11 @@ std::string texte(JNIEnv *env, jstring s) {
 }
 
 // Évalue la durée d'un appel : retourne la phrase générée, ou chaîne vide en cas d'échec (code dans `erreur`).
-std::string generer(const std::string &invite, const std::string &grammaire, int max_jetons, int &erreur) {
+std::string generer(const std::string &invite, const std::string &grammaire, int max_jetons, int delai_ms, int &erreur) {
     erreur = 0;
+    Horloge::time_point echeance = Horloge::now() + std::chrono::milliseconds(delai_ms);
+    // Priorité basse : les threads de calcul héritent de celle-ci, l'interface et le système restent fluides.
+    setpriority(PRIO_PROCESS, 0, 10);
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = TAILLE_CONTEXTE;
     cp.n_batch = TAILLE_LOT;
@@ -46,6 +58,7 @@ std::string generer(const std::string &invite, const std::string &grammaire, int
     cp.n_threads_batch = nb_threads();
     llama_context *ctx = llama_init_from_model(g_modele, cp);
     if (!ctx) { erreur = 1; return ""; }
+    llama_set_abort_callback(ctx, delai_depasse, &echeance);
 
     const llama_vocab *vocab = llama_model_get_vocab(g_modele);
     std::vector<llama_token> jetons = common_tokenize(vocab, invite, false, true);
@@ -84,6 +97,7 @@ std::string generer(const std::string &invite, const std::string &grammaire, int
         const llama_token t = common_sampler_sample(echantillonneur, ctx, -1);
         common_sampler_accept(echantillonneur, t, true);
         if (llama_vocab_is_eog(vocab, t)) break;
+        if (delai_depasse(&echeance)) { erreur = 6; break; }
         sortie += common_token_to_piece(vocab, t, false);
         lot.clear();
         lot.add(t, pos++, 0, true);
@@ -111,11 +125,11 @@ Java_app_brasdroit_langage_PontLlama_charger(JNIEnv *env, jobject, jstring chemi
 
 // Retourne null si aucun modèle n'est chargé ou si la génération échoue ; le code d'erreur est dans le journal.
 extern "C" JNIEXPORT jstring JNICALL
-Java_app_brasdroit_langage_PontLlama_completer(JNIEnv *env, jobject, jstring invite, jstring grammaire, jint max_jetons) {
+Java_app_brasdroit_langage_PontLlama_completer(JNIEnv *env, jobject, jstring invite, jstring grammaire, jint max_jetons, jint delai_ms) {
     std::lock_guard<std::mutex> garde(g_verrou);
     if (!g_modele) return nullptr;
     int erreur = 0;
-    const std::string r = generer(texte(env, invite), texte(env, grammaire), max_jetons, erreur);
+    const std::string r = generer(texte(env, invite), texte(env, grammaire), max_jetons, delai_ms, erreur);
     if (erreur != 0) { LOGE("génération en échec, code %d", erreur); return nullptr; }
     return env->NewStringUTF(r.c_str());
 }

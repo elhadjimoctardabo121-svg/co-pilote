@@ -2,14 +2,15 @@ package app.brasdroit.langage
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Log
+import app.brasdroit.BuildConfig
 import app.brasdroit.domain.langage.ModeleLangage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -84,12 +85,19 @@ class MoteurLocal
             grammaire: String,
         ): String? =
             withContext(Dispatchers.Default) {
-                // Délai court : un assistant vocal qui attend plus de quelques secondes est pire que les règles.
-                withTimeoutOrNull(DELAI_MS) {
-                    if (!charge && PontLlama.charger(fichier.absolutePath) != 0) return@withTimeoutOrNull null
-                    charge = true
-                    PontLlama.completer(invite, grammaire, MAX_JETONS)
+                // Délai court, appliqué dans le calcul natif : un assistant qui attend trop est pire que les règles.
+                if (!charge && PontLlama.charger(fichier.absolutePath) != 0) return@withContext null
+                charge = true
+                val debut = SystemClock.elapsedRealtime()
+                val sortie = PontLlama.completer(invite, grammaire, MAX_JETONS, DELAI_MS)
+                // Journal de débogage seulement : durée, jamais le texte (il contient la phrase de l'utilisateur).
+                if (BuildConfig.DEBUG) {
+                    Log.i(
+                        TAG,
+                        "génération ${SystemClock.elapsedRealtime() - debut} ms, ${sortie?.length} car.",
+                    )
                 }
+                sortie
             }
 
         private fun copier(
@@ -121,7 +129,7 @@ class MoteurLocal
 
         private companion object {
             const val TAG = "MoteurLocal"
-            const val DELAI_MS = 20_000L
+            const val DELAI_MS = 20_000
             const val MAX_JETONS = 96
             const val TAMPON = 1 shl 16
             val MAGIQUE = "GGUF".toByteArray(Charsets.US_ASCII)

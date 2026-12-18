@@ -51,7 +51,7 @@ pas qu'il est « authentique » au sens d'une signature de l'éditeur.
   chargement sur 4 Go de mémoire sont à tester sur le téléphone.
 - Un modèle plus grand serait plus précis mais plus lourd. Je ne l'ai pas essayé.
 
-## 3. Le modèle de langage local (phase P4, moteur compilé, pas encore essayé)
+## 3. Le modèle de langage local (phase P4, essayé sur émulateur avec un petit modèle)
 
 **Ce qui existe (testé par 13 tests, sans modèle réel)** : tout le côté Kotlin. `domain/langage` définit l'interface
 `ModeleLangage`, le gabarit de l'invite (format ChatML de Qwen3, réflexion coupée), la grammaire GBNF qui force la réponse
@@ -60,12 +60,29 @@ si elles ne comprennent pas la phrase. Sa réponse est refusée si elle sort du 
 la phrase dite, ou si l'échéance et la durée ne figurent pas dans la phrase. Une commande venue du modèle qui modifie des
 données demande toujours une confirmation, même tapée au clavier.
 
-**Le moteur est maintenant compilé** (llama.cpp b13455, commit `752103e9`, récupéré par `scripts/recuperer-llama.ps1`, non
-versionné dans git) avec un pont JNI de 150 lignes (`app/src/main/cpp/moteur.cpp`) : un contexte neuf par demande, réponse
-gloutonne (même phrase, même résultat), grammaire GBNF appliquée par llama.cpp, délai de 20 s. L'APK embarque le moteur pour
-arm64-v8a (téléphone) et x86_64 (émulateur). L'application démarre sur l'émulateur avec la bibliothèque dedans.
-**Mais aucun modèle n'a encore été chargé** : aucune phrase n'a été comprise par un vrai modèle, la grammaire n'a jamais été
-exécutée, et rien n'est mesuré (mémoire, vitesse, qualité du français). Sans fichier importé, tout reste par règles.
+**Le moteur est compilé et a été essayé une fois sur l'émulateur** (llama.cpp b13455, commit `752103e9`, récupéré par
+`scripts/recuperer-llama.ps1`, non versionné) avec un pont JNI de 150 lignes (`app/src/main/cpp/moteur.cpp`) : un contexte neuf par
+demande, réponse gloutonne, grammaire GBNF appliquée par llama.cpp, délai de 20 s **appliqué dans le calcul natif** (il interrompt aussi la
+lecture de l'invite). L'APK embarque arm64-v8a (téléphone) et x86_64 (émulateur).
+
+### Essai du 2026-12-18 : Qwen3-0.6B Q4_0 (429 Mo) sur l'émulateur
+
+Fichier : dépôt `ggml-org/Qwen3-0.6B-GGUF`, `Qwen3-0.6B-Q4_0.gguf` (ce dépôt n'a pas de Q4_K_M). SHA-256 mesuré
+`da2572f1…417d4`, **identique** à celui que la page Hugging Face publie pour ce fichier ; fiche du dépôt : Apache 2.0. Import par
+l'écran Réglages : fonctionne, empreinte affichée.
+
+| Constat | Détail |
+|---|---|
+| Le modèle se charge | oui, via le pont JNI |
+| La grammaire GBNF est acceptée par llama.cpp | oui : toutes les sorties étaient du JSON au bon format |
+| Vitesse | **30 à 75 s par phrase sur l'émulateur** (processeur émulé, 3 Go de mémoire, système saturé). Ce chiffre **ne dit rien** sur le TECNO : non mesuré |
+| Délai de 20 s | vérifié : calcul interrompu à 20,1 s, l'application répond alors « Je n'ai pas compris… » (comportement par règles) |
+| Qualité du 0,6B | **médiocre**. Sans exemples dans l'invite, il répondait « ma journée » à tout. Avec 5 exemples : « penser appeler directeur demain » donne bien *ajouter / demain*, mais le titre était tronqué (« directe », refusé par la relecture stricte car absent de la phrase) ; « relire rapport demain » donne *fait* au lieu de *ajouter*. 3 phrases essayées en tout : ce n'est pas une évaluation |
+
+Conséquences : (1) les garde-fous ont servi : un titre tronqué est refusé, et une mauvaise action sur des données demande de toute façon
+votre confirmation ; (2) le 0,6B ne suffit pas pour un usage fiable ; le 1,7B (environ 1,28 Go) reste à essayer, avec les mêmes limites de
+mesure tant que le TECNO n'est pas testé ; (3) l'émulateur a plusieurs fois planté (« le système ne répond pas ») pendant les calculs :
+j'ai baissé la priorité et le nombre de threads du calcul (2 au plus), sans pouvoir dire ce que cela donne sur un vrai téléphone.
 
 **Importer un modèle** : Réglages, carte « Compréhension du langage libre (expérimental) », « Importer un modèle (.gguf) ».
 L'application vérifie seulement que le fichier commence par `GGUF`, le copie dans son stockage privé et affiche son SHA-256 :
@@ -92,9 +109,9 @@ planterait au premier usage du modèle.
 
 ### Ce qui reste à faire
 
-1. Un fichier modèle : à télécharger et à confirmer avec vous (Qwen3-0.6B d'abord, environ 0,5 Go, pour tester vite ; puis 1,7B).
-2. Charger le modèle sur l'émulateur : valider la grammaire, mesurer temps de chargement, mémoire, vitesse.
-3. Refaire les mesures sur le TECNO. Décider ensuite seulement si l'on recommande ce réglage.
+1. Essayer Qwen3-1.7B (1,28 Go, à télécharger avec votre accord) et comparer avec le 0,6B.
+2. Mesurer sur le TECNO : temps de chargement, mémoire, vitesse, qualité sur vos vraies phrases.
+3. Décider ensuite seulement si l'on recommande ce réglage ; sinon il reste facultatif et désactivé tant qu'aucun fichier n'est importé.
 
 - **Sécurité** : le texte d'un e-mail ou d'une page sera toujours traité comme une donnée, jamais comme une instruction.
   L'invite ne contient que la phrase dite (nettoyée : balises de conversation et caractères de contrôle retirés), jamais
