@@ -28,6 +28,14 @@ private val SchemaClair =
         surfaceVariant = c(Palette.BEIGE_SOUTENU),
         onSurfaceVariant = c(Palette.BLEU_NUIT),
         outline = c(Palette.BLEU_NUIT_2),
+        // Cartes et barres blanches sur fond beige : on neutralise les gris-violet par défaut de Material 3.
+        surfaceBright = c(Palette.BLANC),
+        surfaceDim = c(Palette.BEIGE_SOUTENU),
+        surfaceContainerLowest = c(Palette.BLANC),
+        surfaceContainerLow = c(Palette.BLANC),
+        surfaceContainer = c(Palette.BLANC),
+        surfaceContainerHigh = c(Palette.BLANC),
+        surfaceContainerHighest = c(Palette.BLANC),
     )
 
 private val SchemaSombre =
@@ -47,6 +55,13 @@ private val SchemaSombre =
         surfaceVariant = c(Palette.BLEU_NUIT_2),
         onSurfaceVariant = c(Palette.BEIGE_CLAIR),
         outline = c(Palette.BEIGE_SOUTENU),
+        surfaceBright = c(Palette.BLEU_NUIT_2),
+        surfaceDim = c(Palette.BLEU_NUIT),
+        surfaceContainerLowest = c(Palette.BLEU_NUIT),
+        surfaceContainerLow = c(Palette.BLEU_NUIT_2),
+        surfaceContainer = c(Palette.BLEU_NUIT_2),
+        surfaceContainerHigh = c(Palette.BLEU_NUIT_2),
+        surfaceContainerHighest = c(Palette.BLEU_NUIT_2),
     )
 
 private val Formes =
