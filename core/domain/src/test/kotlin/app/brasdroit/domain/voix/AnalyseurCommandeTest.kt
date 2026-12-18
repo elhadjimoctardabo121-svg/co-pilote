@@ -1,0 +1,82 @@
+package app.brasdroit.domain.voix
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AnalyseurCommandeTest {
+    private fun a(s: String) = AnalyseurCommande.analyser(s)
+
+    @Test
+    fun `quoi maintenant sous plusieurs formes`() {
+        assertEquals(Commande.QuoiMaintenant, a("Quoi maintenant ?"))
+        assertEquals(Commande.QuoiMaintenant, a("Qu'est-ce que je fais"))
+        assertEquals(Commande.QuoiMaintenant, a("c'est quoi ma prochaine tâche"))
+    }
+
+    @Test
+    fun `journee et bilan`() {
+        assertEquals(Commande.MaJournee, a("Donne-moi ma journée"))
+        assertEquals(Commande.Bilan, a("le bilan"))
+    }
+
+    @Test
+    fun `repeter et silence`() {
+        assertEquals(Commande.Repeter, a("répète"))
+        assertEquals(Commande.Silence, a("Stop"))
+        assertEquals(Commande.Silence, a("tais-toi"))
+    }
+
+    @Test
+    fun `ajout simple`() {
+        assertEquals(
+            Commande.AjouterTache("appeler le maçon", EcheanceDite.AUCUNE, null),
+            a("ajoute appeler le maçon"),
+        )
+    }
+
+    @Test
+    fun `ajout avec echeance et duree`() {
+        assertEquals(
+            Commande.AjouterTache("corriger les copies", EcheanceDite.DEMAIN, 90),
+            a("Ajoute une tâche corriger les copies demain pendant 90 minutes"),
+        )
+        assertEquals(
+            Commande.AjouterTache("preparer le cours", EcheanceDite.AUJOURDHUI, 120),
+            a("ajoute preparer le cours aujourd'hui pendant 2 heures"),
+        )
+    }
+
+    @Test
+    fun `rappelle moi`() {
+        assertEquals(
+            Commande.AjouterTache("passer au poulailler", EcheanceDite.AUCUNE, null),
+            a("rappelle-moi de passer au poulailler"),
+        )
+    }
+
+    @Test
+    fun `fait avec et sans titre`() {
+        assertEquals(Commande.Fait(""), a("c'est fait"))
+        assertEquals(Commande.Fait("copies"), a("j'ai fini les copies"))
+        assertEquals(Commande.Fait("rapport"), a("terminé le rapport"))
+    }
+
+    @Test
+    fun `reporter`() {
+        assertEquals(Commande.Reporter("rapport"), a("reporte le rapport à demain"))
+        assertEquals(Commande.Reporter(""), a("reporter"))
+    }
+
+    @Test
+    fun `texte inconnu ou vide n est jamais devine`() {
+        assertTrue(a("quelle est la capitale du Mali") is Commande.Inconnue)
+        assertTrue(a("   ") is Commande.Inconnue)
+        assertTrue(a("ajoute") is Commande.Inconnue)
+    }
+
+    @Test
+    fun `normalisation retire accents et ponctuation`() {
+        assertEquals("qu est ce que je fais", AnalyseurCommande.normaliser("Qu'est-ce que je fais ?"))
+    }
+}
