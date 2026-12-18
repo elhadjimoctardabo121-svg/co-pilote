@@ -4,6 +4,9 @@
     <!-- Lecture seule des agendas du téléphone. Demandée depuis l'écran « Aujourd'hui », avec explication. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
 
+    <!-- Micro : demandé au premier appui sur le bouton micro. Le son est traité sur le téléphone, jamais envoyé. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application
         android:name=".BrasDroitApp"
         android:allowBackup="false"

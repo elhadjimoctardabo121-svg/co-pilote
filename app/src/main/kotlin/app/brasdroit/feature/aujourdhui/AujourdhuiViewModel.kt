@@ -1,5 +1,6 @@
 package app.brasdroit.feature.aujourdhui
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.data.agenda.AgendaRepository
@@ -9,9 +10,17 @@ import app.brasdroit.domain.planning.Parametres
 import app.brasdroit.domain.planning.Plan
 import app.brasdroit.domain.planning.Planificateur
 import app.brasdroit.domain.planning.Tache
+import app.brasdroit.domain.voix.AnalyseurCommande
+import app.brasdroit.domain.voix.Commande
+import app.brasdroit.domain.voix.Confirmation
+import app.brasdroit.domain.voix.Reponse
 import app.brasdroit.voix.ContexteVocal
+import app.brasdroit.voix.Ecoute
+import app.brasdroit.voix.EtatEcoute
+import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.EtatVoix
 import app.brasdroit.voix.ExecuteurCommande
+import app.brasdroit.voix.ModeleVosk
 import app.brasdroit.voix.Voix
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +72,8 @@ class AujourdhuiViewModel
         taches: TacheRepository,
         private val voix: Voix,
         private val executeur: ExecuteurCommande,
+        private val ecoute: Ecoute,
+        private val modele: ModeleVosk,
     ) : ViewModel() {
         val parametres = Parametres()
         private val autorise = MutableStateFlow(agenda.autorise())
@@ -97,6 +108,15 @@ class AujourdhuiViewModel
         /** Dernière phrase dite par l'assistant, gardée à l'écran pour ceux qui ne peuvent pas écouter. */
         val reponse: StateFlow<String?> = _reponse
 
+        val etatEcoute: StateFlow<EtatEcoute> = ecoute.etat
+        val partiel: StateFlow<String> = ecoute.partiel
+        val etatModele: StateFlow<EtatModele> = modele.etat
+
+        private val _confirmation = MutableStateFlow<Commande?>(null)
+
+        /** Commande comprise à la voix, en attente d'un oui ou d'un non avant de toucher aux données. */
+        val confirmation: StateFlow<Commande?> = _confirmation
+
         init {
             voix.preparer()
         }
@@ -116,6 +136,66 @@ class AujourdhuiViewModel
 
         fun silence() {
             voix.silence()
+        }
+
+        fun importerModele(source: Uri) {
+            viewModelScope.launch { modele.importer(source) }
+        }
+
+        /** Appui sur le micro : écoute une phrase, ou interrompt l'écoute en cours. */
+        fun micro() {
+            if (etatEcoute.value == EtatEcoute.ECOUTE || etatEcoute.value == EtatEcoute.CHARGEMENT) {
+                ecoute.arreter()
+                return
+            }
+            if (etatModele.value != EtatModele.PRET) {
+                _reponse.value = "Le modèle de reconnaissance vocale n'est pas encore importé."
+                return
+            }
+            voix.silence()
+            ecoute.demarrer { texte -> viewModelScope.launch { entendu(texte) } }
+        }
+
+        /** Texte reconnu par la voix : les commandes qui modifient des données passent par une confirmation. */
+        private suspend fun entendu(texte: String) {
+            val attente = _confirmation.value
+            if (attente != null) {
+                when (Confirmation.lire(texte)) {
+                    Reponse.OUI -> appliquer(attente)
+                    Reponse.NON -> annuler()
+                    Reponse.AUTRE -> dire("J'ai entendu « $texte ». ${Confirmation.question(attente)}")
+                }
+                return
+            }
+            val commande = AnalyseurCommande.analyser(texte)
+            if (Confirmation.necessaire(commande)) {
+                _confirmation.value = commande
+                dire("J'ai entendu « $texte ». ${Confirmation.question(commande)}")
+            } else {
+                appliquer(commande)
+            }
+        }
+
+        fun repondre(oui: Boolean) {
+            val attente = _confirmation.value ?: return
+            viewModelScope.launch { if (oui) appliquer(attente) else annuler() }
+        }
+
+        private suspend fun appliquer(commande: Commande) {
+            _confirmation.value = null
+            val e = etat.value ?: return
+            val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
+            _reponse.value = executeur.executer(commande, ctx)
+        }
+
+        private fun annuler() {
+            _confirmation.value = null
+            dire("D'accord, j'annule.")
+        }
+
+        private fun dire(phrase: String) {
+            _reponse.value = phrase
+            voix.parler(phrase)
         }
 
         private suspend fun construire(e: Entrees): EtatAujourdhui {

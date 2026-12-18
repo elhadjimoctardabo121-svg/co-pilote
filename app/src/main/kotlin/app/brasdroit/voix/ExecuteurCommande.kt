@@ -34,9 +34,14 @@ class ExecuteurCommande
         suspend fun executer(
             texte: String,
             ctx: ContexteVocal,
+        ): String = executer(AnalyseurCommande.analyser(texte), ctx)
+
+        suspend fun executer(
+            commande: Commande,
+            ctx: ContexteVocal,
         ): String {
             val reponse =
-                when (val c = AnalyseurCommande.analyser(texte)) {
+                when (val c = commande) {
                     Commande.QuoiMaintenant -> Brief.quoiMaintenant(ctx.plan, ctx.maintenant, ctx.zone)
                     Commande.MaJournee -> Brief.matin(ctx.plan, ctx.zone)
                     Commande.Bilan -> Brief.bilan(null, restantesDuJour(ctx))

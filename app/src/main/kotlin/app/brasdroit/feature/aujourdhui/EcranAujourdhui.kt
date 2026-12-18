@@ -1,10 +1,13 @@
 package app.brasdroit.feature.aujourdhui
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,18 +36,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.R
 import app.brasdroit.domain.planning.NiveauCharge
 import app.brasdroit.domain.planning.Phrases
+import app.brasdroit.domain.voix.Commande
+import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.ui.theme.Espaces
+import app.brasdroit.voix.EtatEcoute
+import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.EtatVoix
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
@@ -56,8 +65,7 @@ fun EcranAujourdhui(
     viewModel: AujourdhuiViewModel = hiltViewModel(),
 ) {
     val etat by viewModel.etat.collectAsStateWithLifecycle()
-    val reponse by viewModel.reponse.collectAsStateWithLifecycle()
-    val etatVoix by viewModel.etatVoix.collectAsStateWithLifecycle()
+    val pont = rememberPontVocal(viewModel)
     val lanceur =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.permissionChangee() }
     LifecycleResumeEffect(Unit) {
@@ -75,7 +83,7 @@ fun EcranAujourdhui(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item { EnTete(e) }
-                item { CarteVoix(reponse, etatVoix, viewModel::commander, viewModel::silence) }
+                item { CarteVoix(pont.etat, pont.actions) }
                 if (!e.agendaAutorise) {
                     item { CarteAgenda { lanceur.launch(Manifest.permission.READ_CALENDAR) } }
                 }
@@ -102,20 +110,69 @@ fun EcranAujourdhui(
             }
         }
 
-        // Micro permanent : inerte tant que la voix (P2) n'est pas branchée.
-        FloatingActionButton(
-            onClick = {},
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = Espaces.l)
-                    .size(64.dp)
-                    .semantics { contentDescription = "Micro, bientôt disponible" },
-        ) {
-            Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
-        }
+        BoutonMicro(pont)
     }
 }
+
+@Composable
+private fun BoxScope.BoutonMicro(pont: PontVocal) {
+    FloatingActionButton(
+        onClick = pont.surMicro,
+        modifier =
+            Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = Espaces.l)
+                .size(64.dp)
+                .semantics {
+                    contentDescription = if (pont.etat.enEcoute) "Arrêter l'écoute" else "Parler à l'assistant"
+                },
+    ) {
+        Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
+    }
+}
+
+/** Réunit l'état vocal, les actions de la carte et le geste du micro (permission comprise). */
+private class PontVocal(
+    val etat: EtatVocal,
+    val actions: ActionsVocales,
+    val surMicro: () -> Unit,
+)
+
+@Composable
+private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
+    val reponse by viewModel.reponse.collectAsStateWithLifecycle()
+    val etatVoix by viewModel.etatVoix.collectAsStateWithLifecycle()
+    val etatEcoute by viewModel.etatEcoute.collectAsStateWithLifecycle()
+    val partiel by viewModel.partiel.collectAsStateWithLifecycle()
+    val etatModele by viewModel.etatModele.collectAsStateWithLifecycle()
+    val confirmation by viewModel.confirmation.collectAsStateWithLifecycle()
+    val contexte = LocalContext.current
+    val lanceurMicro =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accorde ->
+            if (accorde) viewModel.micro()
+        }
+    val lanceurModele =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importerModele(uri)
+        }
+    return PontVocal(
+        etat = EtatVocal(reponse, etatVoix, etatEcoute, partiel, etatModele, confirmation),
+        actions =
+            ActionsVocales(
+                onCommande = viewModel::commander,
+                onSilence = viewModel::silence,
+                onImporter = { lanceurModele.launch(arrayOf("application/zip", "application/octet-stream")) },
+                onRepondre = viewModel::repondre,
+            ),
+        surMicro = {
+            if (aLeDroitMicro(contexte)) viewModel.micro() else lanceurMicro.launch(Manifest.permission.RECORD_AUDIO)
+        },
+    )
+}
+
+private fun aLeDroitMicro(contexte: Context) =
+    ContextCompat.checkSelfPermission(contexte, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun EnTete(e: EtatAujourdhui) {
@@ -223,36 +280,42 @@ private fun duree(minutes: Long): String {
     }
 }
 
+/** Tout ce que la carte vocale affiche : une seule valeur, pour ne pas multiplier les paramètres. */
+private class EtatVocal(
+    val reponse: String?,
+    val voix: EtatVoix,
+    val ecoute: EtatEcoute,
+    val partiel: String,
+    val modele: EtatModele,
+    val confirmation: Commande?,
+) {
+    val enEcoute get() = ecoute == EtatEcoute.ECOUTE || ecoute == EtatEcoute.CHARGEMENT
+}
+
+private class ActionsVocales(
+    val onCommande: (String) -> Unit,
+    val onSilence: () -> Unit,
+    val onImporter: () -> Unit,
+    val onRepondre: (Boolean) -> Unit,
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CarteVoix(
-    reponse: String?,
-    etatVoix: EtatVoix,
-    onCommande: (String) -> Unit,
-    onSilence: () -> Unit,
+    etat: EtatVocal,
+    actions: ActionsVocales,
 ) {
     var saisie by remember { mutableStateOf("") }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
             Text("Votre bras droit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            when (etatVoix) {
-                EtatVoix.VOIX_FRANCAISE_ABSENTE ->
-                    Text(
-                        "Aucune voix française installée : réglages Android > Synthèse vocale.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                EtatVoix.INDISPONIBLE ->
-                    Text(
-                        "Synthèse vocale indisponible.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                else -> Unit
-            }
+            etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            Avertissements(etat, actions.onImporter)
+            etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
-                OutlinedButton(onClick = { onCommande("ma journée") }) { Text("Ma journée") }
-                OutlinedButton(onClick = { onCommande("quoi maintenant") }) { Text("Quoi maintenant ?") }
-                OutlinedButton(onClick = onSilence) { Text("Silence") }
+                OutlinedButton(onClick = { actions.onCommande("ma journée") }) { Text("Ma journée") }
+                OutlinedButton(onClick = { actions.onCommande("quoi maintenant") }) { Text("Quoi maintenant ?") }
+                OutlinedButton(onClick = actions.onSilence) { Text("Silence") }
             }
             OutlinedTextField(
                 value = saisie,
@@ -264,10 +327,74 @@ private fun CarteVoix(
             Button(
                 enabled = saisie.isNotBlank(),
                 onClick = {
-                    onCommande(saisie)
+                    actions.onCommande(saisie)
                     saisie = ""
                 },
             ) { Text("Envoyer") }
         }
+    }
+}
+
+@Composable
+private fun Avertissements(
+    etat: EtatVocal,
+    onImporter: () -> Unit,
+) {
+    when (etat.voix) {
+        EtatVoix.VOIX_FRANCAISE_ABSENTE ->
+            Text(
+                "Aucune voix française installée : réglages Android > Synthèse vocale.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        EtatVoix.INDISPONIBLE -> Text("Synthèse vocale indisponible.", style = MaterialTheme.typography.bodyMedium)
+        else -> Unit
+    }
+    when (etat.ecoute) {
+        EtatEcoute.CHARGEMENT -> Text("Préparation de l'écoute…", style = MaterialTheme.typography.bodyMedium)
+        EtatEcoute.ECOUTE ->
+            Text(
+                "J'écoute… " + etat.partiel,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        EtatEcoute.ERREUR ->
+            Text("Écoute impossible : micro ou modèle indisponible.", style = MaterialTheme.typography.bodyMedium)
+        EtatEcoute.INACTIVE -> Unit
+    }
+    when (etat.modele) {
+        EtatModele.PRET -> Unit
+        EtatModele.IMPORT_EN_COURS ->
+            Text("Import du modèle vocal en cours…", style = MaterialTheme.typography.bodyMedium)
+        else -> ModeleAbsent(etat.modele, onImporter)
+    }
+}
+
+@Composable
+private fun ModeleAbsent(
+    etat: EtatModele,
+    onImporter: () -> Unit,
+) {
+    val message =
+        when (etat) {
+            EtatModele.EMPREINTE_INCORRECTE ->
+                "Ce fichier n'est pas le modèle attendu (vosk-model-small-fr-0.22.zip) : il a été refusé."
+            EtatModele.IMPORT_IMPOSSIBLE -> "Le fichier n'a pas pu être lu."
+            else ->
+                "Pour parler à l'assistant, importez le modèle vocal français « vosk-model-small-fr-0.22.zip » " +
+                    "(41 Mo, alphacephei.com/vosk/models). Il reste sur le téléphone."
+        }
+    Text(message, style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onClick = onImporter) { Text("Importer le modèle vocal") }
+}
+
+@Composable
+private fun Confirmer(
+    commande: Commande,
+    onRepondre: (Boolean) -> Unit,
+) {
+    Text(Confirmation.question(commande), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+    Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+        Button(onClick = { onRepondre(true) }) { Text("Oui") }
+        OutlinedButton(onClick = { onRepondre(false) }) { Text("Non") }
     }
 }
