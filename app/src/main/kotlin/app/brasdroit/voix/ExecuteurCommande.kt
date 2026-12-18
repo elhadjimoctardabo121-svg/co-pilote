@@ -67,7 +67,7 @@ class ExecuteurCommande
                 when (val c = commande) {
                     Commande.QuoiMaintenant -> Brief.quoiMaintenant(ctx.plan, ctx.maintenant, ctx.zone)
                     Commande.MaJournee -> Brief.matin(ctx.plan, ctx.zone)
-                    Commande.Bilan -> Brief.bilan(null, restantesDuJour(ctx.taches, ctx.maintenant, ctx.zone))
+                    Commande.Bilan -> bilan(ctx)
                     Commande.Repeter -> return repeter()
                     Commande.Silence -> return silence()
                     is Commande.Fait -> fait(c.titre, ctx)
@@ -78,6 +78,12 @@ class ExecuteurCommande
             voix.parler(reponse)
             return reponse
         }
+
+        private suspend fun bilan(ctx: ContexteVocal): String =
+            Brief.bilan(
+                depot.termineesAujourdhui(ctx.maintenant, ctx.zone),
+                restantesDuJour(ctx.taches, ctx.maintenant, ctx.zone),
+            )
 
         private fun repeter(): String {
             voix.repeter()
@@ -110,7 +116,7 @@ class ExecuteurCommande
         ): String {
             val (tache, erreur) = trouver(titre, ctx)
             if (tache == null) return erreur.orEmpty()
-            depot.terminer(tache.id)
+            depot.terminer(tache.id, ctx.maintenant)
             return "Tâche terminée : ${tache.titre}."
         }
 

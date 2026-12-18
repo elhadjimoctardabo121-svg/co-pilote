@@ -10,7 +10,7 @@ sais pas » plutôt qu'inventer une date ou un montant. Ce document applique cet
 |---|---|---|
 | ktlint (style) | passe | |
 | detekt (analyse statique) | passe | version alpha de l'outil, développement seulement |
-| Tests `:core:domain` | **187 tests, 0 échec** | planificateur, priorités, rappels, relances, voix, modes, réglages, e-mails, interprète de langage libre |
+| Tests `:core:domain` | **194 tests, 0 échec** | planificateur, priorités, rappels, relances, voix, modes, réglages, e-mails, interprète de langage libre, export JSON |
 | Tests `:app` | 4 tests, 0 échec | lecture des réponses JSON de Gmail |
 | Tests `:core:ui` | 1 test, 0 échec | contraste ≥ 4,5:1 de chaque paire fond / texte |
 | Tests `:core:data` | **aucun** | la base Room et les dépôts ne sont couverts que par l'essai à la main sur émulateur |
@@ -55,8 +55,10 @@ Ces points demandent le vrai téléphone, votre compte ou du temps :
 
 - **Une notification de brief a manqué une fois** (premier essai de 10:00 : l'alarme avait sonné, la notification non).
   Je n'ai pas pu l'expliquer ; elle est apparue au second essai, après ajout de traces. À surveiller.
-- **Le bilan du soir ne compte pas les tâches faites** : la date de fin n'est pas enregistrée. Il dit « Bilan de la journée »
-  sans chiffre inventé, puis liste ce qui reste.
+- **Le bilan du soir compte les tâches terminées depuis la version 0.12.0** (date de fin enregistrée, base en version 3). Les tâches
+  terminées avant n'ont pas de date et ne comptent pas. Vérifié : migration 2→3 sur l'émulateur avec des données existantes, date de fin
+  écrite au clic sur « Fait ». **Non vérifié : la phrase du bilan lue à voix haute avec le chiffre sur l'écran** (testée seulement en tests unitaires du brief).
+- **L'export JSON** est testé en Kotlin pur (échappement, tâches vides, titres piégés). **Non vérifié sur l'émulateur : le sélecteur de fichier système** (boîte « Enregistrer sous »).
 - **Une tâche sans échéance n'est jamais « en retard »** ; elle n'est relancée que si son importance est 4 ou 5.
 - **Pas de choix d'agenda** : tous les agendas lisibles du téléphone sont pris ; il n'y a pas encore de choix.
 - **Les e-mails** : seuls les 20 derniers de la boîte de réception (7 jours) sont lus, l'analyse repose sur des mots-clés
@@ -72,7 +74,7 @@ Ces points demandent le vrai téléphone, votre compte ou du temps :
 - Même entrée, même sortie : pas d'aléatoire, pas d'IA. Il place les tâches dans les créneaux libres (hors plages protégées
   et événements), garde un tampon de 15 %, met les tâches exigeantes le matin, et signale la surcharge.
 - Il ne devine pas vos plages protégées, ne choisit pas pour vous quoi abandonner, et ne déplace rien sans le dire.
-- Une tâche qui ne tient pas est comptée comme « non placée » et annoncée dans le brief du matin. **Limite : l'écran Aujourd'hui n'en montre pas encore la liste** ; elle reste visible dans l'onglet Tâches.
+- Une tâche qui ne tient pas est comptée comme « non placée » et annoncée dans le brief du matin. L'écran Aujourd'hui en affiche la liste avec la raison (plus de place, trop longue, bloquée par une dépendance) : vérifié sur l'émulateur avec une tâche de 8 h.
 
 ## 6. Permissions et réseau
 

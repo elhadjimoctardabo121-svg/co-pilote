@@ -20,6 +20,8 @@ class Jour(
     val plan: Plan,
     val taches: List<Tache>,
     val evenementsDemain: List<Evenement>,
+    /** Tâches terminées aujourd'hui (celles terminées avant la version 3 de la base n'ont pas de date). */
+    val faitesAujourdhui: Int,
 )
 
 @Singleton
@@ -39,6 +41,11 @@ class PlanDuJour
                 val taches = depot.actives().first()
                 val aujourdhui = agenda.evenements(date, zone)
                 val plan = Planificateur.planifier(date, taches, aujourdhui, parametres, maintenant)
-                Jour(plan, taches, agenda.evenements(date.plusDays(1), zone))
+                Jour(
+                    plan,
+                    taches,
+                    agenda.evenements(date.plusDays(1), zone),
+                    depot.termineesAujourdhui(maintenant, zone),
+                )
             }
     }

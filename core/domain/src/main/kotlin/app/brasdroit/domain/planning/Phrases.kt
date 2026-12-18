@@ -48,4 +48,12 @@ object Phrases {
             else -> "${jourCourt.format(echeance)} à $heure"
         }
     }
+
+    /** Pourquoi une tâche n'a pas trouvé place aujourd'hui, en une phrase. */
+    fun motif(motif: MotifNonPlacee): String =
+        when (motif) {
+            MotifNonPlacee.PLUS_DE_PLACE -> "plus de place aujourd'hui"
+            MotifNonPlacee.TROP_LONGUE -> "plus longue que votre plus grand créneau libre : à découper"
+            MotifNonPlacee.BLOQUEE_PAR_DEPENDANCE -> "attend une autre tâche"
+        }
 }

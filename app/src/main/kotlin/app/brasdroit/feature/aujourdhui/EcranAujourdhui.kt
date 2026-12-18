@@ -93,6 +93,7 @@ fun EcranAujourdhui(
                 }
                 item { CarteProchain(e, viewModel.parametres.zone) }
                 item { CarteCharge(e) }
+                if (e.plan.nonPlacees.isNotEmpty()) item { CarteNonPlacees(e.plan.nonPlacees) }
                 item { CarteCourriels() }
                 items(e.plan.propositions) { proposition ->
                     Text("• ${proposition.phrase}", style = MaterialTheme.typography.bodyMedium)

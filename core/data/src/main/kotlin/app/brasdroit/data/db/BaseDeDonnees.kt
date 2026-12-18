@@ -10,7 +10,7 @@ import app.brasdroit.domain.CategoriesParDefaut
 
 @Database(
     entities = [CategorieEntite::class, TacheEntite::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class BaseDeDonnees : RoomDatabase() {
@@ -30,11 +30,19 @@ abstract class BaseDeDonnees : RoomDatabase() {
                 }
             }
 
+        /** Version 3 : date de fin des tâches (pour compter ce qui est fait dans la journée). */
+        val MIGRATION_2_3 =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE tache ADD COLUMN termineeLeMs INTEGER")
+                }
+            }
+
         fun creer(contexte: Context): BaseDeDonnees =
             Room
                 .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
                 .addCallback(SemisInitial)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 

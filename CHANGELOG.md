@@ -1,5 +1,14 @@
 # Journal des changements
 
+## 0.12.0 — P5 terminée (2026-12-18)
+
+- Base Room en version 3 : date de fin des tâches (`termineeLeMs`), migration 2→3 sans perte (vérifiée sur l'émulateur avec des données existantes).
+- Le bilan (vocal et de 20:00) donne le vrai nombre de tâches terminées aujourd'hui. Les tâches terminées avant cette version n'ont pas de date : elles ne comptent pas.
+- Écran Aujourd'hui : carte « Ne tiennent pas aujourd'hui » avec la raison de chaque tâche (vérifiée sur l'émulateur).
+- Réglages : « Exporter en JSON » (tâches faites ou non, catégories, réglages ; jamais d'e-mails ni de jeton), fichier choisi par vous. Générateur JSON testé ; le sélecteur de fichier n'a pas été essayé.
+- 194 tests de domaine, 0 échec ; ktlint, detekt et compilation passent.
+- Reste de P5 non fait : widget plus grand avec liste, changement de mode par la voix.
+
 ## 0.11.0 — P4b moteur llama.cpp compilé (2026-12-18)
 
 - llama.cpp b13455 (MIT, LICENSE lu) compilé dans l'APK pour arm64-v8a et x86_64 (NDK 28.2, CMake 3.31.6) ; pont JNI minimal (`moteur.cpp`, `PontLlama`) ; `scripts/recuperer-llama.ps1` fige le commit.

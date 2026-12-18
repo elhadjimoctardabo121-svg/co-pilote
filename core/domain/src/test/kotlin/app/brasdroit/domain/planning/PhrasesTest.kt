@@ -48,4 +48,10 @@ class PhrasesTest {
     fun `echeance depassee`() {
         assertTrue(Phrases.echeance(h(9), h(10), DAKAR).startsWith("En retard"))
     }
+
+    @Test
+    fun `chaque motif de non placement a une phrase`() {
+        MotifNonPlacee.entries.forEach { assertTrue(it.name, Phrases.motif(it).isNotBlank()) }
+        assertEquals("plus de place aujourd'hui", Phrases.motif(MotifNonPlacee.PLUS_DE_PLACE))
+    }
 }

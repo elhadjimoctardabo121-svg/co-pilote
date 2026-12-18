@@ -40,6 +40,8 @@ data class TacheEntite(
     val energie: String = "MOYENNE",
     /** Nombre de fois où la tâche a été reportée (ajouté en version 2). */
     val nbReports: Int = 0,
+    /** Instant où la tâche a été terminée ; vide pour les tâches terminées avant la version 3. */
+    val termineeLeMs: Long? = null,
 )
 
 /** Résultat d'une jointure : la tâche et le nom de sa catégorie. */

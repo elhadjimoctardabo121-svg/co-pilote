@@ -36,7 +36,7 @@ class TachesViewModel
         }
 
         fun terminer(id: Long) {
-            viewModelScope.launch { depot.terminer(id) }
+            viewModelScope.launch { depot.terminer(id, Instant.now()) }
         }
 
         fun reporterADemain(id: Long) {

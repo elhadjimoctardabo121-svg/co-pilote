@@ -82,7 +82,7 @@ class AlarmeReceiver : BroadcastReceiver() {
             TypeRappel.BRIEF -> Brief.matin(plans.calculer(maintenant).plan, zone)
             TypeRappel.BILAN -> {
                 val jour = plans.calculer(maintenant)
-                Brief.bilan(null, restantesDuJour(jour.taches, maintenant, zone))
+                Brief.bilan(jour.faitesAujourdhui, restantesDuJour(jour.taches, maintenant, zone))
             }
             TypeRappel.RELANCE -> Insistance.phrase(rappel.cle, plans.calculer(maintenant).taches, maintenant, zone)
             else ->
