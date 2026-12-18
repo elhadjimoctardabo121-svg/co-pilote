@@ -33,3 +33,6 @@ Thumbs.db
 
 # llama.cpp (récupéré par scripts/recuperer-llama.ps1)
 app/src/main/cpp/llama.cpp/
+
+# Livrables locaux (APK signés)
+distribution/

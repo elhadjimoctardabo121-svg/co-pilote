@@ -168,6 +168,7 @@ private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
     val partiel by viewModel.partiel.collectAsStateWithLifecycle()
     val etatModele by viewModel.etatModele.collectAsStateWithLifecycle()
     val confirmation by viewModel.confirmation.collectAsStateWithLifecycle()
+    val progression by viewModel.progressionModele.collectAsStateWithLifecycle()
     val contexte = LocalContext.current
     val lanceurMicro =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accorde ->
@@ -175,15 +176,16 @@ private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
         }
     val lanceurModele =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.importerModele(uri)
+            if (uri != null) viewModel.preparerModele(uri)
         }
     return PontVocal(
-        etat = EtatVocal(reponse, etatVoix, etatEcoute, partiel, etatModele, confirmation),
+        etat = EtatVocal(reponse, etatVoix, etatEcoute, partiel, etatModele, progression, confirmation),
         actions =
             ActionsVocales(
                 onCommande = viewModel::commander,
                 onSilence = viewModel::silence,
                 onImporter = { lanceurModele.launch(arrayOf("application/zip", "application/octet-stream")) },
+                onTelecharger = { viewModel.preparerModele(null) },
                 onRepondre = viewModel::repondre,
             ),
         surMicro = {
@@ -313,6 +315,7 @@ private class EtatVocal(
     val ecoute: EtatEcoute,
     val partiel: String,
     val modele: EtatModele,
+    val progression: Int,
     val confirmation: Commande?,
 ) {
     val enEcoute get() = ecoute == EtatEcoute.ECOUTE || ecoute == EtatEcoute.CHARGEMENT
@@ -322,6 +325,7 @@ private class ActionsVocales(
     val onCommande: (String) -> Unit,
     val onSilence: () -> Unit,
     val onImporter: () -> Unit,
+    val onTelecharger: () -> Unit,
     val onRepondre: (Boolean) -> Unit,
 )
 
@@ -336,7 +340,7 @@ private fun CarteVoix(
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
             Text("Votre CO-PILOTE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            Avertissements(etat, actions.onImporter)
+            Avertissements(etat, actions.onImporter, actions.onTelecharger)
             etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
                 OutlinedButton(onClick = { actions.onCommande("ma journée") }) { Text("Ma journée") }
@@ -365,6 +369,7 @@ private fun CarteVoix(
 private fun Avertissements(
     etat: EtatVocal,
     onImporter: () -> Unit,
+    onTelecharger: () -> Unit,
 ) {
     when (etat.voix) {
         EtatVoix.VOIX_FRANCAISE_ABSENTE ->
@@ -401,7 +406,9 @@ private fun Avertissements(
             }
         EtatModele.IMPORT_EN_COURS ->
             Text("Import du modèle vocal en cours…", style = MaterialTheme.typography.bodyMedium)
-        else -> ModeleAbsent(etat.modele, onImporter)
+        EtatModele.TELECHARGEMENT ->
+            Text("Téléchargement du modèle vocal : ${etat.progression} %…", style = MaterialTheme.typography.bodyMedium)
+        else -> ModeleAbsent(etat.modele, onImporter, onTelecharger)
     }
 }
 
@@ -409,20 +416,23 @@ private fun Avertissements(
 private fun ModeleAbsent(
     etat: EtatModele,
     onImporter: () -> Unit,
+    onTelecharger: () -> Unit,
 ) {
     val message =
         when (etat) {
             EtatModele.EMPREINTE_INCORRECTE ->
                 "Ce fichier n'est pas le modèle attendu (vosk-model-small-fr-0.22.zip) : il a été refusé."
             EtatModele.IMPORT_IMPOSSIBLE -> "Le fichier n'a pas pu être lu."
+            EtatModele.TELECHARGEMENT_IMPOSSIBLE -> "Le téléchargement a échoué (réseau ?). Rien n'a été modifié."
             else ->
                 "La voix n'est pas encore activée : sans elle, le micro ne peut rien comprendre. " +
-                    "1) Avec le navigateur du téléphone, téléchargez « vosk-model-small-fr-0.22.zip » " +
-                    "(41 Mo) sur alphacephei.com/vosk/models. 2) Touchez le bouton ci-dessous et choisissez ce " +
-                    "fichier dans Téléchargements. Il reste sur le téléphone, rien n'est envoyé."
+                    "Le plus simple : touchez « Télécharger le modèle vocal » (42 Mo). Le téléphone contactera " +
+                    "alphacephei.com une seule fois pour ce fichier, rien de vous n'est envoyé, et le fichier est " +
+                    "vérifié. Sinon, importez vous-même « vosk-model-small-fr-0.22.zip »."
         }
     Text(message, style = MaterialTheme.typography.bodyMedium)
-    OutlinedButton(onClick = onImporter) { Text("Importer le modèle vocal") }
+    Button(onClick = onTelecharger) { Text("Télécharger le modèle vocal (42 Mo)") }
+    OutlinedButton(onClick = onImporter) { Text("Importer un fichier") }
 }
 
 @Composable

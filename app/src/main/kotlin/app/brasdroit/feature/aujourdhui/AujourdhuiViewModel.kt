@@ -158,8 +158,12 @@ class AujourdhuiViewModel
             voix.silence()
         }
 
-        fun importerModele(source: Uri) {
-            viewModelScope.launch { modele.importer(source) }
+        /** Avancement du téléchargement du modèle vocal, en pourcentage. */
+        val progressionModele = modele.progression
+
+        /** Prépare le modèle vocal : importe le fichier choisi, ou le télécharge si [source] est `null`. */
+        fun preparerModele(source: Uri?) {
+            viewModelScope.launch { if (source == null) modele.telecharger() else modele.importer(source) }
         }
 
         /** Appui sur le micro : écoute une phrase, ou interrompt l'écoute en cours. */

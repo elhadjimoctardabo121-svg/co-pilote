@@ -11,18 +11,29 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class EtatModele { ABSENT, IMPORT_EN_COURS, PRET, EMPREINTE_INCORRECTE, IMPORT_IMPOSSIBLE }
+enum class EtatModele {
+    ABSENT,
+    TELECHARGEMENT,
+    TELECHARGEMENT_IMPOSSIBLE,
+    IMPORT_EN_COURS,
+    PRET,
+    EMPREINTE_INCORRECTE,
+    IMPORT_IMPOSSIBLE,
+}
 
 /**
  * Le modèle de reconnaissance vocale n'est pas dans l'application : l'utilisateur importe lui-même l'archive
- * `vosk-model-small-fr-0.22.zip` (alphacephei.com/vosk/models, licence Apache 2.0). Son SHA-256 est vérifié avant
- * d'être adopté ; une archive différente est refusée et effacée.
+ * `vosk-model-small-fr-0.22.zip` (alphacephei.com/vosk/models, licence Apache 2.0), soit depuis un fichier, soit par
+ * un téléchargement que l'utilisateur déclenche lui-même d'un bouton (HTTPS, un seul hôte, 42 Mo). Dans les deux cas
+ * le SHA-256 est vérifié avant adoption ; une archive différente est refusée et effacée.
  */
 @Singleton
 class ModeleVosk
@@ -35,6 +46,72 @@ class ModeleVosk
 
         private val _etat = MutableStateFlow(if (estComplet(dossier)) EtatModele.PRET else EtatModele.ABSENT)
         val etat: StateFlow<EtatModele> = _etat
+
+        private val _progression = MutableStateFlow(0)
+
+        /** Avancement du téléchargement, en pourcentage. */
+        val progression: StateFlow<Int> = _progression
+
+        /** Télécharge l'archive officielle puis l'importe comme un fichier choisi à la main (même vérification). */
+        suspend fun telecharger() {
+            _etat.value = EtatModele.TELECHARGEMENT
+            _progression.value = 0
+            val fichier = File(racine, "telechargement.zip")
+            val reussi =
+                withContext(Dispatchers.IO) {
+                    try {
+                        racine.mkdirs()
+                        descendre(fichier)
+                        true
+                    } catch (e: IOException) {
+                        Log.w("ModeleVosk", "Téléchargement impossible : ${e.javaClass.simpleName}")
+                        false
+                    }
+                }
+            if (reussi) {
+                importer(Uri.fromFile(fichier))
+            } else {
+                _etat.value = EtatModele.TELECHARGEMENT_IMPOSSIBLE
+            }
+            fichier.delete()
+        }
+
+        private fun descendre(cible: File) {
+            val url = URL(ADRESSE)
+            require(url.protocol == "https" && url.host == HOTE) { "Hôte non autorisé." }
+            val connexion = url.openConnection() as HttpURLConnection
+            try {
+                connexion.connectTimeout = DELAI_MS
+                connexion.readTimeout = DELAI_MS
+                if (connexion.responseCode !=
+                    HttpURLConnection.HTTP_OK
+                ) {
+                    throw IOException("code ${connexion.responseCode}")
+                }
+                val total = connexion.contentLengthLong.coerceAtLeast(1L)
+                connexion.inputStream.use { entree -> copier(entree, cible, total) }
+            } finally {
+                connexion.disconnect()
+            }
+        }
+
+        private fun copier(
+            entree: InputStream,
+            cible: File,
+            total: Long,
+        ) {
+            cible.outputStream().use { sortie ->
+                val tampon = ByteArray(TAMPON_OCTETS)
+                var recu = 0L
+                var n = entree.read(tampon)
+                while (n >= 0) {
+                    sortie.write(tampon, 0, n)
+                    recu += n
+                    _progression.value = (recu * POURCENT / total).toInt().coerceAtMost(POURCENT.toInt())
+                    n = entree.read(tampon)
+                }
+            }
+        }
 
         suspend fun importer(source: Uri) {
             _etat.value = EtatModele.IMPORT_EN_COURS
@@ -114,6 +191,10 @@ class ModeleVosk
 
         companion object {
             private const val TAMPON_OCTETS = 8192
+            private const val HOTE = "alphacephei.com"
+            private const val ADRESSE = "https://$HOTE/vosk/models/vosk-model-small-fr-0.22.zip"
+            private const val DELAI_MS = 20_000
+            private const val POURCENT = 100L
 
             /**
              * SHA-256 de `vosk-model-small-fr-0.22.zip`, calculé le 2026-12-18 sur l'archive téléchargée depuis

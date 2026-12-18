@@ -6,7 +6,7 @@
 <h2>Données lues sur le téléphone</h2>
 <ul>
 <li>Agenda (autorisation de lecture du calendrier) : pour calculer le plan du jour et les rappels.</li>
-<li>Micro : la reconnaissance vocale tourne sur l'appareil, avec un modèle importé par vous. Rien n'est enregistré ni envoyé.</li>
+<li>Micro : la reconnaissance vocale tourne sur l'appareil, avec un modèle que vous téléchargez ou importez. Rien n'est enregistré ni envoyé.</li>
 </ul>
 <h2>Gmail (facultatif)</h2>
 <ul>
@@ -18,7 +18,11 @@
 <li>L'utilisation par CO-PILOTE des informations reçues des API Google respecte la <a href="https://developers.google.com/terms/api-services-user-data-policy">politique de données utilisateur des services d'API Google</a>, y compris ses exigences d'utilisation limitée.</li>
 </ul>
 <h2>Réseau</h2>
-<p>Seuls accounts.google.com, oauth2.googleapis.com et gmail.googleapis.com sont contactés, en HTTPS, et seulement si vous activez Gmail.</p>
+<ul>
+<li>Modèle vocal : si vous touchez « Télécharger le modèle vocal », l'application télécharge une fois le fichier public <code>vosk-model-small-fr-0.22.zip</code> depuis alphacephei.com (HTTPS), puis vérifie son empreinte. Aucune donnée vous concernant n'est envoyée.</li>
+<li>Gmail (version avec Gmail seulement, et seulement si vous l'activez) : accounts.google.com, oauth2.googleapis.com et gmail.googleapis.com.</li>
+<li>Aucun autre serveur n'est contacté. Pas de publicité, pas de statistiques.</li>
+</ul>
 <h2>Suppression</h2>
 <p>Désinstaller l'application efface toutes ses données locales.</p>
 <h2>Contact</h2>
