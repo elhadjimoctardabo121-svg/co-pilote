@@ -11,7 +11,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION, COURRIEL, FIN }
+enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION, COURRIEL, FIN, NOTE }
 
 /**
  * Un réveil à programmer. [cle] est stable d'un calcul à l'autre : la même échéance donne la même clé,
@@ -26,11 +26,11 @@ data class Rappel(
     val avanceMinutes: Long? = null,
 )
 
-/** Heures fixées avec l'utilisateur : brief à 10:00, bilan à 20:00, rappels 30 minutes avant puis à l'heure. */
+/** Heures fixées avec l'utilisateur : brief à 10:00, bilan à 20:00, rappels 1 h avant puis toutes les 30 min. */
 data class Horaires(
     val brief: LocalTime = LocalTime.of(10, 0),
     val bilan: LocalTime = LocalTime.of(20, 0),
-    val avanceMinutes: Long = 30,
+    val avanceMinutes: Long = 60,
     /** Point de contrôle « rien oublié d'enregistrer ? » toutes les N heures après le brief ; 0 le coupe. */
     val verificationHeures: Int = 3,
     /** Vérification des nouveaux e-mails toutes les N minutes pendant la journée ; 0 la coupe. */
@@ -62,10 +62,18 @@ data class Horaires(
     }
 }
 
+/** Une note qui a une heure de rappel. */
+data class NoteARappeler(
+    val id: Long,
+    val texte: String,
+    val quand: Instant,
+)
+
 /** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda et les tâches placées en produisent. */
 object Rappels {
     private const val HORIZON_HEURES = 36L
     private const val JOURS_A_ESSAYER = 2L
+    private const val PAS_MINUTES = 30L
 
     /** Dite à voix haute puis affichée : une question, jamais une écoute en arrière-plan. */
     const val VERIFICATION =
@@ -78,6 +86,7 @@ object Rappels {
         placements: List<Placement>,
         horaires: Horaires = Horaires(),
         taches: List<Tache> = emptyList(),
+        notes: List<NoteARappeler> = emptyList(),
     ): List<Rappel> {
         val limite = maintenant.plus(Duration.ofHours(HORIZON_HEURES))
         val agenda =
@@ -94,11 +103,21 @@ object Rappels {
                     }.map { Rappel(it.fin, TypeRappel.FIN, it.titre, "fin-${it.id}-${it.fin.epochSecond}") }
             }
         val placees =
-            placements.flatMap { echeances("tache", it.tache.id, it.tache.titre, it.creneau.debut, horaires) }
+            // Tâche sans heure, placée par le planificateur : 30 min avant puis à l'heure, et elle glisse (relance).
+            placements.flatMap {
+                echeances(
+                    "tache",
+                    it.tache.id,
+                    it.tache.titre,
+                    it.creneau.debut,
+                    horaires,
+                    PAS_MINUTES.toInt(),
+                )
+            }
         val rappelees = taches.filter { !it.faite }.flatMap(::rappelsDeTache)
         return (
             quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + fins + placees +
-                rappelees
+                rappelees + notes.flatMap(::rappelDeNote)
         ).filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
             .let { horaires.filtrerNuit(it, zone) }
             .sortedBy { it.quand }
@@ -181,10 +200,21 @@ object Rappels {
         val base = "$origine-$id-${debut.epochSecond}"
         val avance = rappelMinutes?.toLong() ?: horaires.avanceMinutes
         val heure = Rappel(debut, TypeRappel.A_LHEURE, titre, "$base-heure")
-        if (avance <= 0L) return listOf(heure)
-        val avant = Rappel(debut.minus(Duration.ofMinutes(avance)), TypeRappel.ANTICIPE, titre, "$base-avant", avance)
-        return listOf(avant, heure)
+        // Règle du 21/12/2026 : à partir de l'avance choisie, puis toutes les 30 minutes jusqu'à l'heure
+        // (1 h avant → 1 h, 30 min, à l'heure). Rien ne sonne avant.
+        val avants =
+            generateSequence(avance) { it - PAS_MINUTES }
+                .takeWhile { it > 0L }
+                .map { m ->
+                    val cle = if (m == avance) "$base-avant" else "$base-avant$m"
+                    Rappel(debut.minus(Duration.ofMinutes(m)), TypeRappel.ANTICIPE, titre, cle, m)
+                }.toList()
+        return avants + heure
     }
+
+    /** Une note rappelée une seule fois, à l'heure choisie en l'enregistrant. */
+    private fun rappelDeNote(n: NoteARappeler): List<Rappel> =
+        listOf(Rappel(n.quand, TypeRappel.NOTE, n.texte, "note-${n.id}-${n.quand.epochSecond}"))
 
     /** Une tâche dont l'utilisateur a demandé un rappel : il sonne avant l'échéance et à l'heure juste. */
     private fun rappelsDeTache(t: Tache): List<Rappel> {
@@ -210,6 +240,7 @@ object Rappels {
             TypeRappel.RELANCE -> "Relance."
             TypeRappel.VERIFICATION -> VERIFICATION
             TypeRappel.COURRIEL -> "Nouveaux e-mails."
+            TypeRappel.NOTE -> "Note : ${rappel.titre}"
             TypeRappel.FIN ->
                 "« ${rappel.titre} » est terminé. Une note, une décision ou une suite à donner ? Touchez pour la dicter."
         }

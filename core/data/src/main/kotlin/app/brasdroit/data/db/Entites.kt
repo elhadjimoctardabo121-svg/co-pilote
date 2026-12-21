@@ -61,6 +61,10 @@ data class NoteEntite(
     val texte: String,
     val jourEpoch: Long,
     val creeLeMs: Long,
+    /** Heure à laquelle rappeler la note (ajouté en version 7) ; vide : jamais rappelée. */
+    val rappelMs: Long? = null,
+    /** Note marquée importante (ajouté en version 7). */
+    val importante: Boolean = false,
 )
 
 /** Rendez-vous créé dans CO-PILOTE (voix ou note) ; il reste sur le téléphone, jamais envoyé ailleurs. */

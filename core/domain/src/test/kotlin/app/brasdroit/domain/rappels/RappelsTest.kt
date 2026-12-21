@@ -43,11 +43,12 @@ class RappelsTest {
     }
 
     @Test
-    fun `un evenement donne un rappel 30 minutes avant puis a l'heure`() {
+    fun `un evenement est rappele 1 h avant puis toutes les 30 minutes jusqu'a l'heure`() {
         val r = Rappels.prochains(h(6), zone, listOf(evt(1, h(14))), emptyList())
         val e = r.filter { it.titre == "Réunion" }
-        assertEquals(listOf(h(13, 30), h(14)), e.map { it.quand })
-        assertEquals(listOf(TypeRappel.ANTICIPE, TypeRappel.A_LHEURE), e.map { it.type })
+        assertEquals(listOf(h(13), h(13, 30), h(14)), e.map { it.quand })
+        assertEquals(listOf(TypeRappel.ANTICIPE, TypeRappel.ANTICIPE, TypeRappel.A_LHEURE), e.map { it.type })
+        assertEquals(listOf(60L, 30L, null), e.map { it.avanceMinutes })
     }
 
     @Test
@@ -95,7 +96,7 @@ class RappelsTest {
 
     @Test
     fun `phrases des rappels`() {
-        val r = Rappel(h(13, 30), TypeRappel.ANTICIPE, "Réunion", "k")
+        val r = Rappel(h(13, 30), TypeRappel.ANTICIPE, "Réunion", "k", 30)
         assertEquals("Dans 30 minutes : Réunion à 14:00.", Rappels.phrase(r, zone, debut = h(14)))
         assertEquals("C'est l'heure : Réunion.", Rappels.phrase(r.copy(type = TypeRappel.A_LHEURE), zone))
     }
@@ -159,5 +160,17 @@ class RappelsTest {
         assertTrue(controles.toString(), controles.isNotEmpty() && controles.all { it in 6..21 })
         assertTrue(nuit.enSilence(java.time.LocalTime.of(23, 0)) && nuit.enSilence(java.time.LocalTime.of(5, 59)))
         assertTrue(!nuit.enSilence(java.time.LocalTime.of(6, 0)) && !nuit.enSilence(java.time.LocalTime.of(21, 59)))
+    }
+
+    @Test
+    fun `une note est rappelee une seule fois a l'heure choisie`() {
+        val n = NoteARappeler(7, "Demander les bulletins", h(17))
+        val r =
+            Rappels.prochains(h(6), zone, emptyList(), emptyList(), notes = listOf(n)).filter {
+                it.type ==
+                    TypeRappel.NOTE
+            }
+        assertEquals(listOf(h(17)), r.map { it.quand })
+        assertEquals("Note : Demander les bulletins", Rappels.phrase(r.single(), zone))
     }
 }

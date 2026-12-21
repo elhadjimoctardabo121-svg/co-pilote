@@ -15,7 +15,7 @@ import java.time.format.DateTimeParseException
 data class Reglages(
     val brief: LocalTime = LocalTime.of(10, 0),
     val bilan: LocalTime = LocalTime.of(20, 0),
-    val avanceMinutes: Int = 30,
+    val avanceMinutes: Int = 60,
     val debutJournee: LocalTime = LocalTime.of(7, 0),
     val finJournee: LocalTime = LocalTime.of(21, 0),
     val plages: List<PlageProtegee> = emptyList(),

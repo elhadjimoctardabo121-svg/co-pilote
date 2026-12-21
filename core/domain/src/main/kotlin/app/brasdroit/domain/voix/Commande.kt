@@ -50,7 +50,14 @@ sealed interface Commande {
         val date: DateDite? = null,
         /** Un délai dit (« dans 2 heures ») : l'échéance est alors maintenant plus ce délai. */
         val dansMinutes: Int? = null,
-    ) : Commande
+    ) : Commande {
+        /** Rappel retenu : celui demandé, sinon 1 h avant puis toutes les 30 min dès qu'une heure est dite. */
+        val rappelRetenu: Int? get() = rappelMinutes ?: heure?.let { RAPPEL_PAR_DEFAUT }
+
+        companion object {
+            const val RAPPEL_PAR_DEFAUT = 60
+        }
+    }
 
     /** « Annule la réunion de jeudi » : le rendez-vous est cherché dans l'agenda avant toute confirmation. */
     data class AnnulerEvenement(

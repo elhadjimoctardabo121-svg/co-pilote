@@ -92,6 +92,10 @@ interface NoteDao {
 
     @Query("SELECT * FROM note ORDER BY jourEpoch, id")
     suspend fun toutes(): List<NoteEntite>
+
+    /** Notes dont le rappel est encore à venir. */
+    @Query("SELECT * FROM note WHERE rappelMs > :apresMs ORDER BY rappelMs")
+    suspend fun aRappeler(apresMs: Long): List<NoteEntite>
 }
 
 @Dao

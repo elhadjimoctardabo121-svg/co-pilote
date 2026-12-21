@@ -5,7 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.domain.rappels.Insistance
+import app.brasdroit.domain.rappels.NoteARappeler
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.domain.rappels.TypeRappel
@@ -30,6 +32,7 @@ class Programmateur
         private val plans: PlanDuJour,
         private val reglages: ReglagesDepot,
         private val modes: ModeDepot,
+        private val notes: NoteRepository,
     ) {
         private val alarmes = contexte.getSystemService(AlarmManager::class.java)
         private val memoire = contexte.getSharedPreferences("rappels", Context.MODE_PRIVATE)
@@ -57,6 +60,9 @@ class Programmateur
                         jour.plan.placements,
                         actuels.horaires(),
                         jour.taches,
+                        notes.aRappeler(maintenant).mapNotNull { n ->
+                            n.rappel?.let { NoteARappeler(n.id, n.texte, it) }
+                        },
                     ) +
                         relances
                 ).sortedBy { it.quand }

@@ -172,6 +172,7 @@ class AlarmeReceiver : BroadcastReceiver() {
             TypeRappel.VERIFICATION -> "Point de contrôle"
             TypeRappel.COURRIEL -> "Nouvel e-mail"
             TypeRappel.FIN -> "Rendez-vous terminé"
+            TypeRappel.NOTE -> "Note"
         }
 
     companion object {

@@ -41,7 +41,11 @@ object Insistance {
     private const val PREFIXE = "relance"
     private const val ELEMENTS_CLE = 6
 
-    /** Tâches qui méritent une relance : importantes, ou moyennes mais dont l'échéance approche ou est passée. */
+    /**
+     * Tâches qui méritent une relance : sans heure fixée, ou dont l'échéance est passée, et importantes (ou moyennes
+     * à échéance proche). Une tâche à heure fixe n'est jamais relancée avant son heure : ses propres rappels
+     * (1 h avant, puis toutes les 30 min) suffisent (règle du 21/12/2026).
+     */
     fun concernees(
         taches: List<Tache>,
         maintenant: Instant,
@@ -50,6 +54,7 @@ object Insistance {
         return taches
             .filter { t ->
                 !t.faite &&
+                    (t.echeance == null || t.rappelMinutes == null || t.echeance.isBefore(maintenant)) &&
                     (
                         t.importance >= IMPORTANCE_SEUIL ||
                             (t.importance >= IMPORTANCE_SEUIL_ECHEANCE && t.echeance?.isBefore(limite) == true)

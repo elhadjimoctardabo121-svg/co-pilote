@@ -21,10 +21,22 @@ class NoteRepository
             texte: String,
             jour: LocalDate,
             maintenant: Instant,
+            rappel: Instant? = null,
+            importante: Boolean = false,
         ): Long =
             notes.inserer(
-                NoteEntite(texte = texte.trim(), jourEpoch = jour.toEpochDay(), creeLeMs = maintenant.toEpochMilli()),
+                NoteEntite(
+                    texte = texte.trim(),
+                    jourEpoch = jour.toEpochDay(),
+                    creeLeMs = maintenant.toEpochMilli(),
+                    rappelMs = rappel?.toEpochMilli(),
+                    importante = importante,
+                ),
             )
+
+        /** Notes dont le rappel est encore à venir (pour les alarmes). */
+        suspend fun aRappeler(maintenant: Instant): List<Note> =
+            notes.aRappeler(maintenant.toEpochMilli()).map { it.versDomaine() }
 
         suspend fun supprimer(id: Long) = notes.supprimer(id)
 
@@ -39,5 +51,6 @@ class NoteRepository
 
         suspend fun toutes(): List<Note> = notes.toutes().map { it.versDomaine() }
 
-        private fun NoteEntite.versDomaine() = Note(id, texte, LocalDate.ofEpochDay(jourEpoch))
+        private fun NoteEntite.versDomaine() =
+            Note(id, texte, LocalDate.ofEpochDay(jourEpoch), rappelMs?.let(Instant::ofEpochMilli), importante)
     }

@@ -17,7 +17,7 @@ class ReglagesTest {
         val r = Reglages()
         assertEquals(t(10), r.brief)
         assertEquals(t(20), r.bilan)
-        assertEquals(30, r.avanceMinutes)
+        assertEquals(60, r.avanceMinutes)
         assertTrue(r.plages.isEmpty())
     }
 
@@ -57,7 +57,7 @@ class ReglagesTest {
         val r = Reglages.decoder("brief=25:99\nbilan=19:30\navance=9999")
         assertEquals(t(10), r.brief)
         assertEquals(t(19, 30), r.bilan)
-        assertEquals(30, r.avanceMinutes)
+        assertEquals(60, r.avanceMinutes)
     }
 
     @Test

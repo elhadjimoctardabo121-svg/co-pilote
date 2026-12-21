@@ -34,6 +34,12 @@ class ReglagesDepot
                 if (_flux.value.verificationHeures == 2) modifier { it.copy(verificationHeures = 3) }
                 memoire.edit().putBoolean(CONTROLE_3H, true).apply()
             }
+            // Version 0.17 : les rendez-vous sont rappelés 1 h avant puis toutes les 30 min. Les 30 min d'avant étaient
+            // la valeur par défaut, pas un choix : on passe à 1 h une seule fois. Un autre choix est gardé.
+            if (!memoire.getBoolean(RAPPEL_1H, false)) {
+                if (_flux.value.avanceMinutes == ANCIENNE_AVANCE) modifier { it.copy(avanceMinutes = NOUVELLE_AVANCE) }
+                memoire.edit().putBoolean(RAPPEL_1H, true).apply()
+            }
         }
 
         /** Applique [changement] ; renvoie faux, sans rien changer, si le résultat est invalide. */
@@ -53,6 +59,9 @@ class ReglagesDepot
             const val CLE = "texte"
             const val CONTROLE_2H = "controle_2h"
             const val CONTROLE_3H = "controle_3h"
+            const val RAPPEL_1H = "rappel_1h"
+            const val ANCIENNE_AVANCE = 30
+            const val NOUVELLE_AVANCE = 60
             const val ANCIEN_INTERVALLE = 4
         }
     }

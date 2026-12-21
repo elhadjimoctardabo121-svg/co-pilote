@@ -202,7 +202,7 @@ class ExecuteurCommande
                     c.dureeMinutes ?: DUREE_DEFAUT,
                     c.importance ?: IMPORTANCE_DEFAUT,
                     Energie.MOYENNE,
-                    c.rappelMinutes,
+                    c.rappelRetenu,
                 ),
                 ctx.maintenant,
             )
