@@ -108,9 +108,11 @@ class AgendaEcriture
             repetition: Repetition? = null,
             /** Ajouté à la description (« urgence 4/5 ») ; l'agenda n'a pas de champ d'urgence. */
             precision: String? = null,
+            /** Agenda choisi pour cet événement (enregistreur) ; `null` : l'agenda par défaut. */
+            agendaId: Long? = null,
         ): Destination =
             withContext(Dispatchers.IO) {
-                val agenda = cible()
+                val agenda = agendaId?.let { id -> agendas().firstOrNull { it.id == id } } ?: cible()
                 val envoye =
                     agenda != null &&
                         try {

@@ -46,6 +46,8 @@ data class Evenement(
     val serieId: Long? = null,
     /** Rappel choisi pour cet événement, en minutes avant le début ; `null` : rappels habituels des réglages. */
     val rappelMinutes: Int? = null,
+    /** Couleur de l'agenda (donc du compte) d'origine, en ARGB ; `null` : rendez-vous de CO-PILOTE ou férié. */
+    val couleur: Int? = null,
 ) {
     init {
         require(!fin.isBefore(debut)) { "La fin ne peut pas précéder le début." }

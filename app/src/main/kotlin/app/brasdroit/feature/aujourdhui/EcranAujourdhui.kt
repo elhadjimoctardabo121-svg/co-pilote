@@ -55,9 +55,12 @@ import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.feature.courriels.CarteCourriels
 import app.brasdroit.feature.demarrage.AssistantAuPremierLancement
 import app.brasdroit.feature.demarrage.BandeauAutorisations
+import app.brasdroit.feature.enregistreur.Enregistreur
+import app.brasdroit.feature.enregistreur.EnregistreurViewModel
 import app.brasdroit.feature.questions.CarteQuestions
 import app.brasdroit.feature.reglages.CarteMiseEnRoute
 import app.brasdroit.ui.theme.Espaces
+import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
 import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.EtatVoix
@@ -125,25 +128,45 @@ fun EcranAujourdhui(
                     item { Text("Rien de prévu aujourd'hui.", style = MaterialTheme.typography.bodyLarge) }
                 }
                 items(e.lignes) { LigneJourneeVue(it, viewModel.parametres.zone) }
-                item { Spacer(Modifier.size(88.dp)) }
+                item { Spacer(Modifier.size(170.dp)) }
             }
         }
 
-        BoutonMicro(pont)
+        BasDEcran(pont)
     }
 }
 
+/** En bas : l'enregistreur d'événements à gauche, le micro de l'assistant à droite. */
 @Composable
-private fun BoxScope.BoutonMicro(pont: PontVocal) {
+private fun BoxScope.BasDEcran(pont: PontVocal) {
+    Enregistreur(Modifier.align(Alignment.BottomStart).padding(bottom = Espaces.l, end = 88.dp))
+    BoutonMicro(pont)
+}
+
+@Composable
+private fun BoxScope.BoutonMicro(
+    pont: PontVocal,
+    enregistreur: EnregistreurViewModel = hiltViewModel(),
+) {
+    // Un seul micro pour deux usages : quand l'enregistreur écoute, ce bouton est grisé (« écoute en cours »).
+    val occupe by enregistreur.occupePar.collectAsStateWithLifecycle()
+    val grise = occupe == Ecoute.ENREGISTREUR
     FloatingActionButton(
         onClick = pont.surMicro,
+        containerColor =
+            if (grise) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer,
         modifier =
             Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = Espaces.l)
                 .size(64.dp)
                 .semantics {
-                    contentDescription = if (pont.etat.enEcoute) "Arrêter l'écoute" else "Parler à l'assistant"
+                    contentDescription =
+                        when {
+                            grise -> "Écoute en cours (enregistreur)"
+                            pont.etat.enEcoute -> "Arrêter l'écoute"
+                            else -> "Parler à l'assistant"
+                        }
                 },
     ) {
         Icon(painterResource(R.drawable.ic_micro), contentDescription = null)

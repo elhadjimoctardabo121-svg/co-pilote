@@ -196,6 +196,8 @@ class AujourdhuiViewModel
 
         /** Appui sur le micro : écoute une phrase, ou interrompt l'écoute en cours. */
         fun micro() {
+            // L'enregistreur d'événements écoute : le micro de l'assistant attend (bouton grisé), il ne le coupe pas.
+            if (ecoute.occupePar.value == Ecoute.ENREGISTREUR) return
             if (etatEcoute.value != EtatEcoute.INACTIVE && etatEcoute.value != EtatEcoute.ERREUR) {
                 ecoute.arreter()
                 return

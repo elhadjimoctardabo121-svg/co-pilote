@@ -60,6 +60,8 @@ fun FormulaireActivite(
     onFermer: (String?) -> Unit,
     typeFixe: TypeActivite? = null,
     dicterAuDebut: Boolean = false,
+    /** Agenda choisi par l'enregistreur ; `null` : l'agenda par défaut. */
+    agendaId: Long? = null,
     vm: ActiviteViewModel = hiltViewModel(),
 ) {
     var b by remember { mutableStateOf(initial.copy(type = typeFixe ?: initial.type)) }
@@ -100,7 +102,7 @@ fun FormulaireActivite(
             }
         },
         confirmButton = {
-            TextButton(enabled = b.complet, onClick = { vm.enregistrer(b, energie) { onFermer(it) } }) {
+            TextButton(enabled = b.complet, onClick = { vm.enregistrer(b, energie, agendaId) { onFermer(it) } }) {
                 Text("Enregistrer")
             }
         },

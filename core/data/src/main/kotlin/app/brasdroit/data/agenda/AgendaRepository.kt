@@ -36,6 +36,7 @@ class AgendaRepository
         @ApplicationContext private val contexte: Context,
         private val locaux: EvenementLocalRepository,
         private val rappels: RappelEvenementDao,
+        private val comptes: ComptesAgenda,
     ) {
         fun autorise(): Boolean =
             contexte.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -75,10 +76,12 @@ class AgendaRepository
                     }.build()
 
             val voulus = rappels.tous().associate { it.eventId to it.minutes }
+            val masques = comptes.masques.value
             val resultat = deLocal.toMutableList()
             contexte.contentResolver.query(uri, PROJECTION, null, null, "begin ASC")?.use { c ->
                 while (c.moveToNext()) {
-                    resultat += lire(c, zone, voulus)
+                    // Agenda masqué dans « Mes comptes » : ni affiché, ni compté dans le plan et les rappels.
+                    if (c.getLong(INDEX_AGENDA) !in masques) resultat += lire(c, zone, voulus)
                 }
             }
             return (resultat + feries(date, zone, resultat)).sortedBy { it.debut }
@@ -117,7 +120,7 @@ class AgendaRepository
         }
 
         /** Émet à chaque modification de l'agenda du téléphone ou des rendez-vous créés dans l'application. */
-        fun changements(): Flow<Unit> = merge(agendaTelephone(), locaux.changements().map { })
+        fun changements(): Flow<Unit> = merge(agendaTelephone(), locaux.changements().map { }, comptes.masques.map { })
 
         private fun agendaTelephone(): Flow<Unit> =
             callbackFlow {
@@ -159,6 +162,7 @@ class AgendaRepository
                 toutLaJournee = toutLaJournee,
                 serieId = eventId,
                 rappelMinutes = voulus[eventId],
+                couleur = c.getInt(INDEX_COULEUR),
             )
         }
 
@@ -183,12 +187,16 @@ class AgendaRepository
                     CalendarContract.Instances.BEGIN,
                     CalendarContract.Instances.END,
                     CalendarContract.Instances.ALL_DAY,
+                    CalendarContract.Instances.CALENDAR_ID,
+                    CalendarContract.Instances.DISPLAY_COLOR,
                 )
             const val INDEX_EVENT_ID = 0
             const val INDEX_TITRE = 1
             const val INDEX_DEBUT = 2
             const val INDEX_FIN = 3
             const val INDEX_TOUTE_JOURNEE = 4
+            const val INDEX_AGENDA = 5
+            const val INDEX_COULEUR = 6
             const val MULTIPLICATEUR_ID = 1_000_003L
             const val MS_PAR_MINUTE = 60_000L
         }

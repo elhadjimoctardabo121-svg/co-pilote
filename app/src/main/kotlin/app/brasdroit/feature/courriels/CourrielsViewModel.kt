@@ -58,7 +58,7 @@ class CourrielsViewModel
             viewModelScope.launch {
                 val adresse = acces.terminerConnexion(retour)
                 _etat.update {
-                    it.copy(message = if (adresse != null) null else "La connexion à Gmail n'a pas abouti.")
+                    it.copy(message = if (adresse != null) null else CONNEXION_ECHOUEE)
                 }
             }
         }
@@ -115,3 +115,12 @@ class CourrielsViewModel
             const val MAX_MEMOIRE = 500
         }
     }
+
+/**
+ * Tant que l'application n'est pas validée par Google, seuls 100 nouveaux utilisateurs peuvent se connecter ; au-delà,
+ * Google affiche lui-même un refus et l'application ne reçoit qu'un échec : on le dit clairement.
+ */
+private const val CONNEXION_ECHOUEE =
+    "La connexion à Gmail n'a pas abouti. Si Google a affiché « Cette application a atteint sa limite " +
+        "d'utilisateurs », c'est la limite de 100 utilisateurs tant que CO-PILOTE n'est pas validé par Google : " +
+        "l'agenda, les tâches et les rappels fonctionnent sans Gmail."

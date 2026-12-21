@@ -74,16 +74,20 @@ class ActiviteViewModel
         fun enregistrer(
             b: Brouillon,
             energie: Energie,
+            agendaId: Long? = null,
             apres: (String) -> Unit,
         ) {
             viewModelScope.launch {
-                val phrase = if (b.type == TypeActivite.RENDEZ_VOUS) rendezVous(b) else tache(b, energie)
+                val phrase = if (b.type == TypeActivite.RENDEZ_VOUS) rendezVous(b, agendaId) else tache(b, energie)
                 _message.value = phrase
                 apres(phrase)
             }
         }
 
-        private suspend fun rendezVous(b: Brouillon): String {
+        private suspend fun rendezVous(
+            b: Brouillon,
+            agendaId: Long?,
+        ): String {
             val heure = b.heure ?: return "Choisissez l'heure du rendez-vous."
             val debut =
                 b.date
@@ -102,10 +106,11 @@ class ActiviteViewModel
                     Instant.now(),
                     b.repetition,
                     b.importance?.let { "urgence $it/5" },
+                    agendaId,
                 )
             val dans =
                 when (ou) {
-                    Destination.GOOGLE_AGENDA -> " Il est dans Google Agenda."
+                    Destination.GOOGLE_AGENDA -> " Il part dans Google Agenda (dès que le téléphone est en ligne)."
                     Destination.AGENDA_TELEPHONE -> " Il est dans l'agenda du téléphone."
                     Destination.CO_PILOTE -> " Il reste dans CO-PILOTE : autorisez l'écriture de l'agenda."
                 }

@@ -127,3 +127,34 @@ Ce journal note, phase par phase, ce qui a été fait, les choix faits sans vous
 - « Urgence » et « priorité » sont la même échelle (1 à 5, 5 = urgente) : c'est celle déjà utilisée par
   la voix (« urgent ») ; « niveau » est le niveau d'effort (élevé, moyen, faible) qui sert au placement.
 - Un rendez-vous supprimé puis rétabli reçoit un nouvel identifiant d'agenda (limite d'Android).
+
+## Phase 5 — Comptes Google multiples et enregistreur d'événements
+
+### Fait
+- **Mes comptes** (Réglages) : chaque compte Google du téléphone avec sa couleur ; chaque agenda
+  s'affiche ou se masque (un agenda masqué ne compte plus dans le plan ni les rappels) ; le bouton rond
+  choisit l'agenda par défaut ; bouton « Ajouter un compte Google » (réglages d'Android). Dans le
+  Calendrier, chaque rendez-vous porte la couleur de son agenda.
+- **Enregistreur d'événements**, en bas de l'écran Aujourd'hui, indépendant du micro de l'assistant :
+  « Dicter » ou « Écrire » → analyse sur le téléphone → fiche (titre, date, heure, durée, rappel,
+  compte) → **Ajouter / Modifier / Annuler** → écriture dans l'agenda choisi (Google Agenda pour un
+  compte Google). « … dans l'agenda travail » choisit l'agenda nommé. Doublon : si un rendez-vous de même
+  titre existe le même jour à moins d'une heure, la fiche le signale (« Ajouter quand même »).
+- **Un seul gestionnaire de voix** : quand le micro de l'assistant écoute, le bouton « Dicter » de
+  l'enregistreur est grisé (« Écoute en cours ») et inversement ; aucun des deux ne coupe l'autre.
+- **Hors connexion** : l'événement est écrit dans l'agenda du téléphone, qui l'envoie à Google au retour
+  du réseau (file d'attente d'Android). Sans autorisation d'écriture, il reste dans CO-PILOTE et part
+  dès qu'elle est donnée (déjà le cas avant).
+- **Limite des 100 utilisateurs Google** : message clair si la connexion Gmail échoue.
+- **Dossier de validation Google** : `docs/VALIDATION-GOOGLE.md`.
+
+### Choix faits (à noter)
+- **Pas d'API Google Agenda ni de nouvelle autorisation Google** : plusieurs comptes Gmail se gèrent
+  par les comptes du téléphone, qu'Android synchronise lui-même (incrémental, seulement en ligne,
+  Google reste la référence, les changements locaux repartent vers Google). Aucun jeton à stocker pour
+  l'agenda ; le seul jeton (Gmail) reste chiffré par une clé du Keystore Android, comme avant.
+- Les tâches et activités dictées dans l'enregistreur deviennent des **événements de l'agenda** ; les
+  tâches de l'onglet Tâches restent locales (demande de la phase 4).
+- **Analyse des dates sur le téléphone uniquement** : l'enregistreur n'envoie jamais la phrase à une
+  IA (le recours à l'IA prévu « en secours » n'a pas été nécessaire ; rien à déclarer de plus sur la
+  page de confidentialité pour cela).

@@ -42,18 +42,31 @@ class Ecoute
         /** Ce que Vosk croit entendre pendant que l'on parle (affiché à l'écran). */
         val partiel: StateFlow<String> = _partiel
 
+        private val _occupePar = MutableStateFlow<String?>(null)
+
+        /**
+         * Qui écoute en ce moment ([MICRO] ou [ENREGISTREUR]) ; `null` : personne. Un seul micro pour deux usages :
+         * l'autre bouton est grisé (« écoute en cours ») au lieu de se bloquer.
+         */
+        val occupePar: StateFlow<String?> = _occupePar
+
         private var charge: Model? = null
         private var service: SpeechService? = null
 
         /** Démarre l'écoute ; [auTexte] reçoit la phrase finale, une seule fois, puis l'écoute s'arrête. */
-        fun demarrer(auTexte: (String) -> Unit) {
+        fun demarrer(
+            par: String = MICRO,
+            auTexte: (String) -> Unit,
+        ) {
             if (_etat.value != EtatEcoute.INACTIVE && _etat.value != EtatEcoute.ERREUR) return
+            _occupePar.value = par
             _etat.value = EtatEcoute.CHARGEMENT
             _partiel.value = ""
             portee.launch {
                 val m = chargerModele()
                 if (m == null) {
                     _etat.value = EtatEcoute.ERREUR
+                    _occupePar.value = null
                     return@launch
                 }
                 try {
@@ -65,6 +78,7 @@ class Ecoute
                 } catch (e: IOException) {
                     Log.w("Ecoute", "Micro indisponible : ${e.message}")
                     _etat.value = EtatEcoute.ERREUR
+                    _occupePar.value = null
                 }
             }
         }
@@ -81,6 +95,7 @@ class Ecoute
             }
             _partiel.value = ""
             _etat.value = EtatEcoute.INACTIVE
+            _occupePar.value = null
         }
 
         private suspend fun chargerModele(): Model? {
@@ -125,6 +140,7 @@ class Ecoute
                     Log.w("Ecoute", "Erreur de reconnaissance : ${exception?.message}")
                     arreter()
                     _etat.value = EtatEcoute.ERREUR
+                    _occupePar.value = null
                 }
 
                 override fun onTimeout() = arreter()
@@ -161,12 +177,14 @@ class Ecoute
             cle: String,
         ): String = json?.let { JSONObject(it).optString(cle) }.orEmpty()
 
-        private companion object {
-            const val FREQUENCE = 16_000f
-            const val DUREE_MAX_MS = 15_000
-            const val SEUIL_PHRASE = 0.65
-            const val SEUIL_MOT_ISOLE = 0.9
-            const val FACTEUR_MEMOIRE = 1.5
-            const val MEGA = 20
+        companion object {
+            const val MICRO = "micro"
+            const val ENREGISTREUR = "enregistreur"
+            private const val FREQUENCE = 16_000f
+            private const val DUREE_MAX_MS = 15_000
+            private const val SEUIL_PHRASE = 0.65
+            private const val SEUIL_MOT_ISOLE = 0.9
+            private const val FACTEUR_MEMOIRE = 1.5
+            private const val MEGA = 20
         }
     }

@@ -22,6 +22,8 @@ data class Brouillon(
     /** De 1 à 5 ; `null` : normale. */
     val importance: Int? = null,
     val categorie: String? = null,
+    /** Agenda nommé à la voix (« dans l'agenda travail ») ; `null` : l'agenda par défaut. */
+    val agenda: String? = null,
 ) {
     /** Un rendez-vous doit avoir une heure ; une tâche peut s'en passer (fin de journée). */
     val complet: Boolean get() = titre.isNotBlank() && (type == TypeActivite.TACHE || heure != null)
@@ -70,6 +72,24 @@ object Brouillons {
                     date = jourChoisi,
                 )
         }
+    }
+
+    private val DANS_AGENDA =
+        Regex("""(?i)\s*\b(?:dans|sur)\s+(?:l['’]\s*|le\s+|mon\s+)?agenda\s+(?:de\s+|du\s+)?([\p{L}\d-]+)""")
+
+    /**
+     * L'enregistreur d'événements : tout ce qui est dicté devient un rendez-vous (une tâche dictée y compris), et
+     * « dans l'agenda travail » choisit l'agenda.
+     */
+    fun pourAgenda(
+        dit: String,
+        jourChoisi: LocalDate,
+        aujourdhui: LocalDate,
+    ): Brouillon {
+        val trouve = DANS_AGENDA.find(dit)
+        val reste = trouve?.let { dit.removeRange(it.range) } ?: dit
+        val b = dicte(reste, jourChoisi, aujourdhui)
+        return b.copy(type = TypeActivite.RENDEZ_VOUS, categorie = null, agenda = trouve?.groupValues?.get(1))
     }
 
     /** « Jusqu'au » choisi dans le calendrier, dans la forme que comprend une [Repetition]. */
