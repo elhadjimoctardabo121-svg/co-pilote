@@ -27,7 +27,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,11 +54,9 @@ import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.feature.courriels.CarteCourriels
 import app.brasdroit.feature.demarrage.AssistantAuPremierLancement
-import app.brasdroit.feature.demarrage.BandeauAutorisations
-import app.brasdroit.feature.enregistreur.Enregistreur
+import app.brasdroit.feature.demarrage.AssistantAutorisations
 import app.brasdroit.feature.enregistreur.EnregistreurViewModel
 import app.brasdroit.feature.questions.CarteQuestions
-import app.brasdroit.feature.reglages.CarteMiseEnRoute
 import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
@@ -98,42 +95,35 @@ fun EcranAujourdhui(
             val points = pointsARegler(e, ecriture, pont.etat.modele)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.m), modifier = Modifier.fillMaxSize()) {
                 item { EnTeteA(e) { cloche = true } }
-                item { LigneARegler(points, detail) { detail = !detail } }
-                if (detail || points.isEmpty()) {
-                    item { DetailARegler(e, ecriture, pont) { lanceur.launch(droitsAgenda) } }
-                }
+                // Toucher l'encadré ouvre la liste de tout ce qu'il faut pour que l'application fonctionne.
+                item { LigneARegler(points, detail) { detail = true } }
                 item { CarteProchainA(e, zone) }
                 item { Chiffres(chiffresDuJour(e, zone)) }
-                item { TitreJournee(onCalendrier) }
-                if (e.lignes.isEmpty()) {
-                    item {
-                        Text(
-                            "Rien de prévu aujourd'hui.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                }
+                item { TitreJournee(onCalendrier, e.lignes.isEmpty()) }
                 items(e.lignes) { LigneJourneeVue(it, zone, it.titre == e.prochain?.titre) }
+                item { InfosJournee(e) }
                 item { CarteNotesDuJour() }
                 if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
                 item { CarteQuestions(onQuestion = pont.actions.onCommande) }
-                item { Spacer(Modifier.size(260.dp)) }
+                item { CarteCommande(pont.actions.onCommande) }
+                item { Spacer(Modifier.size(120.dp)) }
+            }
+            if (detail) {
+                ReglagesNecessaires(e, ecriture, pont, { lanceur.launch(droitsAgenda) }) {
+                    detail = false
+                    viewModel.permissionChangee()
+                }
             }
             if (cloche) {
-                val lignes = prochainsRappels(e, zone, viewModel.horaires)
-                ListeSimple("Prochains rappels", lignes) { cloche = false }
+                ListeSimple(
+                    "Prochains rappels",
+                    prochainsRappels(e, zone, viewModel.horaires),
+                ) { cloche = false }
             }
         }
-        BulleReponse(pont.etat, pont.actions, Modifier.align(Alignment.BottomCenter).padding(bottom = 136.dp))
-        BasDEcran(pont)
+        BulleReponse(pont.etat, pont.actions, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
+        BoutonMicro(pont)
     }
-}
-
-/** En bas : l'enregistreur d'événements à gauche, le micro de l'assistant à droite. */
-@Composable
-private fun BoxScope.BasDEcran(pont: PontVocal) {
-    Enregistreur(Modifier.align(Alignment.BottomStart).padding(bottom = Espaces.l, end = 88.dp))
-    BoutonMicro(pont)
 }
 
 @Composable
@@ -323,19 +313,6 @@ private fun LigneJourneeVue(
     }
 }
 
-@Composable
-private fun TitreJournee(onCalendrier: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            "Ma journée",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onCalendrier) { Text("Calendrier") }
-    }
-}
-
 /** Ce qui demande votre attention, en mots courts (la ligne orangée). */
 @Composable
 private fun pointsARegler(
@@ -365,44 +342,7 @@ private fun pointsARegler(
         ) {
             add("voix à activer")
         }
-        if (e.plan.conflits.isNotEmpty()) add("${e.plan.conflits.size} conflit(s) d'horaire")
-        if (e.plan.nonPlacees.isNotEmpty()) add("${e.plan.nonPlacees.size} tâche(s) non placée(s)")
-    }
-}
-
-/** Le détail déplié : autorisations, agenda, voix, modèle de langage, charge, conseils, conflits, non placées. */
-@Composable
-private fun DetailARegler(
-    e: EtatAujourdhui,
-    ecriture: Boolean,
-    pont: PontVocal,
-    onAgenda: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
-        BandeauAutorisations()
-        if (!e.agendaAutorise) {
-            CarteAgenda(onAgenda)
-        } else if (!ecriture) {
-            CarteEcritureAgenda(onAgenda)
-        }
-        if (pont.etat.modele != EtatModele.PRET) {
-            Card {
-                Column(Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
-                    Avertissements(pont.etat, pont.actions.onImporter, pont.actions.onTelecharger)
-                }
-            }
-        }
-        CarteMiseEnRoute()
-        CarteCharge(e)
-        e.plan.propositions.forEach { Text("• ${it.phrase}", style = MaterialTheme.typography.bodyMedium) }
-        if (e.plan.conflits.isNotEmpty()) {
-            Text(
-                "Attention : ${e.plan.conflits.size} conflit(s) dans l'agenda.",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
-        }
-        if (e.plan.nonPlacees.isNotEmpty()) CarteNonPlacees(e.plan.nonPlacees)
+        if (!aLeDroitMicro(contexte)) add("micro")
     }
 }
 
@@ -438,8 +378,8 @@ private class ActionsVocales(
 )
 
 /**
- * La bulle de réponse, au-dessus de l'enregistreur : elle n'apparaît que lorsqu'il y a quelque chose à dire
- * (réponse, écoute en cours, confirmation) ou à écrire, puis se referme (×), ce qui coupe aussi la voix.
+ * La bulle de réponse, au-dessus du micro : elle n'apparaît que lorsqu'il y a quelque chose à dire (réponse,
+ * écoute en cours, confirmation), puis se referme (« Fermer »), ce qui coupe aussi la voix.
  */
 @Composable
 private fun BulleReponse(
@@ -447,16 +387,7 @@ private fun BulleReponse(
     actions: ActionsVocales,
     modifier: Modifier,
 ) {
-    var ecrire by remember { mutableStateOf(false) }
-    var saisie by remember { mutableStateOf("") }
-    val visible = etat.reponse != null || etat.enEcoute || etat.confirmation != null || ecrire
-    if (!visible) {
-        TextButton(
-            onClick = { ecrire = true },
-            modifier = modifier.padding(bottom = 8.dp),
-        ) { Text("Écrire une commande") }
-        return
-    }
+    if (etat.reponse == null && !etat.enEcoute && etat.confirmation == null) return
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -465,34 +396,34 @@ private fun BulleReponse(
         Column(modifier = Modifier.padding(Espaces.m), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Etiquette("CO-PILOTE", Modifier.weight(1f))
-                TextButton(onClick = {
-                    ecrire = false
-                    actions.onSilence()
-                }) { Text("✕ Fermer") }
+                TextButton(onClick = actions.onSilence) { Text("✕ Fermer") }
             }
             EtatDuMicro(etat)
             etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
-            if (ecrire) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Espaces.s),
-                ) {
-                    OutlinedTextField(
-                        value = saisie,
-                        onValueChange = { saisie = it },
-                        label = { Text("Écrire une commande") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(enabled = saisie.isNotBlank(), onClick = {
-                        actions.onCommande(saisie)
-                        saisie = ""
-                    }) { Text("Envoyer") }
-                }
-            } else {
-                TextButton(onClick = { ecrire = true }) { Text("Écrire") }
-            }
         }
+    }
+}
+
+/** Sous la journée : charge, conseils, conflits et tâches non placées, seulement s'il y a quelque chose à dire. */
+@Composable
+private fun InfosJournee(e: EtatAujourdhui) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
+        if (e.plan.charge.niveau == NiveauCharge.CHARGEE ||
+            e.plan.charge.niveau == NiveauCharge.SURCHARGE
+        ) {
+            CarteCharge(e)
+        }
+        e.plan.propositions.forEach { Text("• ${it.phrase}", style = MaterialTheme.typography.bodyMedium) }
+        if (e.plan.conflits.isNotEmpty()) {
+            Text(
+                "Attention : ${e.plan.conflits.size} conflit(s) dans l'agenda.",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+        if (e.plan.nonPlacees.isNotEmpty()) CarteNonPlacees(e.plan.nonPlacees)
     }
 }
 
@@ -583,4 +514,56 @@ private fun Confirmer(
         Button(onClick = { onRepondre(true) }) { Text("Oui") }
         OutlinedButton(onClick = { onRepondre(false) }) { Text("Non") }
     }
+}
+
+/** Dans « Pour que tout fonctionne » : l'agenda, le micro et la voix, chacun avec son bouton. */
+@Composable
+private fun ReglagesDeLApplication(
+    e: EtatAujourdhui,
+    ecriture: Boolean,
+    pont: PontVocal,
+    onAgenda: () -> Unit,
+) {
+    val contexte = LocalContext.current
+    val micro =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
+        when {
+            !e.agendaAutorise -> CarteAgenda(onAgenda)
+            !ecriture -> CarteEcritureAgenda(onAgenda)
+            else -> LigneOk("Agenda", "Lecture et ajout d'événements.")
+        }
+        if (aLeDroitMicro(contexte)) {
+            LigneOk("Micro", "Pour vous écouter quand vous touchez le micro.")
+        } else {
+            Card {
+                Column(Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                    Text("Micro", style = MaterialTheme.typography.titleMedium)
+                    Text("Pour vous écouter quand vous touchez le micro.", style = MaterialTheme.typography.bodyMedium)
+                    OutlinedButton(onClick = { micro.launch(Manifest.permission.RECORD_AUDIO) }) { Text("Autoriser") }
+                }
+            }
+        }
+        if (pont.etat.modele == EtatModele.PRET) {
+            LigneOk("Voix", "Reconnaissance vocale en français, sur le téléphone.")
+        } else {
+            Card {
+                Column(Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                    Avertissements(pont.etat, pont.actions.onImporter, pont.actions.onTelecharger)
+                }
+            }
+        }
+    }
+}
+
+/** « Pour que tout fonctionne » ouvert depuis l'encadré d'Aujourd'hui : autorisations, agenda, micro, voix. */
+@Composable
+private fun ReglagesNecessaires(
+    e: EtatAujourdhui,
+    ecriture: Boolean,
+    pont: PontVocal,
+    onAgenda: () -> Unit,
+    onFermer: () -> Unit,
+) {
+    AssistantAutorisations(onFermer = onFermer, enPlus = { ReglagesDeLApplication(e, ecriture, pont, onAgenda) })
 }

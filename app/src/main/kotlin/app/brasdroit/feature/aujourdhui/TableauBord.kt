@@ -105,22 +105,34 @@ fun LigneARegler(
     ouvert: Boolean,
     onBasculer: () -> Unit,
 ) {
-    if (points.isEmpty()) return
+    val pret = points.isEmpty()
     Surface(
         onClick = onBasculer,
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary),
+        border =
+            BorderStroke(
+                1.dp,
+                if (pret) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.tertiary,
+            ),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(modifier = Modifier.padding(Espaces.m), verticalAlignment = Alignment.CenterVertically) {
-            Text("⚠", color = MaterialTheme.colorScheme.tertiary, modifier = Modifier.padding(end = Espaces.s))
             Text(
-                "${points.size} point${if (points.size > 1) "s" else ""} à régler · ${points.joinToString(", ")}",
+                if (pret) "✓" else "⚠",
+                color = if (pret) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.padding(end = Espaces.s),
+            )
+            Text(
+                if (pret) {
+                    "Tout est prêt · réglages de l'application"
+                } else {
+                    "${points.size} point${if (points.size > 1) "s" else ""} à régler · ${points.joinToString(", ")}"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            Text(if (ouvert) "▴" else "▾", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

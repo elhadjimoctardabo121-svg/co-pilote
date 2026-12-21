@@ -62,7 +62,11 @@ fun AssistantAuPremierLancement() {
  * accordé, relu auprès d'Android à chaque retour des réglages ; le reste porte un bouton vers le bon écran.
  */
 @Composable
-fun AssistantAutorisations(onFermer: () -> Unit) {
+fun AssistantAutorisations(
+    onFermer: () -> Unit,
+    /** Lignes en plus (agenda, micro, voix) quand l'assistant est ouvert depuis l'écran Aujourd'hui. */
+    enPlus: @Composable () -> Unit = {},
+) {
     val contexte = LocalContext.current
     val marque = remember { Marque.detecter(Build.MANUFACTURER) }
     var etat by remember { mutableStateOf(EtatAutorisations.lire(contexte)) }
@@ -80,7 +84,7 @@ fun AssistantAutorisations(onFermer: () -> Unit) {
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(Espaces.l),
                 verticalArrangement = Arrangement.spacedBy(Espaces.m),
             ) {
-                Text("Pour que vos rappels sonnent toujours", style = MaterialTheme.typography.headlineSmall)
+                Text("Pour que tout fonctionne", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     sousTitre(marque),
                     style = MaterialTheme.typography.bodyMedium,
@@ -101,6 +105,7 @@ fun AssistantAutorisations(onFermer: () -> Unit) {
                     etat.batterie,
                 ) { ReglagesTelephone.batterie(contexte) }
                 marque.demarrage?.let { LigneDemarrage(marque, it) }
+                enPlus()
                 LigneModeleLangage()
                 Button(onClick = onFermer, modifier = Modifier.fillMaxWidth()) { Text("Fermer") }
                 Text(
