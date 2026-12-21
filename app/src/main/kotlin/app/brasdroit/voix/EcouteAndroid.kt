@@ -29,6 +29,7 @@ class EcouteAndroid(
     private val retours: RetoursEcoute,
 ) {
     private var reco: SpeechRecognizer? = null
+    private val principal = android.os.Handler(android.os.Looper.getMainLooper())
     private val morceaux = StringBuilder()
     private var finMs = 0L
     private var finir = false
@@ -55,6 +56,7 @@ class EcouteAndroid(
     }
 
     fun arreter() {
+        principal.removeCallbacksAndMessages(null)
         reco?.let {
             it.cancel()
             it.destroy()
@@ -68,6 +70,25 @@ class EcouteAndroid(
     }
 
     private fun continuer(): Boolean = !finir && SystemClock.elapsedRealtime() < finMs
+
+    /**
+     * Relance après une pause. Certains moteurs refusent une relance immédiate (« occupé », code 5 ou 8, constaté
+     * sur le TECNO) : on attend un court instant et, s'il le faut, on recrée le moteur.
+     */
+    private fun relancer(recreer: Boolean) {
+        principal.postDelayed({
+            if (!continuer()) return@postDelayed livrer()
+            if ((recreer || reco == null) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                reco?.destroy()
+                reco =
+                    SpeechRecognizer
+                        .createOnDeviceSpeechRecognizer(
+                            contexte,
+                        ).also { it.setRecognitionListener(ecouteur) }
+            }
+            reco?.startListening(intention())
+        }, PAUSE_RELANCE_MS)
+    }
 
     private fun intention() =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -94,7 +115,7 @@ class EcouteAndroid(
                     morceaux.append(phrase).append(' ')
                     retours.surPartiel(morceaux.toString().trim())
                 }
-                if (continuer()) reco?.startListening(intention()) else livrer()
+                if (continuer()) relancer(recreer = false) else livrer()
             }
 
             override fun onError(code: Int) {
@@ -104,7 +125,8 @@ class EcouteAndroid(
                         arreter()
                         retours.surIndisponible()
                     }
-                    code in SILENCES && continuer() -> reco?.startListening(intention())
+                    code in SILENCES && continuer() -> relancer(recreer = false)
+                    code in OCCUPE && continuer() -> relancer(recreer = true)
                     else -> {
                         if (!entendu) Log.i(JOURNAL, "Écoute terminée (code $code).")
                         livrer()
@@ -138,6 +160,8 @@ class EcouteAndroid(
         private const val ERREUR_SERVEUR = 4
         private val LANGUE_ABSENTE = setOf(ERREUR_LANGUE_NON_PRISE, ERREUR_LANGUE_INDISPONIBLE, ERREUR_SERVEUR)
         private val SILENCES = setOf(SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT)
+        private val OCCUPE = setOf(SpeechRecognizer.ERROR_CLIENT, SpeechRecognizer.ERROR_RECOGNIZER_BUSY)
+        private const val PAUSE_RELANCE_MS = 250L
 
         /** Vrai si le téléphone propose la reconnaissance « sur l'appareil uniquement ». */
         fun disponible(contexte: Context): Boolean =
