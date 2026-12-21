@@ -6,7 +6,6 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import app.brasdroit.domain.CategoriesParDefaut
 
 @Database(
     entities =
@@ -104,17 +103,7 @@ abstract class BaseDeDonnees : RoomDatabase() {
         fun creer(contexte: Context): BaseDeDonnees =
             Room
                 .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
-                .addCallback(SemisInitial)
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .build()
-    }
-
-    /** Insère les 8 catégories par défaut à la création de la base. */
-    private object SemisInitial : Callback() {
-        override fun onCreate(db: SupportSQLiteDatabase) {
-            CategoriesParDefaut.noms.forEachIndexed { ordre, nom ->
-                db.execSQL("INSERT INTO categorie (nom, ordre) VALUES (?, ?)", arrayOf<Any>(nom, ordre))
-            }
-        }
     }
 }

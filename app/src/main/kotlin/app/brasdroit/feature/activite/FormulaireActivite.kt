@@ -191,11 +191,6 @@ private fun ChampsTache(
     onEnergie: (Energie) -> Unit,
     onChange: (Brouillon) -> Unit,
 ) {
-    val categories by vm.categories.collectAsStateWithLifecycle()
-    val noms = listOf<String?>(null) + categories.map { it.nom }
-    Deroulant("Catégorie", noms, b.categorie, { it ?: "Automatique (d'après le titre)" }) {
-        onChange(b.copy(categorie = it))
-    }
     Deroulant("Effort mental", Energie.entries, energie, ::effort, onEnergie)
 }
 

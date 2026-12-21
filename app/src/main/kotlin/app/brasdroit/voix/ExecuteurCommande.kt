@@ -13,7 +13,6 @@ import app.brasdroit.domain.voix.Brief
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.DateDite
-import app.brasdroit.domain.voix.Domaines
 import app.brasdroit.domain.voix.EcheanceDite
 import app.brasdroit.domain.voix.Secretariat
 import app.brasdroit.langage.MoteurLocal
@@ -185,19 +184,11 @@ class ExecuteurCommande
             ctx: ContexteVocal,
         ): String {
             val echeance = echeanceDite(c, ctx.maintenant, ctx.zone)
-            val categorie = c.categorie ?: Domaines.categorieDe(c.titre)
-            val categorieId =
-                categorie?.let { nom ->
-                    depot
-                        .categories()
-                        .first()
-                        .firstOrNull { it.nom == nom }
-                        ?.id
-                }
+            // Application neutre (21/12/2026) : aucune catégorie n'est attribuée aux tâches.
             depot.ajouter(
                 NouvelleTache(
                     c.titre,
-                    categorieId,
+                    null,
                     echeance,
                     c.dureeMinutes ?: DUREE_DEFAUT,
                     c.importance ?: IMPORTANCE_DEFAUT,
@@ -216,12 +207,11 @@ class ExecuteurCommande
                     else -> ", pour ${c.echeance.libelle.ifEmpty { "aujourd'hui" }}"
                 }
             val heure = c.heure?.let { " à ${Confirmation.heureDite(it)}" }.orEmpty()
-            val rangee = if (categorieId != null) ", catégorie $categorie" else ""
             val rappel =
                 c.rappelMinutes?.let {
                     ", rappel ${if (it == 0) "à l'heure" else Brief.dureeParlee(it.toLong()) + " avant"}"
                 }
-            return "Ajouté : ${c.titre}$quand$heure$rangee${rappel.orEmpty()}."
+            return "Ajouté : ${c.titre}$quand$heure${rappel.orEmpty()}."
         }
 
         private companion object {

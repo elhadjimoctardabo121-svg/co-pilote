@@ -299,7 +299,7 @@ class AujourdhuiViewModel
                             it.creneau.debut,
                             it.creneau.fin,
                             it.tache.titre,
-                            "${it.tache.categorie} · ${it.raison}",
+                            it.raison,
                             estEvenement = false,
                         )
                     }

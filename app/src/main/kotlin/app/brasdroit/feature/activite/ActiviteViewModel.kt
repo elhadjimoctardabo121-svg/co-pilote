@@ -126,7 +126,6 @@ class ActiviteViewModel
             b: Brouillon,
             energie: Energie,
         ): String {
-            val categorieId = categories.value.firstOrNull { it.nom == b.categorie }?.id
             val echeance =
                 b.date
                     .atTime(b.heure ?: FIN_DE_JOURNEE)
@@ -135,7 +134,7 @@ class ActiviteViewModel
             depot.ajouter(
                 NouvelleTache(
                     titre = b.titre.trim(),
-                    categorieId = categorieId,
+                    categorieId = null,
                     echeance = echeance,
                     dureeMinutes = b.dureeMinutes ?: DUREE_TACHE,
                     importance = b.importance ?: IMPORTANCE_NORMALE,
