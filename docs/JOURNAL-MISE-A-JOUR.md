@@ -221,3 +221,16 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   cabf6180…12ad, vérifiée à l'installation).
 - Polices : celles du téléphone (pas de téléchargement de police).
 - Rappel « Répéter » des notes : non programmé dans cette version.
+
+# Version 0.17.1 — retours après installation (21/12/2026)
+- Aujourd'hui : « Nouvel événement » retiré ; « Écrire une commande » devient une carte sous « Vous
+  pouvez me demander » ; l'encadré sous « Bonsoir » ouvre « Pour que tout fonctionne » : autorisations,
+  démarrage automatique, agenda, micro, voix, modèle de langage, chacun avec son bouton ; quand tout
+  va bien, il affiche « Tout est prêt ». Conflits, tâches non placées et charge passent sous la journée.
+- Calendrier : en-tête du modèle (mois, flèches), « Ma journée » à côté du jour choisi ; boutons
+  « Ajouter une activité », « Dicter », « Dicter une note pour ce jour » et la mention « Agenda non
+  autorisé » retirés ; bouton « + Ajouter ce jour-là » en bas (les notes se créent par « + Nouvelle note »).
+- Réglages comme la maquette : version en tête, bandeau « Rappels prêts à sonner » (ou ce qui manque),
+  groupes Ma journée, Rappels (avant les rendez-vous, point de contrôle, silence la nuit, relances,
+  mode secrétaire), Comptes et agendas, Voix et téléphone (modèle vocal, modèle de langage,
+  autorisations), Mes données (exporter, où vont mes données, supprimer en orangé).

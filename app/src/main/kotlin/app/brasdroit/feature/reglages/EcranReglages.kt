@@ -39,6 +39,7 @@ import app.brasdroit.domain.modes.Mode
 import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.planning.PlageProtegee
 import app.brasdroit.domain.reglages.Reglages
+import app.brasdroit.feature.demarrage.BandeauRappelsPrets
 import app.brasdroit.feature.demarrage.CarteAutorisations
 import app.brasdroit.feature.donnees.CarteMesDonnees
 import app.brasdroit.ui.theme.Espaces
@@ -58,21 +59,21 @@ fun EcranReglages(
     val r by viewModel.reglages.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     var ouverte by remember { mutableStateOf<LigneReglage?>(null) }
+    val etats = valeursReglages()
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
         verticalArrangement = Arrangement.spacedBy(Espaces.l),
     ) {
         item {
-            Text(
-                "Réglages",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(top = Espaces.l),
-            )
+            Column(modifier = Modifier.padding(top = Espaces.l)) {
+                app.brasdroit.feature.aujourdhui
+                    .Etiquette("CO-PILOTE ${BuildConfig.VERSION_NAME}")
+                Text("Réglages", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            }
         }
         message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
-        item { CarteAutorisations() }
-        groupes(r, viewModel).forEach { (nom, lignes) ->
+        item { BandeauRappelsPrets() }
+        groupes(r, viewModel, etats).forEach { (nom, lignes) ->
             item(key = nom) { GroupeReglages(nom, lignes) { ouverte = it } }
         }
         item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
@@ -81,15 +82,40 @@ fun EcranReglages(
     ouverte?.let { FenetreReglage(it) { ouverte = null } }
 }
 
-/** Les réglages existants, rangés en cinq groupes ; chaque ligne ouvre la carte d'origine. */
+/** Valeurs affichées à droite des lignes, lues dans les autres écrans. */
+private class ValeursReglages(
+    val mode: String,
+    val voixPrete: Boolean,
+    val langageInstalle: Boolean,
+)
+
+@Composable
+private fun valeursReglages(
+    modes: ModeViewModel = hiltViewModel(),
+    dictee: app.brasdroit.feature.commun.DicteeViewModel = hiltViewModel(),
+    langage: LangageViewModel = hiltViewModel(),
+): ValeursReglages {
+    val mode by modes.mode.collectAsStateWithLifecycle()
+    val llm by langage.etat.collectAsStateWithLifecycle()
+    val nom =
+        when (mode.mode) {
+            Mode.NORMAL -> "Normal"
+            Mode.CONCENTRATION -> "Concentration"
+            Mode.REPOS -> "Repos"
+        }
+    return ValeursReglages(nom, dictee.modelePret, llm == app.brasdroit.langage.EtatLangage.PRET)
+}
+
+/** Les réglages existants, rangés comme sur la maquette ; chaque ligne ouvre la carte d'origine. */
 private fun groupes(
     r: Reglages,
     vm: ReglagesViewModel,
+    v: ValeursReglages,
 ): List<Pair<String, List<LigneReglage>>> =
     listOf(
         "Ma journée" to
             listOf(
-                LigneReglage("Mode", "") { CarteMode() },
+                LigneReglage("Mode", v.mode) { CarteMode() },
                 LigneReglage(
                     "Début et fin de journée",
                     "${heure(r.debutJournee)} – ${heure(r.finJournee)}",
@@ -98,12 +124,9 @@ private fun groupes(
             ),
         "Rappels" to
             listOf(
+                LigneReglage("Avant les rendez-vous", "${r.avanceMinutes} min, puis 30 min") { CarteRappels(r, vm) },
                 LigneReglage(
-                    "Avant les rendez-vous",
-                    "${r.avanceMinutes} min, puis toutes les 30 min",
-                ) { CarteRappels(r, vm) },
-                LigneReglage(
-                    "Point de contrôle et silence la nuit",
+                    "Point de contrôle",
                     if (r.verificationHeures ==
                         0
                     ) {
@@ -114,12 +137,21 @@ private fun groupes(
                 ) {
                     CarteVerification()
                 },
-                LigneReglage("Relances", if (r.relances) "activées" else "coupées") { CarteRelances(r, vm) },
+                LigneReglage(
+                    "Silence la nuit",
+                    "${heure(r.silenceDebut)} – ${heure(r.silenceFin)}",
+                ) { CarteVerification() },
+                LigneReglage("Relances", if (r.relances) "toutes les 30 min" else "coupées") { CarteRelances(r, vm) },
                 LigneReglage("Mode secrétaire", "") { CarteModeSecretaire() },
             ),
+    ) + autresGroupes(v)
+
+/** Comptes, voix et téléphone, données. */
+private fun autresGroupes(v: ValeursReglages): List<Pair<String, List<LigneReglage>>> =
+    listOf(
         "Comptes et agendas" to
             listOfNotNull(
-                LigneReglage("Mes comptes Google", "") { CarteAgendaGoogle() },
+                LigneReglage("Comptes Google et agenda par défaut", "") { CarteAgendaGoogle() },
                 if (BuildConfig.GMAIL_DISPONIBLE) {
                     LigneReglage(
                         "Lecture des e-mails (Gmail)",
@@ -129,13 +161,37 @@ private fun groupes(
                     null
                 },
             ),
-        "Voix et IA" to listOf(LigneReglage("Modèle de langage local", "") { CarteLangage() }),
+        "Voix et téléphone" to
+            listOf(
+                LigneReglage(
+                    "Modèle vocal",
+                    if (v.voixPrete) "prêt" else "en préparation",
+                ) { CarteVoixEmbarquee(v.voixPrete) },
+                LigneReglage(
+                    "Modèle de langage local",
+                    if (v.langageInstalle) "installé" else "non installé",
+                ) { CarteLangage() },
+                LigneReglage("Autorisations du téléphone", "") { CarteAutorisations() },
+            ),
         "Mes données" to
             listOf(
                 LigneReglage("Exporter mes données", "") { CarteExport() },
-                LigneReglage("Où vont mes données ? · Supprimer", "", alerte = false) { CarteMesDonnees() },
+                LigneReglage("Où vont mes données ?", "") { CarteMesDonnees() },
+                LigneReglage("Supprimer mes données", "", alerte = true) { CarteMesDonnees() },
             ),
     )
+
+@Composable
+private fun CarteVoixEmbarquee(prete: Boolean) {
+    Text(
+        if (prete) {
+            "Le modèle vocal français est installé sur le téléphone (livré avec l'application). La voix fonctionne sans internet."
+        } else {
+            "Le modèle vocal français, livré avec l'application, est en cours d'installation. Cela prend moins d'une minute."
+        },
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
 
 private fun heure(h: LocalTime): String = "%02d:%02d".format(h.hour, h.minute)
 
