@@ -60,7 +60,7 @@ class EnregistreurViewModel
             when {
                 modele.etat.value != EtatModele.PRET ->
                     _message.value = "La voix n'est pas activée : importez d'abord le modèle vocal."
-                ecoute.occupePar.value == Ecoute.ENREGISTREUR -> ecoute.arreter()
+                ecoute.occupePar.value == Ecoute.ENREGISTREUR -> ecoute.terminer()
                 ecoute.occupePar.value != null -> Unit // le micro principal écoute : bouton grisé
                 else -> {
                     _message.value = null

@@ -54,7 +54,7 @@ fun Enregistreur(
                 OutlinedButton(onClick = vm::dicter, enabled = libre) {
                     Text(
                         when (occupe) {
-                            Ecoute.ENREGISTREUR -> "Arrêter"
+                            Ecoute.ENREGISTREUR -> "Terminer"
                             null -> "Dicter"
                             else -> "Écoute en cours"
                         },

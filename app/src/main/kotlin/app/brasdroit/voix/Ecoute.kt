@@ -51,6 +51,7 @@ class Ecoute
         val occupePar: StateFlow<String?> = _occupePar
 
         private var charge: Model? = null
+        private val morceaux = StringBuilder()
         private var service: SpeechService? = null
 
         /** Démarre l'écoute ; [auTexte] reçoit la phrase finale, une seule fois, puis l'écoute s'arrête. */
@@ -60,6 +61,7 @@ class Ecoute
         ) {
             if (_etat.value != EtatEcoute.INACTIVE && _etat.value != EtatEcoute.ERREUR) return
             _occupePar.value = par
+            morceaux.clear()
             _etat.value = EtatEcoute.CHARGEMENT
             _partiel.value = ""
             portee.launch {
@@ -126,15 +128,26 @@ class Ecoute
             return besoin <= info.availMem
         }
 
+        /**
+         * Dictée longue (21/12/2026) : chaque phrase reconnue entre deux pauses s'ajoute aux précédentes ; l'écoute
+         * continue jusqu'à « Terminer » (ou 5 minutes), puis tout le texte part d'un coup.
+         */
         private fun ecouteur(auTexte: (String) -> Unit) =
             object : RecognitionListener {
                 override fun onPartialResult(hypothese: String?) {
-                    _partiel.value = lire(hypothese, "partial")
+                    _partiel.value = listOf(morceaux.toString(), lire(hypothese, "partial")).joinToString(" ").trim()
                 }
 
-                override fun onResult(hypothese: String?) = terminer(phraseSure(hypothese), auTexte)
+                override fun onResult(hypothese: String?) {
+                    val phrase = phraseSure(hypothese)
+                    if (phrase.isNotBlank()) morceaux.append(phrase).append(' ')
+                    _partiel.value = morceaux.toString().trim()
+                }
 
-                override fun onFinalResult(hypothese: String?) = terminer(phraseSure(hypothese), auTexte)
+                override fun onFinalResult(hypothese: String?) {
+                    onResult(hypothese)
+                    livrer(auTexte)
+                }
 
                 override fun onError(exception: Exception?) {
                     Log.w("Ecoute", "Erreur de reconnaissance : ${exception?.message}")
@@ -143,16 +156,20 @@ class Ecoute
                     _occupePar.value = null
                 }
 
-                override fun onTimeout() = arreter()
+                override fun onTimeout() = livrer(auTexte)
             }
 
-        private fun terminer(
-            texte: String,
-            auTexte: (String) -> Unit,
-        ) {
-            if (texte.isBlank()) return
+        /** « Terminer » : Vosk rend la dernière phrase (onFinalResult), puis tout le texte dicté est livré. */
+        fun terminer() {
+            val actuel = service ?: return arreter()
+            actuel.stop()
+        }
+
+        private fun livrer(auTexte: (String) -> Unit) {
+            val texte = morceaux.toString().trim()
+            morceaux.clear()
             arreter()
-            auTexte(texte)
+            if (texte.isNotBlank()) auTexte(texte)
         }
 
         /**
@@ -181,7 +198,7 @@ class Ecoute
             const val MICRO = "micro"
             const val ENREGISTREUR = "enregistreur"
             private const val FREQUENCE = 16_000f
-            private const val DUREE_MAX_MS = 15_000
+            private const val DUREE_MAX_MS = 300_000
             private const val SEUIL_PHRASE = 0.65
             private const val SEUIL_MOT_ISOLE = 0.9
             private const val FACTEUR_MEMOIRE = 1.5

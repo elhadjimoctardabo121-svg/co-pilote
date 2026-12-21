@@ -164,7 +164,7 @@ private fun BoxScope.BoutonMicro(
                     contentDescription =
                         when {
                             grise -> "Écoute en cours (enregistreur)"
-                            pont.etat.enEcoute -> "Arrêter l'écoute"
+                            pont.etat.enEcoute -> "Terminer la dictée"
                             else -> "Parler à l'assistant"
                         }
                 },

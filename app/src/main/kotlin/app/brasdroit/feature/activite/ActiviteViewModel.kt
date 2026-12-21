@@ -62,7 +62,7 @@ class ActiviteViewModel
                 return
             }
             if (ecoute.etat.value != EtatEcoute.INACTIVE && ecoute.etat.value != EtatEcoute.ERREUR) {
-                ecoute.arreter()
+                ecoute.terminer()
                 return
             }
             _message.value = null
