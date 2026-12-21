@@ -164,7 +164,7 @@ private fun autresGroupes(v: ValeursReglages): List<Pair<String, List<LigneRegla
         "Voix et téléphone" to
             listOf(
                 LigneReglage(
-                    "Modèle vocal",
+                    "Dictée et modèle vocal",
                     if (v.voixPrete) "prêt" else "en préparation",
                 ) { CarteVoixEmbarquee(v.voixPrete) },
                 LigneReglage(
@@ -183,6 +183,8 @@ private fun autresGroupes(v: ValeursReglages): List<Pair<String, List<LigneRegla
 
 @Composable
 private fun CarteVoixEmbarquee(prete: Boolean) {
+    app.brasdroit.feature.demarrage
+        .LigneDicteePrecise()
     Text(
         if (prete) {
             "Le modèle vocal français est installé sur le téléphone (livré avec l'application). La voix fonctionne sans internet."

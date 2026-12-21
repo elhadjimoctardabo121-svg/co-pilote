@@ -234,3 +234,14 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   groupes Ma journée, Rappels (avant les rendez-vous, point de contrôle, silence la nuit, relances,
   mode secrétaire), Comptes et agendas, Voix et téléphone (modèle vocal, modèle de langage,
   autorisations), Mes données (exporter, où vont mes données, supprimer en orangé).
+
+# Version 0.17.2 — dictée plus précise, e-mails toutes les 15 min (21/12/2026)
+- **Dictée** : la reconnaissance d'Android en mode « sur l'appareil uniquement » (Android 12+, pack
+  français hors connexion de Google, environ 50 Mo) est utilisée quand le téléphone la propose : plus
+  précise, avec ponctuation, le son reste sur le téléphone. Sinon, ou si le français hors connexion
+  manque, le petit Vosk livré dans l'APK prend le relais tout seul. La dictée longue est gardée :
+  le moteur d'Android est relancé à chaque pause et les phrases sont mises bout à bout jusqu'à
+  « Terminer » (5 min). Ligne « Dictée précise » dans l'assistant et dans Réglages → Dictée et modèle
+  vocal (vérifie le pack et propose de l'installer, Android 13+).
+- **E-mails** : analysés automatiquement toutes les 15 minutes (au lieu de 30), sauf la nuit.
+- Page « Où vont mes données ? » et page de confidentialité (locale) mises à jour.

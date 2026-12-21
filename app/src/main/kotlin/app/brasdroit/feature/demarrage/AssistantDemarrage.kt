@@ -36,6 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.feature.reglages.LangageViewModel
 import app.brasdroit.langage.EtatLangage
 import app.brasdroit.ui.theme.Espaces
+import app.brasdroit.voix.EtatPack
+import app.brasdroit.voix.PackFrancais
 
 private const val MEMOIRE = "demarrage"
 private const val ASSISTANT_VU = "assistant_vu"
@@ -106,6 +108,7 @@ fun AssistantAutorisations(
                 ) { ReglagesTelephone.batterie(contexte) }
                 marque.demarrage?.let { LigneDemarrage(marque, it) }
                 enPlus()
+                LigneDicteePrecise()
                 LigneModeleLangage()
                 Button(onClick = onFermer, modifier = Modifier.fillMaxWidth()) { Text("Fermer") }
                 Text(
@@ -221,6 +224,47 @@ private fun LigneModeleLangage(vm: LangageViewModel = hiltViewModel()) {
                 )
             EtatLangage.PRET, EtatLangage.IMPORT_EN_COURS -> Unit
             else -> OutlinedButton(onClick = vm::telecharger) { Text("Télécharger maintenant") }
+        }
+    }
+}
+
+/** La dictée précise d'Android : vérifie le français hors connexion et propose de l'installer. */
+@Composable
+fun LigneDicteePrecise() {
+    val contexte = LocalContext.current
+    var etat by remember { mutableStateOf(EtatPack.INCONNU) }
+    LifecycleResumeEffect(Unit) {
+        PackFrancais.verifier(contexte) { etat = it }
+        onPauseOrDispose {}
+    }
+    if (etat == EtatPack.ABSENT) return
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Dictée précise", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (etat ==
+                EtatPack.INSTALLE
+            ) {
+                Text("✓ Installée", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(
+            "La reconnaissance d'Android, sur le téléphone uniquement : plus précise. Il lui faut le français hors " +
+                "connexion (environ 50 Mo). Sans lui, CO-PILOTE utilise sa propre voix (Vosk).",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        when (etat) {
+            EtatPack.A_INSTALLER ->
+                OutlinedButton(onClick = {
+                    PackFrancais.installer(contexte)
+                    etat = EtatPack.EN_COURS
+                }) { Text("Installer le français hors connexion") }
+            EtatPack.EN_COURS -> Text("Installation en cours…", style = MaterialTheme.typography.bodyMedium)
+            EtatPack.INCONNU ->
+                Text(
+                    "Le téléphone ne dit pas si le français est installé : la dictée l'essaiera.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            else -> Unit
         }
     }
 }

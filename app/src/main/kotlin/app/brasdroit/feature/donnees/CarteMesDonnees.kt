@@ -51,7 +51,9 @@ private fun Explication(onFermer: () -> Unit) {
                 Bloc(
                     "Restent sur le téléphone",
                     "Vos tâches, notes, réglages, les rendez-vous créés dans CO-PILOTE, la reconnaissance de la voix " +
-                        "(le son n'est jamais enregistré ni envoyé) et le modèle de langage facultatif.",
+                        "(faite sur le téléphone, par Android ou par Vosk ; " +
+                        "le son n'est jamais enregistré ni envoyé) " +
+                        "et le modèle de langage facultatif.",
                 )
                 Bloc(
                     "Vont chez Google",
