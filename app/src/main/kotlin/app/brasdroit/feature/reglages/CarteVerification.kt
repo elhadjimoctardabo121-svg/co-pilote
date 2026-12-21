@@ -29,7 +29,7 @@ import java.time.LocalTime
 import javax.inject.Inject
 
 private const val HEURES_PAR_DEFAUT = 3
-private const val COURRIEL_PAR_DEFAUT = 30
+private const val COURRIEL_PAR_DEFAUT = 15
 
 @HiltViewModel
 class VerificationViewModel

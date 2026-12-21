@@ -87,7 +87,7 @@ data class Reglages(
         const val AVANCE_MIN = 5
         const val AVANCE_MAX = 120
         const val VERIFICATION_MAX = 12
-        const val COURRIEL_DEFAUT = 30
+        const val COURRIEL_DEFAUT = 15
         const val COURRIEL_MIN = 15
         const val COURRIEL_MAX = 240
 

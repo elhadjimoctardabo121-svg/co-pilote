@@ -40,6 +40,15 @@ class ReglagesDepot
                 if (_flux.value.avanceMinutes == ANCIENNE_AVANCE) modifier { it.copy(avanceMinutes = NOUVELLE_AVANCE) }
                 memoire.edit().putBoolean(RAPPEL_1H, true).apply()
             }
+            // 21/12/2026 : les e-mails sont analysés toutes les 15 min (30 min était l'ancien défaut, pas un choix).
+            if (!memoire.getBoolean(COURRIEL_15, false)) {
+                if (_flux.value.courrielMinutes ==
+                    ANCIEN_COURRIEL
+                ) {
+                    modifier { it.copy(courrielMinutes = NOUVEAU_COURRIEL) }
+                }
+                memoire.edit().putBoolean(COURRIEL_15, true).apply()
+            }
         }
 
         /** Applique [changement] ; renvoie faux, sans rien changer, si le résultat est invalide. */
@@ -62,6 +71,9 @@ class ReglagesDepot
             const val RAPPEL_1H = "rappel_1h"
             const val ANCIENNE_AVANCE = 30
             const val NOUVELLE_AVANCE = 60
+            const val COURRIEL_15 = "courriel_15"
+            const val ANCIEN_COURRIEL = 30
+            const val NOUVEAU_COURRIEL = 15
             const val ANCIEN_INTERVALLE = 4
         }
     }
