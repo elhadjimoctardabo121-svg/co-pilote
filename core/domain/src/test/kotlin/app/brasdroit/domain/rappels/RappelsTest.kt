@@ -101,9 +101,16 @@ class RappelsTest {
     }
 
     @Test
-    fun `un point de controle toutes les 2 heures entre le brief et le bilan`() {
+    fun `un point de controle toutes les 3 heures entre le brief et le bilan`() {
         val r = Rappels.prochains(h(6), zone, emptyList(), emptyList()).filter { it.type == TypeRappel.VERIFICATION }
-        assertEquals(listOf(h(12), h(14), h(16), h(18)), r.filter { it.quand < h(23) }.map { it.quand })
+        assertEquals(listOf(h(13), h(16), h(19)), r.filter { it.quand < h(23) }.map { it.quand })
+        val deux = Horaires(verificationHeures = 2)
+        val r2 =
+            Rappels.prochains(h(6), zone, emptyList(), emptyList(), deux).filter {
+                it.type ==
+                    TypeRappel.VERIFICATION
+            }
+        assertEquals(listOf(h(12), h(14), h(16), h(18)), r2.filter { it.quand < h(23) }.map { it.quand })
         val quatre = Horaires(verificationHeures = 4)
         val r4 =
             Rappels.prochains(h(6), zone, emptyList(), emptyList(), quatre).filter {
@@ -133,5 +140,24 @@ class RappelsTest {
         )
         val coupe = Rappels.prochains(h(9), zone, emptyList(), emptyList())
         assertTrue(coupe.none { it.type == TypeRappel.COURRIEL })
+    }
+
+    @Test
+    fun `la nuit de silence fait taire le point de controle mais pas les rendez-vous`() {
+        val nuit =
+            Horaires(
+                brief = java.time.LocalTime.of(6, 0),
+                bilan = java.time.LocalTime.of(23, 30),
+                verificationHeures = 1,
+            )
+        val r = Rappels.prochains(h(5), zone, emptyList(), emptyList(), nuit)
+        val controles =
+            r
+                .filter {
+                    it.type == TypeRappel.VERIFICATION && it.quand < h(23, 59)
+                }.map { it.quand.atZone(zone).hour }
+        assertTrue(controles.toString(), controles.isNotEmpty() && controles.all { it in 6..21 })
+        assertTrue(nuit.enSilence(java.time.LocalTime.of(23, 0)) && nuit.enSilence(java.time.LocalTime.of(5, 59)))
+        assertTrue(!nuit.enSilence(java.time.LocalTime.of(6, 0)) && !nuit.enSilence(java.time.LocalTime.of(21, 59)))
     }
 }

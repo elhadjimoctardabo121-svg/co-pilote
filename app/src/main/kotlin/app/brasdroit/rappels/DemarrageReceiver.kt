@@ -38,6 +38,11 @@ class DemarrageReceiver : BroadcastReceiver() {
                 Intent.ACTION_MY_PACKAGE_REPLACED,
                 Intent.ACTION_TIME_CHANGED,
                 Intent.ACTION_TIMEZONE_CHANGED,
+                // Redémarrage « rapide » de certaines marques (Tecno, Infinix, Xiaomi, HTC…).
+                "android.intent.action.QUICKBOOT_POWERON",
+                "com.htc.intent.action.QUICKBOOT_POWERON",
+                // Android 12+ : l'autorisation d'alarme exacte vient d'être rendue.
+                "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED",
             )
     }
 }

@@ -32,14 +32,35 @@ data class Horaires(
     val bilan: LocalTime = LocalTime.of(20, 0),
     val avanceMinutes: Long = 30,
     /** Point de contrôle « rien oublié d'enregistrer ? » toutes les N heures après le brief ; 0 le coupe. */
-    val verificationHeures: Int = 2,
+    val verificationHeures: Int = 3,
     /** Vérification des nouveaux e-mails toutes les N minutes pendant la journée ; 0 la coupe. */
     val courrielMinutes: Int = 0,
     val debutJournee: LocalTime = LocalTime.of(7, 0),
     val finJournee: LocalTime = LocalTime.of(21, 0),
     /** Un rappel muet à la fin de chaque rendez-vous : « une note ou une suite à donner ? ». */
     val finReunion: Boolean = false,
-)
+    /** Nuit : ni point de contrôle, ni relance, ni e-mails. Les rappels de rendez-vous et de tâches ne changent pas. */
+    val silenceDebut: LocalTime = LocalTime.of(22, 0),
+    val silenceFin: LocalTime = LocalTime.of(6, 0),
+) {
+    /** Vrai si [heure] tombe dans la nuit de silence (qui peut passer minuit). */
+    fun enSilence(heure: LocalTime): Boolean =
+        when {
+            silenceDebut == silenceFin -> false
+            silenceDebut.isBefore(silenceFin) -> !heure.isBefore(silenceDebut) && heure.isBefore(silenceFin)
+            else -> !heure.isBefore(silenceDebut) || heure.isBefore(silenceFin)
+        }
+
+    /** Les rappels « de confort » qui se taisent la nuit ; ceux d'un rendez-vous ou d'une tâche sonnent toujours. */
+    fun filtrerNuit(
+        rappels: List<Rappel>,
+        zone: ZoneId,
+    ): List<Rappel> = rappels.filterNot { it.type in TYPES_NUIT && enSilence(it.quand.atZone(zone).toLocalTime()) }
+
+    private companion object {
+        val TYPES_NUIT = setOf(TypeRappel.VERIFICATION, TypeRappel.RELANCE, TypeRappel.COURRIEL)
+    }
+}
 
 /** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda et les tâches placées en produisent. */
 object Rappels {
@@ -79,6 +100,7 @@ object Rappels {
             quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + fins + placees +
                 rappelees
         ).filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
+            .let { horaires.filtrerNuit(it, zone) }
             .sortedBy { it.quand }
     }
 

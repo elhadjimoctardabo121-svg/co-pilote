@@ -21,12 +21,15 @@ data class Reglages(
     val plages: List<PlageProtegee> = emptyList(),
     val relances: Boolean = true,
     val relanceMinutes: Int = 120,
-    val verificationHeures: Int = 2,
+    val verificationHeures: Int = 3,
     val courrielMinutes: Int = COURRIEL_DEFAUT,
     /** Notification fixe avec le prochain rendez-vous et les tâches du jour. */
     val resume: Boolean = false,
     /** « Réunion terminée : une note ou une suite à donner ? » à la fin de chaque rendez-vous. */
     val finReunion: Boolean = false,
+    /** Heures de silence la nuit : ni point de contrôle, ni relance, ni annonce d'e-mails. */
+    val silenceDebut: LocalTime = LocalTime.of(22, 0),
+    val silenceFin: LocalTime = LocalTime.of(6, 0),
 ) {
     init {
         require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
@@ -47,14 +50,16 @@ data class Reglages(
 
     fun horaires(): Horaires =
         Horaires(
-            brief,
-            bilan,
-            avanceMinutes.toLong(),
-            verificationHeures,
-            courrielMinutes,
-            debutJournee,
-            finJournee,
-            finReunion,
+            brief = brief,
+            bilan = bilan,
+            avanceMinutes = avanceMinutes.toLong(),
+            verificationHeures = verificationHeures,
+            courrielMinutes = courrielMinutes,
+            debutJournee = debutJournee,
+            finJournee = finJournee,
+            finReunion = finReunion,
+            silenceDebut = silenceDebut,
+            silenceFin = silenceFin,
         )
 
     fun regleRelances(): RegleRelances = RegleRelances(relanceMinutes, brief, bilan, debutJournee, finJournee, plages)
@@ -73,6 +78,8 @@ data class Reglages(
             add("courriel=$courrielMinutes")
             add("resume=$resume")
             add("finreunion=$finReunion")
+            add("silence_debut=$silenceDebut")
+            add("silence_fin=$silenceFin")
             plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
         }.joinToString("\n")
 
@@ -97,8 +104,8 @@ data class Reglages(
             val fin = heure(valeur("fin")) ?: defauts.finJournee
             val journeeValide = debut.isBefore(fin)
             return Reglages(
-                brief = heure(valeur("brief")) ?: defauts.brief,
-                bilan = heure(valeur("bilan")) ?: defauts.bilan,
+                brief = heureOu(valeur("brief"), defauts.brief),
+                bilan = heureOu(valeur("bilan"), defauts.bilan),
                 avanceMinutes =
                     valeur("avance")?.toIntOrNull()?.takeIf { it in AVANCE_MIN..AVANCE_MAX } ?: defauts.avanceMinutes,
                 debutJournee = if (journeeValide) debut else defauts.debutJournee,
@@ -107,6 +114,8 @@ data class Reglages(
                 relances = oui(valeur("relances"), defauts.relances),
                 resume = oui(valeur("resume"), defauts.resume),
                 finReunion = oui(valeur("finreunion"), defauts.finReunion),
+                silenceDebut = heureOu(valeur("silence_debut"), defauts.silenceDebut),
+                silenceFin = heureOu(valeur("silence_fin"), defauts.silenceFin),
                 courrielMinutes = entier(valeur("courriel"), COURRIEL_MIN..COURRIEL_MAX, 0) ?: defauts.courrielMinutes,
                 verificationHeures = entier(valeur("verification"), 0..VERIFICATION_MAX) ?: defauts.verificationHeures,
                 relanceMinutes =
@@ -117,6 +126,11 @@ data class Reglages(
                         ?: defauts.relanceMinutes,
             )
         }
+
+        private fun heureOu(
+            texte: String?,
+            defaut: LocalTime,
+        ): LocalTime = heure(texte) ?: defaut
 
         private fun oui(
             texte: String?,

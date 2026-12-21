@@ -41,7 +41,10 @@ class Programmateur
             val evenements = jour.plan.evenements + jour.evenementsDemain
             val relances =
                 if (actuels.relances) {
-                    Insistance.prochaines(maintenant, zone, jour.taches, evenements, actuels.regleRelances())
+                    actuels.horaires().filtrerNuit(
+                        Insistance.prochaines(maintenant, zone, jour.taches, evenements, actuels.regleRelances()),
+                        zone,
+                    )
                 } else {
                     emptyList()
                 }

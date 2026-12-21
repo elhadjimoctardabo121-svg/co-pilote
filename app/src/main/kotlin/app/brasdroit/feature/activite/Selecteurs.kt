@@ -112,11 +112,12 @@ fun ChoixHeure(
     heure: LocalTime?,
     libelle: String,
     aucune: String? = null,
+    titre: String = "Heure",
     onChoix: (LocalTime?) -> Unit,
 ) {
     var ouvert by remember { mutableStateOf(false) }
     Column {
-        Text("Heure", style = MaterialTheme.typography.labelLarge)
+        Text(titre, style = MaterialTheme.typography.labelLarge)
         OutlinedButton(onClick = { ouvert = true }, modifier = Modifier.fillMaxWidth()) { Text(libelle) }
     }
     if (!ouvert) return

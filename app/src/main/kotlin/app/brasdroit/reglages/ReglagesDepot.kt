@@ -28,6 +28,12 @@ class ReglagesDepot
                 if (_flux.value.verificationHeures == ANCIEN_INTERVALLE) modifier { it.copy(verificationHeures = 2) }
                 memoire.edit().putBoolean(CONTROLE_2H, true).apply()
             }
+            // Version 0.16 : le point de contrôle par défaut passe à 3 h. Les 2 h venaient de la conversion
+            // automatique précédente, pas d'un choix : on les passe à 3 h une seule fois. Un autre choix est gardé.
+            if (!memoire.getBoolean(CONTROLE_3H, false)) {
+                if (_flux.value.verificationHeures == 2) modifier { it.copy(verificationHeures = 3) }
+                memoire.edit().putBoolean(CONTROLE_3H, true).apply()
+            }
         }
 
         /** Applique [changement] ; renvoie faux, sans rien changer, si le résultat est invalide. */
@@ -46,6 +52,7 @@ class ReglagesDepot
         private companion object {
             const val CLE = "texte"
             const val CONTROLE_2H = "controle_2h"
+            const val CONTROLE_3H = "controle_3h"
             const val ANCIEN_INTERVALLE = 4
         }
     }

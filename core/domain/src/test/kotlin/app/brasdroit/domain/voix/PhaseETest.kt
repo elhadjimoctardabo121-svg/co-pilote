@@ -33,6 +33,14 @@ class PhaseETest {
         val r = Reglages(resume = true, finReunion = true)
         assertEquals(r, Reglages.decoder(r.encoder()))
         assertEquals(Reglages(), Reglages.decoder("brief=10:00"))
+        val silence =
+            Reglages(
+                silenceDebut = java.time.LocalTime.of(21, 30),
+                silenceFin = java.time.LocalTime.of(7, 0),
+                verificationHeures = 5,
+            )
+        assertEquals(silence, Reglages.decoder(silence.encoder()))
+        assertEquals(3, Reglages().verificationHeures)
         assertTrue(r.horaires().finReunion)
     }
 
