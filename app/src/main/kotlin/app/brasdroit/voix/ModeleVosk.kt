@@ -4,9 +4,12 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -71,6 +74,20 @@ class ModeleVosk
 
         private val _etat = MutableStateFlow(if (estComplet(dossier)) EtatModele.PRET else EtatModele.ABSENT)
         val etat: StateFlow<EtatModele> = _etat
+
+        init {
+            // Le petit modèle français est livré dans l'APK (21/12/2026) : installé tout seul au premier lancement,
+            // sans réseau, avec la même vérification d'empreinte qu'un import.
+            val embarque = contexte.assets.list(DOSSIER_EMBARQUE)?.contains(ModeleVocal.PETIT.archive) == true
+            if (_etat.value == EtatModele.ABSENT && embarque) {
+                CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { installerEmbarque() }
+            }
+        }
+
+        suspend fun installerEmbarque() =
+            adopter { cible ->
+                contexte.assets.open("$DOSSIER_EMBARQUE/${ModeleVocal.PETIT.archive}").let { extraire(it, cible) }
+            }
 
         private val _progression = MutableStateFlow(0)
 
@@ -146,14 +163,21 @@ class ModeleVosk
             }
         }
 
-        suspend fun importer(source: Uri) {
+        suspend fun importer(source: Uri) =
+            adopter { cible ->
+                val flux = contexte.contentResolver.openInputStream(source) ?: throw IOException("fichier illisible")
+                extraire(flux, cible)
+            }
+
+        /** Décompresse dans un dossier temporaire, vérifie l'empreinte, puis adopte le modèle (ou le refuse). */
+        private suspend fun adopter(decompresser: (File) -> String) {
             _etat.value = EtatModele.IMPORT_EN_COURS
             val temporaire = File(racine, "import")
             _etat.value =
                 withContext(Dispatchers.IO) {
                     try {
                         temporaire.deleteRecursively()
-                        val empreinte = extraire(source, temporaire)
+                        val empreinte = decompresser(temporaire)
                         if (ModeleVocal.entries.any { it.empreinte == empreinte } && estComplet(temporaire)) {
                             dossier.deleteRecursively()
                             check(temporaire.renameTo(dossier)) { "renommage impossible" }
@@ -181,11 +205,9 @@ class ModeleVosk
 
         /** Décompresse l'archive en la lisant une seule fois ; renvoie le SHA-256 de tout ce qui a été lu. */
         private fun extraire(
-            source: Uri,
+            flux: InputStream,
             cible: File,
         ): String {
-            val flux: InputStream =
-                contexte.contentResolver.openInputStream(source) ?: throw IOException("fichier illisible")
             val empreinte = MessageDigest.getInstance("SHA-256")
             flux.use { brut ->
                 val lu = DigestInputStream(brut.buffered(), empreinte)
@@ -237,6 +259,7 @@ class ModeleVosk
 
         companion object {
             private const val TAMPON_OCTETS = 8192
+            private const val DOSSIER_EMBARQUE = "vosk"
             private const val HOTE = "alphacephei.com"
             private const val MARGE_PLACE = 3.0
             private val FACULTATIFS = listOf("rescore", "rnnlm")

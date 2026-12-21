@@ -30,7 +30,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.brasdroit.feature.reglages.LangageViewModel
+import app.brasdroit.langage.EtatLangage
 import app.brasdroit.ui.theme.Espaces
 
 private const val MEMOIRE = "demarrage"
@@ -97,6 +101,7 @@ fun AssistantAutorisations(onFermer: () -> Unit) {
                     etat.batterie,
                 ) { ReglagesTelephone.batterie(contexte) }
                 marque.demarrage?.let { LigneDemarrage(marque, it) }
+                LigneModeleLangage()
                 Button(onClick = onFermer, modifier = Modifier.fillMaxWidth()) { Text("Fermer") }
                 Text(
                     "Vous retrouverez cet écran dans Réglages → Autorisations du téléphone.",
@@ -179,3 +184,38 @@ private fun LigneDemarrage(
 }
 
 private fun memoire(contexte: Context) = contexte.getSharedPreferences(MEMOIRE, Context.MODE_PRIVATE)
+
+/** Dès le premier lancement : le modèle de langage local (facultatif) se télécharge d'ici, Wi-Fi conseillé. */
+@Composable
+private fun LigneModeleLangage(vm: LangageViewModel = hiltViewModel()) {
+    val etat by vm.etat.collectAsStateWithLifecycle()
+    val progression by vm.progression.collectAsStateWithLifecycle()
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Modèle de langage (facultatif)",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            if (etat ==
+                EtatLangage.PRET
+            ) {
+                Text("✓ Installé", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text(
+            "Pour comprendre aussi les phrases libres : 1,28 Go, téléchargé une fois, Wi-Fi conseillé. " +
+                "La voix et les rappels marchent sans lui.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        when (etat) {
+            EtatLangage.TELECHARGEMENT ->
+                Text(
+                    "Téléchargement : $progression %",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            EtatLangage.PRET, EtatLangage.IMPORT_EN_COURS -> Unit
+            else -> OutlinedButton(onClick = vm::telecharger) { Text("Télécharger maintenant") }
+        }
+    }
+}
