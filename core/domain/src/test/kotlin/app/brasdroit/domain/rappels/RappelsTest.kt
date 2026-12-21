@@ -173,4 +173,12 @@ class RappelsTest {
         assertEquals(listOf(h(17)), r.map { it.quand })
         assertEquals("Note : Demander les bulletins", Rappels.phrase(r.single(), zone))
     }
+
+    @Test
+    fun `une tache importante est rappelee 2 h, 1 h 30, 1 h et 30 min avant puis a l'heure`() {
+        assertEquals(120, Rappels.avanceDeTache(4, 60))
+        assertEquals(120, Rappels.avanceDeTache(5, 60))
+        assertEquals(60, Rappels.avanceDeTache(3, 60))
+        assertEquals(0, Rappels.avanceDeTache(5, 0))
+    }
 }

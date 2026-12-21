@@ -2,7 +2,6 @@ package app.brasdroit.feature.taches
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.brasdroit.data.db.CategorieEntite
 import app.brasdroit.data.db.TacheEntite
 import app.brasdroit.data.taches.ChangementTache
 import app.brasdroit.data.taches.NouvelleTache
@@ -16,6 +15,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -25,6 +25,7 @@ import javax.inject.Inject
 
 private const val DELAI_ARRET_MS = 5_000L
 private const val HEURE_FIN_DE_JOURNEE = 18
+private const val DUREE_PAR_DEFAUT = 30
 
 @HiltViewModel
 class TachesViewModel
@@ -39,16 +40,35 @@ class TachesViewModel
         val taches: StateFlow<List<Tache>?> =
             depot.actives().stateIn(viewModelScope, SharingStarted.WhileSubscribed(DELAI_ARRET_MS), null)
 
-        val categories: StateFlow<List<CategorieEntite>> =
-            depot.categories().stateIn(viewModelScope, SharingStarted.WhileSubscribed(DELAI_ARRET_MS), emptyList())
-
         private val _annulable = MutableStateFlow<Annulable?>(null)
 
         /** La dernière action, que le bouton « Annuler » peut défaire. */
         val annulable: StateFlow<Annulable?> = _annulable
 
-        fun ajouter(nouvelle: NouvelleTache) {
-            viewModelScope.launch { depot.ajouter(nouvelle, Instant.now()) }
+        /** Tâches terminées aujourd'hui (le quatrième chiffre). */
+        val faitesAujourdhui: StateFlow<Int> =
+            depot
+                .actives()
+                .map { depot.termineesAujourdhui(Instant.now(), zone) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(DELAI_ARRET_MS), 0)
+
+        /** Nouvelle tâche saisie dans la fiche : aucune catégorie (application neutre). */
+        fun creer(c: ChangementTache) {
+            viewModelScope.launch {
+                depot.ajouter(
+                    NouvelleTache(
+                        c.titre,
+                        null,
+                        c.echeance,
+                        c.dureeMinutes ?: DUREE_PAR_DEFAUT,
+                        c.importance,
+                        c.energie,
+                        c.rappelMinutes,
+                    ),
+                    Instant.now(),
+                )
+                programmateur.reprogrammer()
+            }
         }
 
         fun terminer(id: Long) = changer("Tâche terminée.", id) { depot.terminer(id, Instant.now()) }

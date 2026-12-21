@@ -5,14 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -25,18 +20,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.zIndex
-import app.brasdroit.data.taches.ChangementTache
 import app.brasdroit.domain.planning.Energie
 import app.brasdroit.domain.planning.Tache
-import app.brasdroit.domain.voix.Confirmation
-import app.brasdroit.domain.voix.ReponsesAgenda
-import app.brasdroit.feature.activite.ChoixDate
-import app.brasdroit.feature.activite.ChoixHeure
-import app.brasdroit.feature.activite.Deroulant
 import app.brasdroit.ui.theme.Espaces
 import java.time.Instant
-import java.time.LocalTime
-import java.time.ZoneId
 
 /** Trois façons de ranger la liste. */
 enum class Tri(
@@ -151,63 +138,3 @@ private fun deplacer(
     ordre.add(voisin, ordre.removeAt(i))
     return if (decalage > 0) decalage - pas else decalage + pas
 }
-
-/** Modifier une tâche : titre, date et heure, priorité (urgence) et niveau d'effort. */
-@Composable
-fun DialogueModifier(
-    t: Tache,
-    zone: ZoneId,
-    onEnregistrer: (ChangementTache) -> Unit,
-    onFermer: () -> Unit,
-) {
-    val actuelle = t.echeance?.atZone(zone)
-    var titre by remember { mutableStateOf(t.titre) }
-    var date by remember { mutableStateOf(actuelle?.toLocalDate()) }
-    var heure by remember { mutableStateOf<LocalTime?>(actuelle?.toLocalTime()) }
-    var importance by remember { mutableStateOf(t.importance) }
-    var energie by remember { mutableStateOf(t.energie) }
-    AlertDialog(
-        onDismissRequest = onFermer,
-        title = { Text("Modifier la tâche") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Espaces.m),
-            ) {
-                OutlinedTextField(value = titre, onValueChange = { titre = it }, label = { Text("Titre") })
-                ChoixDate(
-                    "Échéance",
-                    date,
-                    { d -> d?.let { ReponsesAgenda.jourDit(it) } ?: "Sans date" },
-                    aucune = "Sans date",
-                ) {
-                    date = it
-                }
-                if (date != null) {
-                    ChoixHeure(
-                        heure,
-                        heure?.let { Confirmation.heureDite(it) } ?: "Dans la journée",
-                        "Dans la journée",
-                    ) {
-                        heure = it
-                    }
-                }
-                Deroulant("Priorité (urgence)", (1..PRIORITES.size).toList(), importance, { PRIORITES[it - 1] }) {
-                    importance =
-                        it
-                }
-                Deroulant("Niveau", Energie.entries, energie, { NIVEAUX.getValue(it) }) { energie = it }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val echeance = date?.atTime(heure ?: LocalTime.of(HEURE_SANS_PRECISION, 0))?.atZone(zone)?.toInstant()
-                onEnregistrer(ChangementTache(titre, echeance, importance, energie))
-                onFermer()
-            }) { Text("Enregistrer") }
-        },
-        dismissButton = { TextButton(onClick = onFermer) { Text("Fermer") } },
-    )
-}
-
-private const val HEURE_SANS_PRECISION = 18

@@ -13,6 +13,9 @@ data class ChangementTache(
     val echeance: Instant?,
     val importance: Int,
     val energie: Energie,
+    val dureeMinutes: Int? = null,
+    /** Rappel : minutes avant l'échéance (60 : 1 h avant puis toutes les 30 min ; 0 : à l'heure) ; `null` : aucun. */
+    val rappelMinutes: Int? = null,
 )
 
 /**
@@ -39,6 +42,8 @@ class TacheEdition
                     echeanceMs = c.echeance?.toEpochMilli(),
                     importance = c.importance.coerceIn(1, IMPORTANCE_MAX),
                     energie = c.energie.name,
+                    dureeMinutes = c.dureeMinutes ?: avant.dureeMinutes,
+                    rappelMinutes = c.rappelMinutes,
                 ),
             )
             return avant

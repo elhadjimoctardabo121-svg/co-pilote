@@ -74,6 +74,8 @@ object Rappels {
     private const val HORIZON_HEURES = 36L
     private const val JOURS_A_ESSAYER = 2L
     private const val PAS_MINUTES = 30L
+    private const val IMPORTANTE = 4
+    private const val AVANCE_IMPORTANTE = 120
 
     /** Dite à voix haute puis affichée : une question, jamais une écoute en arrière-plan. */
     const val VERIFICATION =
@@ -219,9 +221,18 @@ object Rappels {
     /** Une tâche dont l'utilisateur a demandé un rappel : il sonne avant l'échéance et à l'heure juste. */
     private fun rappelsDeTache(t: Tache): List<Rappel> {
         val echeance = t.echeance ?: return emptyList()
-        val avance = t.rappelMinutes ?: return emptyList()
-        return echeances("tache-due", t.id, t.titre, echeance, Horaires(), avance)
+        val choisi = t.rappelMinutes ?: return emptyList()
+        return echeances("tache-due", t.id, t.titre, echeance, Horaires(), avanceDeTache(t.importance, choisi))
     }
+
+    /**
+     * Règle du 21/12/2026 : une tâche importante (priorité haute ou urgente) est rappelée dès 2 h avant, puis
+     * 1 h 30, 1 h et 30 min avant, puis à l'heure ; les autres à partir de l'avance choisie (1 h par défaut).
+     */
+    fun avanceDeTache(
+        importance: Int,
+        choisi: Int,
+    ): Int = if (choisi > 0 && importance >= IMPORTANTE) maxOf(choisi, AVANCE_IMPORTANTE) else choisi
 
     /** Phrase des rappels d'événement. Brief et bilan sont composés à la sonnerie, avec le plan du moment. */
     fun phrase(
