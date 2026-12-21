@@ -2,6 +2,7 @@ package app.brasdroit.data.db
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
@@ -47,6 +48,13 @@ interface TacheDao {
     )
     suspend fun toutes(): List<TacheAvecCategorie>
 
+    /** Date et heure choisies par l'utilisateur : ce n'est pas un report, le compteur ne bouge pas. */
+    @Query("UPDATE tache SET echeanceMs = :echeanceMs WHERE id = :id")
+    suspend fun planifier(
+        id: Long,
+        echeanceMs: Long?,
+    )
+
     @Query("UPDATE tache SET echeanceMs = :echeanceMs, nbReports = nbReports + 1 WHERE id = :id")
     suspend fun reporter(
         id: Long,
@@ -73,4 +81,38 @@ interface NoteDao {
 
     @Query("SELECT * FROM note ORDER BY jourEpoch, id")
     suspend fun toutes(): List<NoteEntite>
+}
+
+@Dao
+interface EvenementLocalDao {
+    @Insert
+    suspend fun inserer(evenement: EvenementLocalEntite): Long
+
+    @Query("DELETE FROM evenement_local WHERE id = :id")
+    suspend fun supprimer(id: Long)
+
+    /** Appel bloquant, comme la lecture de l'agenda du téléphone : à lancer hors du fil principal. */
+    @Query("SELECT * FROM evenement_local WHERE finMs > :debutMs AND debutMs < :finMs ORDER BY debutMs")
+    fun entre(
+        debutMs: Long,
+        finMs: Long,
+    ): List<EvenementLocalEntite>
+
+    /** Émet à chaque ajout ou suppression : sert à recalculer le plan et les rappels. */
+    @Query("SELECT id FROM evenement_local")
+    fun identifiants(): Flow<List<Long>>
+
+    /** Appel bloquant : les rendez-vous encore à venir, à envoyer dans l'agenda du téléphone. */
+    @Query("SELECT * FROM evenement_local WHERE finMs > :maintenantMs ORDER BY debutMs")
+    fun avenir(maintenantMs: Long): List<EvenementLocalEntite>
+}
+
+@Dao
+interface RappelEvenementDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun enregistrer(rappel: RappelEvenementEntite)
+
+    /** Appel bloquant : à lancer hors du fil principal. */
+    @Query("SELECT * FROM rappel_evenement")
+    fun tous(): List<RappelEvenementEntite>
 }

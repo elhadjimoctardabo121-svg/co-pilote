@@ -94,7 +94,8 @@ Android 14 sur émulateur et Android 15 attendu sur le TECNO) : les correctifs d
 
 | Permission | Pourquoi | Quand |
 |---|---|---|
-| `READ_CALENDAR` | lire l'agenda du téléphone (lecture seule) | demandée avec explication |
+| `READ_CALENDAR` | lire l'agenda du téléphone | demandée avec explication |
+| `WRITE_CALENDAR` | **ajouter** les événements créés à la voix dans l'agenda du téléphone (donc Google Agenda, via la synchronisation du téléphone) ; n'efface ni ne modifie rien | demandée avec explication ; sans elle, les événements restent dans l'application |
 | `RECORD_AUDIO` | écouter une commande | au premier appui sur le micro ; le son n'est ni enregistré ni envoyé |
 | `POST_NOTIFICATIONS` | afficher brief, bilan, rappels, relances | à l'ouverture (Android 13 et plus) |
 | `USE_EXACT_ALARM`, `SCHEDULE_EXACT_ALARM` (Android 12 et moins) | sonner à l'heure exacte | automatique / réglage système |

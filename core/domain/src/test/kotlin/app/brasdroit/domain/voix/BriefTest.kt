@@ -35,8 +35,8 @@ class BriefTest {
         val p = plan(evenements = listOf(evt(1, h(10), h(11)), evt(2, h(10, 30), h(11, 30))))
         val texte = Brief.matin(p, DAKAR)
         assertTrue(texte, "Premier rendez-vous : Événement 1 à 10:00." in texte)
-        assertTrue(texte, "2 événement(s)" in texte)
-        assertTrue(texte, "1 conflit(s)" in texte)
+        assertTrue(texte, "2 événements" in texte)
+        assertTrue(texte, "1 conflit dans" in texte)
     }
 
     @Test

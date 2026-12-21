@@ -7,7 +7,7 @@ import javax.inject.Singleton
 
 /**
  * Mémoire des e-mails déjà annoncés : seulement leurs identifiants Gmail, jamais un mot de leur contenu.
- * La première vérification ne fait que mémoriser : on n'annonce pas toute la boîte d'un coup.
+ * La première vérification annonce tous les messages non lus ; ensuite, seulement les nouveaux.
  */
 @Singleton
 class CourrielsAnnonces
@@ -20,7 +20,7 @@ class CourrielsAnnonces
         /** Renvoie le nombre de messages jamais annoncés, puis les mémorise. */
         fun nouveaux(ids: List<String>): Int {
             val connus = memoire.getStringSet(CLE, null)
-            val inedits = if (connus == null) 0 else ids.count { it !in connus }
+            val inedits = if (connus == null) ids.size else ids.count { it !in connus }
             memoire.edit().putStringSet(CLE, ids.toSet()).apply()
             return inedits
         }

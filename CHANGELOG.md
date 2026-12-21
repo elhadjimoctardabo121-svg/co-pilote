@@ -1,5 +1,16 @@
 # Journal des changements
 
+## Non publié — Événements, conversation libre, Google Agenda, jours fériés (2026-12-18)
+
+- **Événements créés à la voix** avec tous les détails : jour, heure (« à 14h30 », « de 10h à 12h », « midi »), durée, lieu (« salle B »), rappel (« rappel 30 minutes avant »). Les notes du Calendrier qui contiennent une heure proposent « Créer l'événement ». Tâches avec rappel, importance, catégorie par domaine.
+- **Google Agenda** : les événements sont écrits dans l'agenda du téléphone (`WRITE_CALENDAR`, ajout seulement) ; la synchronisation Android les envoie dans Google Agenda, l'application ne touche pas au réseau. Choix de l'agenda (plusieurs comptes) dans Réglages. Sans permission, l'événement reste dans l'application puis est envoyé dès l'autorisation. Écriture et rappel vérifiés sur l'émulateur (agenda local) ; **la synchronisation avec un vrai compte Google n'est pas vérifiée**. Cela assouplit la règle d'origine « lecture seule » de l'agenda, à la demande de l'utilisateur.
+- **Jours fériés et fêtes du Sénégal** calculés sur le téléphone (Pâques, Ascension, Pentecôte, fêtes fixes, Korité, Tabaski, Tamkharit, Magal, Maouloud…). Les dates musulmanes suivent le calendrier de l'Hégire et sont marquées « date prévue » : l'observation de la lune peut décaler d'un jour. Vérifiées à ±1 jour contre les dates publiées de 2026.
+- **Conversation libre** (modèle local) sur vos événements, tâches et notes ; réponses courtes. Sans modèle, un message l'indique. Vitesse sur le TECNO non mesurée.
+- **Point de contrôle toutes les 4 h** enrichi : e-mails non lus, fêtes du jour, prochain rendez-vous, tâches en retard, demain, notes, puis la question « avez-vous oublié d'enregistrer quelque chose ? ».
+- **Annonce de tous les e-mails non lus** dès la première vérification (nombre seulement).
+- Base Room en version 5 (événements locaux, rappels d'événements, rappel de tâche).
+- Correctif : le Calendrier affichait aussi les événements de la veille et du lendemain.
+
 ## 0.14.0 — Règles plus riches, point de contrôle, modèle 1,7B (2026-12-18)
 
 - **Règles de compréhension élargies** : échéances « après-demain », « ce soir/ce matin », et les jours de semaine (« lundi », « mardi prochain » = la prochaine occurrence, jamais aujourd'hui) pour les tâches comme pour les notes ; nouvelles tournures : « n'oublie pas de… », « pense à… », « il faut que je… », « je dois… », « mets… », « planifie… », « c'est terminé », « j'ai fait », « décale », « je fais quoi », « mon agenda », « où j'en suis ». Tests ajoutés (domaine).

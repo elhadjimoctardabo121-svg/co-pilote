@@ -21,8 +21,12 @@ data class Reglages(
     val plages: List<PlageProtegee> = emptyList(),
     val relances: Boolean = true,
     val relanceMinutes: Int = 120,
-    val verificationHeures: Int = 4,
-    val courrielMinutes: Int = 0,
+    val verificationHeures: Int = 2,
+    val courrielMinutes: Int = COURRIEL_DEFAUT,
+    /** Notification fixe avec le prochain rendez-vous et les tâches du jour. */
+    val resume: Boolean = false,
+    /** « Réunion terminée : une note ou une suite à donner ? » à la fin de chaque rendez-vous. */
+    val finReunion: Boolean = false,
 ) {
     init {
         require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
@@ -42,7 +46,16 @@ data class Reglages(
         Parametres(debutJournee = debutJournee, finJournee = finJournee, plagesProtegees = plages)
 
     fun horaires(): Horaires =
-        Horaires(brief, bilan, avanceMinutes.toLong(), verificationHeures, courrielMinutes, debutJournee, finJournee)
+        Horaires(
+            brief,
+            bilan,
+            avanceMinutes.toLong(),
+            verificationHeures,
+            courrielMinutes,
+            debutJournee,
+            finJournee,
+            finReunion,
+        )
 
     fun regleRelances(): RegleRelances = RegleRelances(relanceMinutes, brief, bilan, debutJournee, finJournee, plages)
 
@@ -58,6 +71,8 @@ data class Reglages(
             add("relance=$relanceMinutes")
             add("verification=$verificationHeures")
             add("courriel=$courrielMinutes")
+            add("resume=$resume")
+            add("finreunion=$finReunion")
             plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
         }.joinToString("\n")
 
@@ -65,6 +80,7 @@ data class Reglages(
         const val AVANCE_MIN = 5
         const val AVANCE_MAX = 120
         const val VERIFICATION_MAX = 12
+        const val COURRIEL_DEFAUT = 30
         const val COURRIEL_MIN = 15
         const val COURRIEL_MAX = 240
 
@@ -88,7 +104,9 @@ data class Reglages(
                 debutJournee = if (journeeValide) debut else defauts.debutJournee,
                 finJournee = if (journeeValide) fin else defauts.finJournee,
                 plages = lignes.filter { it[0] == "plage" }.mapNotNull { plage(it[1]) },
-                relances = valeur("relances")?.toBooleanStrictOrNull() ?: defauts.relances,
+                relances = oui(valeur("relances"), defauts.relances),
+                resume = oui(valeur("resume"), defauts.resume),
+                finReunion = oui(valeur("finreunion"), defauts.finReunion),
                 courrielMinutes = entier(valeur("courriel"), COURRIEL_MIN..COURRIEL_MAX, 0) ?: defauts.courrielMinutes,
                 verificationHeures = entier(valeur("verification"), 0..VERIFICATION_MAX) ?: defauts.verificationHeures,
                 relanceMinutes =
@@ -99,6 +117,11 @@ data class Reglages(
                         ?: defauts.relanceMinutes,
             )
         }
+
+        private fun oui(
+            texte: String?,
+            defaut: Boolean,
+        ): Boolean = texte?.toBooleanStrictOrNull() ?: defaut
 
         /** Un entier dans [plage] (ou égal à [aussi]), sinon null. */
         private fun entier(

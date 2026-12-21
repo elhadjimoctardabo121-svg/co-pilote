@@ -8,9 +8,12 @@ import android.os.Build
 import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.Rappel
 import app.brasdroit.domain.rappels.Rappels
+import app.brasdroit.domain.rappels.TypeRappel
+import app.brasdroit.domain.voix.Secretaire
 import app.brasdroit.modes.ModeDepot
 import app.brasdroit.reglages.ReglagesDepot
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,18 +45,51 @@ class Programmateur
                 } else {
                     emptyList()
                 }
-            val rappels =
+            val tous =
                 (
-                    Rappels.prochains(maintenant, zone, evenements, jour.plan.placements, actuels.horaires()) +
+                    Rappels.prochains(
+                        maintenant,
+                        zone,
+                        evenements,
+                        jour.plan.placements,
+                        actuels.horaires(),
+                        jour.taches,
+                    ) +
                         relances
                 ).sortedBy { it.quand }
+            // Une tâche sans heure fixe glisse avec le temps : elle revient toutes les 30 minutes jusqu'à « fait ».
+            val rappels = espacerTaches(tous, dernieresAnnonces(), INTERVALLE_TACHES)
             val anciennes = memoire.getStringSet(CLES, emptySet()).orEmpty()
             val nouvelles = rappels.map { it.cle }.toSet()
             (anciennes - nouvelles).forEach { annuler(it) }
             rappels.forEach { programmer(it) }
             memoire.edit().putStringSet(CLES, nouvelles).apply()
             modes.rafraichirWidget()
+            val resume = if (actuels.resume) Secretaire.resume(evenements, jour.taches, maintenant, zone) else null
+            Notifications.resume(contexte, resume)
         }
+
+        /** Note l'heure à laquelle une tâche placée vient d'être annoncée ; on oublie au-delà d'un jour. */
+        fun noterAnnonce(
+            cle: String,
+            maintenant: Instant = Instant.now(),
+        ) {
+            val id = tachePlacee(cle) ?: return
+            val gardees =
+                dernieresAnnonces().filter { (autre, quand) -> autre != id && quand.isAfter(maintenant.minus(UN_JOUR)) }
+            val lignes =
+                gardees.map { (autre, quand) -> "$autre|${quand.epochSecond}" } + "$id|${maintenant.epochSecond}"
+            memoire.edit().putStringSet(ANNONCEES, lignes.toSet()).apply()
+        }
+
+        private fun dernieresAnnonces(): Map<String, Instant> =
+            memoire
+                .getStringSet(ANNONCEES, emptySet())
+                .orEmpty()
+                .mapNotNull { ligne ->
+                    val (id, secondes) = ligne.split('|').takeIf { it.size == 2 } ?: return@mapNotNull null
+                    secondes.toLongOrNull()?.let { id to Instant.ofEpochSecond(it) }
+                }.toMap()
 
         /** Les alarmes exactes demandent une autorisation ; sans elle, Android peut les décaler de quelques minutes. */
         fun alarmesExactesPermises(): Boolean =
@@ -71,7 +107,8 @@ class Programmateur
                         .putExtra(AlarmeReceiver.TYPE, r.type.name)
                         .putExtra(AlarmeReceiver.TITRE, r.titre)
                         .putExtra(AlarmeReceiver.CLE, r.cle)
-                        .putExtra(AlarmeReceiver.QUAND, r.quand.toEpochMilli()),
+                        .putExtra(AlarmeReceiver.QUAND, r.quand.toEpochMilli())
+                        .putExtra(AlarmeReceiver.AVANCE, r.avanceMinutes ?: -1L),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
             val quand = r.quand.toEpochMilli()
@@ -98,6 +135,43 @@ class Programmateur
 
         private companion object {
             const val CLES = "cles"
+            const val ANNONCEES = "taches_annoncees"
+            val INTERVALLE_TACHES: Duration = Duration.ofMinutes(30)
+            val UN_JOUR: Duration = Duration.ofDays(1)
             const val ACTION_PREFIXE = "app.brasdroit.RAPPEL:"
         }
     }
+
+/** L'identifiant d'une tâche placée par le planning (« tache-12-… »), `null` pour tout autre rappel. */
+internal fun tachePlacee(cle: String): String? =
+    cle.split('-').takeIf { it.size >= 2 && it[0] == "tache" && it[1].all(Char::isDigit) }?.get(1)
+
+/**
+ * Une tâche placée déjà annoncée ne revient qu'après [intervalle] : son rappel « à l'heure » est repoussé à la
+ * dernière annonce + [intervalle], et son rappel d'avance est retiré (il n'a de sens qu'avant la première annonce).
+ */
+internal fun espacerTaches(
+    rappels: List<Rappel>,
+    dernieres: Map<String, Instant>,
+    intervalle: Duration,
+): List<Rappel> =
+    rappels
+        .mapNotNull { r ->
+            val prochaine = tachePlacee(r.cle)?.let { dernieres[it] }?.plus(intervalle)
+            when {
+                prochaine == null -> r
+                r.type == TypeRappel.ANTICIPE -> null
+                !r.quand.isBefore(prochaine) -> r
+                else -> r.copy(quand = prochaine, cle = "tache-${tachePlacee(r.cle)}-${prochaine.epochSecond}-heure")
+            }
+        }.distinctBy { it.cle }
+        .sortedBy { it.quand }
+
+/** La tâche d'un rappel de tâche, placée (« tache-12-… ») ou à échéance (« tache-due-12-… ») ; sinon `null`. */
+internal fun tacheDe(cle: String): Long? {
+    val parties = cle.split('-')
+    return when {
+        parties.size >= 3 && parties[0] == "tache" && parties[1] == "due" -> parties[2].toLongOrNull()
+        else -> tachePlacee(cle)?.toLongOrNull()
+    }
+}

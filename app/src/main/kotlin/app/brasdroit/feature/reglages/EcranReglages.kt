@@ -68,7 +68,9 @@ fun EcranReglages(
         item { CarteMode() }
         item { CarteRappels(r, viewModel) }
         item { CarteRelances(r, viewModel) }
+        item { CarteModeSecretaire() }
         item { CarteVerification() }
+        item { CarteAgendaGoogle() }
         if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourrielsVocal() }
         item { CarteJournee(r, viewModel) }
         item { CartePlages(r, viewModel) }

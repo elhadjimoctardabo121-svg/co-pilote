@@ -21,6 +21,8 @@ data class Tache(
     /** Identifiants des tâches à terminer avant celle-ci. Un identifiant inconnu est ignoré. */
     val dependDe: Set<Long> = emptySet(),
     val faite: Boolean = false,
+    /** Rappel demandé à voix haute, en minutes avant l'échéance ; 0 : à l'heure juste ; `null` : aucun. */
+    val rappelMinutes: Int? = null,
 ) {
     init {
         require(dureeMinutes > 0) { "La durée doit être positive." }
@@ -40,6 +42,8 @@ data class Evenement(
     val fin: Instant,
     val toutLaJournee: Boolean = false,
     val serieId: Long? = null,
+    /** Rappel choisi pour cet événement, en minutes avant le début ; `null` : rappels habituels des réglages. */
+    val rappelMinutes: Int? = null,
 ) {
     init {
         require(!fin.isBefore(debut)) { "La fin ne peut pas précéder le début." }

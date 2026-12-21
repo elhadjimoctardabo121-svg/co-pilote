@@ -1,14 +1,19 @@
 package app.brasdroit.voix
 
 import android.content.Context
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 enum class EtatVoix { INITIALISATION, PRETE, VOIX_FRANCAISE_ABSENTE, INDISPONIBLE }
 
@@ -28,6 +33,7 @@ class Voix
         private var moteur: TextToSpeech? = null
         private var derniereParole: String? = null
         private var enAttente: String? = null
+        private var attenteDepuis = 0L
         private var auFini: (() -> Unit)? = null
 
         private fun assurerMoteur(): TextToSpeech {
@@ -36,9 +42,11 @@ class Voix
                 TextToSpeech(contexte) { statut ->
                     _etat.value = if (statut == TextToSpeech.SUCCESS) choisirFrancais() else EtatVoix.INDISPONIBLE
                     // Une alarme peut demander à parler avant que le moteur ait fini de démarrer.
+                    // Une phrase trop ancienne n'est plus d'actualité : on ne la lit pas en retard à l'ouverture.
+                    val fraiche = SystemClock.elapsedRealtime() - attenteDepuis < PEREMPTION_MS
                     enAttente
                         ?.takeIf {
-                            _etat.value == EtatVoix.PRETE
+                            _etat.value == EtatVoix.PRETE && fraiche
                         }?.let { moteur?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "bras-droit") }
                     enAttente = null
                 }
@@ -83,10 +91,28 @@ class Voix
             val tts = assurerMoteur()
             when (_etat.value) {
                 EtatVoix.PRETE -> tts.speak(texte, TextToSpeech.QUEUE_FLUSH, null, "bras-droit")
-                EtatVoix.INITIALISATION -> enAttente = texte
+                EtatVoix.INITIALISATION -> {
+                    enAttente = texte
+                    attenteDepuis = SystemClock.elapsedRealtime()
+                }
                 else -> Unit
             }
         }
+
+        /**
+         * Dit [texte] et attend la fin de la phrase (ou l'échec, au plus [DELAI_ANNONCE_MS]). Pour les alarmes :
+         * application fermée, le téléphone pourrait endormir CO-PILOTE avant que la voix ait fini de démarrer.
+         */
+        suspend fun direEtAttendre(texte: String): Boolean =
+            withTimeoutOrNull(DELAI_ANNONCE_MS) {
+                assurerMoteur()
+                if (etat.first { it != EtatVoix.INITIALISATION } != EtatVoix.PRETE) return@withTimeoutOrNull false
+                suspendCancellableCoroutine { suite ->
+                    derniereParole = texte
+                    auFini = { if (suite.isActive) suite.resume(true) }
+                    moteur?.speak(texte, TextToSpeech.QUEUE_FLUSH, null, "bras-droit")
+                }
+            } ?: false
 
         fun repeter() {
             derniereParole?.let { parler(it) }
@@ -95,6 +121,11 @@ class Voix
         fun silence() {
             auFini = null
             moteur?.stop()
+        }
+
+        private companion object {
+            const val PEREMPTION_MS = 120_000L
+            const val DELAI_ANNONCE_MS = 45_000L
         }
 
         fun liberer() {

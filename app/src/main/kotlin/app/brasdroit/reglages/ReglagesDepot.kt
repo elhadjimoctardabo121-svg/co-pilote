@@ -21,6 +21,15 @@ class ReglagesDepot
         val flux: StateFlow<Reglages> = _flux
         val actuels: Reglages get() = _flux.value
 
+        init {
+            // Décembre 2026 : le point de contrôle passe de 4 h à 2 h. Une seule fois, et seulement si l'ancien
+            // intervalle par défaut était gardé ; un réglage choisi autrement (ou coupé) n'est pas touché.
+            if (!memoire.getBoolean(CONTROLE_2H, false)) {
+                if (_flux.value.verificationHeures == ANCIEN_INTERVALLE) modifier { it.copy(verificationHeures = 2) }
+                memoire.edit().putBoolean(CONTROLE_2H, true).apply()
+            }
+        }
+
         /** Applique [changement] ; renvoie faux, sans rien changer, si le résultat est invalide. */
         fun modifier(changement: (Reglages) -> Reglages): Boolean {
             val nouveau =
@@ -36,5 +45,7 @@ class ReglagesDepot
 
         private companion object {
             const val CLE = "texte"
+            const val CONTROLE_2H = "controle_2h"
+            const val ANCIEN_INTERVALLE = 4
         }
     }

@@ -29,11 +29,32 @@ enum class EtatModele {
     IMPORT_IMPOSSIBLE,
 }
 
+/** Les deux modèles Vosk français à jour (alphacephei.com/vosk/models, licence Apache 2.0). */
+enum class ModeleVocal(
+    val archive: String,
+    val empreinte: String,
+    val octets: Long,
+) {
+    /** 42 Mo : rapide, mais se trompe souvent. */
+    PETIT(
+        "vosk-model-small-fr-0.22.zip",
+        "cabf6180e177eb9b3a9a9d43a437bd5e549f3a7d09525e5d69a3fed787be12ad",
+        42_233_323L,
+    ),
+
+    /** 1,5 Go (2,3 Go décompressé) : bien plus précis, conçu pour des serveurs ; lourd pour un téléphone. */
+    GROS(
+        "vosk-model-fr-0.22.zip",
+        "b26c34e5ea1b9f9dee6cef5e910a1d93e9adb60f1a0a3f85c069976aec481e46",
+        1_523_026_348L,
+    ),
+}
+
 /**
  * Le modèle de reconnaissance vocale n'est pas dans l'application : l'utilisateur importe lui-même l'archive
- * `vosk-model-small-fr-0.22.zip` (alphacephei.com/vosk/models, licence Apache 2.0), soit depuis un fichier, soit par
- * un téléchargement que l'utilisateur déclenche lui-même d'un bouton (HTTPS, un seul hôte, 42 Mo). Dans les deux cas
- * le SHA-256 est vérifié avant adoption ; une archive différente est refusée et effacée.
+ * (petit ou gros modèle), soit depuis un fichier, soit par un téléchargement qu'il déclenche lui-même d'un bouton
+ * (HTTPS, un seul hôte). Dans les deux cas le SHA-256 est vérifié avant adoption ; une archive différente est
+ * refusée et effacée.
  */
 @Singleton
 class ModeleVosk
@@ -44,6 +65,10 @@ class ModeleVosk
         private val racine = File(contexte.filesDir, "vosk")
         val dossier = File(racine, "model")
 
+        init {
+            elaguer(dossier)
+        }
+
         private val _etat = MutableStateFlow(if (estComplet(dossier)) EtatModele.PRET else EtatModele.ABSENT)
         val etat: StateFlow<EtatModele> = _etat
 
@@ -53,7 +78,12 @@ class ModeleVosk
         val progression: StateFlow<Int> = _progression
 
         /** Télécharge l'archive officielle puis l'importe comme un fichier choisi à la main (même vérification). */
-        suspend fun telecharger() {
+        suspend fun telecharger(choix: ModeleVocal = ModeleVocal.PETIT) {
+            // L'archive, puis son contenu décompressé : les deux occupent la place en même temps.
+            if (racine.apply { mkdirs() }.usableSpace < choix.octets * MARGE_PLACE) {
+                _etat.value = EtatModele.TELECHARGEMENT_IMPOSSIBLE
+                return
+            }
             _etat.value = EtatModele.TELECHARGEMENT
             _progression.value = 0
             val fichier = File(racine, "telechargement.zip")
@@ -61,7 +91,7 @@ class ModeleVosk
                 withContext(Dispatchers.IO) {
                     try {
                         racine.mkdirs()
-                        descendre(fichier)
+                        descendre(fichier, choix)
                         true
                     } catch (e: IOException) {
                         Log.w("ModeleVosk", "Téléchargement impossible : ${e.javaClass.simpleName}")
@@ -76,8 +106,11 @@ class ModeleVosk
             fichier.delete()
         }
 
-        private fun descendre(cible: File) {
-            val url = URL(ADRESSE)
+        private fun descendre(
+            cible: File,
+            choix: ModeleVocal,
+        ) {
+            val url = URL("https://$HOTE/vosk/models/${choix.archive}")
             require(url.protocol == "https" && url.host == HOTE) { "Hôte non autorisé." }
             val connexion = url.openConnection() as HttpURLConnection
             try {
@@ -121,7 +154,7 @@ class ModeleVosk
                     try {
                         temporaire.deleteRecursively()
                         val empreinte = extraire(source, temporaire)
-                        if (empreinte == EMPREINTE_ATTENDUE && estComplet(temporaire)) {
+                        if (ModeleVocal.entries.any { it.empreinte == empreinte } && estComplet(temporaire)) {
                             dossier.deleteRecursively()
                             check(temporaire.renameTo(dossier)) { "renommage impossible" }
                             EtatModele.PRET
@@ -171,7 +204,8 @@ class ModeleVosk
             generateSequence { zip.nextEntry }.forEach { entree ->
                 // On retire le dossier racine de l'archive (« vosk-model-small-fr-0.22/ »).
                 val relatif = entree.name.substringAfter('/', "")
-                if (relatif.isNotEmpty()) {
+                // Les parties facultatives (1,7 Go dans le gros modèle) ne sont pas écrites : voir [elaguer].
+                if (relatif.isNotEmpty() && FACULTATIFS.none { relatif.startsWith("$it/") }) {
                     val fichier = File(cible, relatif)
                     // Protection contre les chemins du type « ../ » : rien ne sort du dossier cible.
                     if (!fichier.canonicalPath.startsWith(cible.canonicalPath + File.separator)) {
@@ -187,20 +221,26 @@ class ModeleVosk
             }
         }
 
+        /** Taille du modèle installé : sert à vérifier avant de le charger qu'il tiendra dans la mémoire libre. */
+        val octetsModele: Long get() = dossier.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+        /**
+         * Retire du modèle les deux parties que Vosk n'exige pas : `rescore/` (réévaluation par un grand modèle de
+         * langue, 1,5 Go) et `rnnlm/` (180 Mo). Avec elles, le gros modèle occupe plus de mémoire que ce téléphone
+         * n'en offre (Android ferme alors l'application sans message, constaté sur TECNO CAMON 40 Pro).
+         */
+        private fun elaguer(d: File) {
+            FACULTATIFS.forEach { File(d, it).deleteRecursively() }
+        }
+
         private fun estComplet(d: File) = File(d, "am/final.mdl").isFile && File(d, "conf/model.conf").isFile
 
         companion object {
             private const val TAMPON_OCTETS = 8192
             private const val HOTE = "alphacephei.com"
-            private const val ADRESSE = "https://$HOTE/vosk/models/vosk-model-small-fr-0.22.zip"
+            private const val MARGE_PLACE = 3.0
+            private val FACULTATIFS = listOf("rescore", "rnnlm")
             private const val DELAI_MS = 20_000
             private const val POURCENT = 100L
-
-            /**
-             * SHA-256 de `vosk-model-small-fr-0.22.zip`, calculé le 2026-12-18 sur l'archive téléchargée depuis
-             * alphacephei.com. Le site ne publie pas d'empreinte : elle garantit que le fichier importé est
-             * identique à celui que j'ai examiné, pas qu'il est authentique.
-             */
-            const val EMPREINTE_ATTENDUE = "cabf6180e177eb9b3a9a9d43a437bd5e549f3a7d09525e5d69a3fed787be12ad"
         }
     }

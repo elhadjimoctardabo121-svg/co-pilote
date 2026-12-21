@@ -3,20 +3,24 @@ package app.brasdroit.feature.taches
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,98 +38,185 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.R
 import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.planning.Tache
+import app.brasdroit.domain.voix.Brouillon
+import app.brasdroit.domain.voix.Confirmation
+import app.brasdroit.domain.voix.ReponsesAgenda
+import app.brasdroit.domain.voix.TypeActivite
+import app.brasdroit.feature.activite.ChoixDate
+import app.brasdroit.feature.activite.ChoixHeure
+import app.brasdroit.feature.activite.Deroulant
+import app.brasdroit.feature.activite.FormulaireActivite
 import app.brasdroit.ui.theme.Espaces
 import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
 
+/** Les tâches en une seule liste qui défile, regroupées par catégorie, avec un filtre et la planification. */
 @Composable
 fun EcranTaches(
     modifier: Modifier = Modifier,
     viewModel: TachesViewModel = hiltViewModel(),
 ) {
     val taches by viewModel.taches.collectAsStateWithLifecycle()
-    val categories by viewModel.categories.collectAsStateWithLifecycle()
-    var dialogue by remember { mutableStateOf(false) }
+    var nouvelle by remember { mutableStateOf(false) }
+    var filtre by remember { mutableStateOf<String?>(null) }
+    var aPlanifier by remember { mutableStateOf<Tache?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
     val maintenant = Instant.now()
+    val aujourdhui = maintenant.atZone(viewModel.zone).toLocalDate()
 
     Box(modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l)) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Text(
-                "Tâches",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = Espaces.l, bottom = Espaces.m),
-            )
-            val liste = taches
+        val liste = taches
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.m), modifier = Modifier.fillMaxSize()) {
+            item { EnTete(message) }
             when {
-                liste == null -> Text("Chargement…")
-                liste.isEmpty() ->
-                    Text(
-                        "Aucune tâche en cours. Ajoutez-en une avec le bouton +.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                else ->
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
-                        // Pas de clé d'élément : la liste reste en haut quand une carte change de place.
-                        items(liste) { tache ->
-                            CarteTache(
-                                tache = tache,
-                                echeance = Phrases.echeance(tache.echeance, maintenant, viewModel.zone),
-                                onFait = { viewModel.terminer(tache.id) },
-                                onDemain = { viewModel.reporterADemain(tache.id) },
-                            )
-                        }
-                        item { Spacer(Modifier.size(88.dp)) }
+                liste == null -> item { Text("Chargement…") }
+                liste.isEmpty() -> item { Text("Aucune tâche en cours. Ajoutez-en une avec le bouton +.") }
+                else -> {
+                    item {
+                        val noms = listOf<String?>(null) + liste.map { it.categorie }.distinct().sorted()
+                        Deroulant("Catégorie", noms, filtre, { it ?: "Toutes" }) { filtre = it }
                     }
+                    groupes(liste, filtre) { t ->
+                        CarteTache(
+                            tache = t,
+                            echeance = Phrases.echeance(t.echeance, maintenant, viewModel.zone),
+                            onFait = { viewModel.terminer(t.id) },
+                            onDemain = { viewModel.reporterADemain(t.id) },
+                            onPlanifier = { aPlanifier = t },
+                        )
+                    }
+                }
             }
+            item { Spacer(Modifier.size(88.dp)) }
         }
 
-        FloatingActionButton(
-            onClick = { dialogue = true },
-            modifier =
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = Espaces.l)
-                    .size(64.dp)
-                    .semantics { contentDescription = "Ajouter une tâche" },
-        ) {
-            Icon(painterResource(R.drawable.ic_ajouter), contentDescription = null)
-        }
+        BoutonAjouter(Modifier.align(Alignment.BottomEnd)) { nouvelle = true }
     }
 
-    if (dialogue) {
-        DialogueNouvelleTache(
-            categories = categories,
-            zone = viewModel.zone,
-            maintenant = maintenant,
-            onAnnuler = { dialogue = false },
-            onAjouter = {
-                viewModel.ajouter(it)
-                dialogue = false
+    if (nouvelle) {
+        FormulaireActivite(
+            initial = Brouillon(type = TypeActivite.TACHE, date = aujourdhui),
+            typeFixe = TypeActivite.TACHE,
+            onFermer = {
+                nouvelle = false
+                if (it != null) message = it
             },
         )
     }
+    aPlanifier?.let { t ->
+        DialoguePlanifier(t, viewModel, onFermer = { aPlanifier = null })
+    }
 }
 
+@Composable
+private fun EnTete(message: String?) {
+    Text("Tâches", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = Espaces.l))
+    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun BoutonAjouter(
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    FloatingActionButton(
+        onClick = onClick,
+        modifier =
+            modifier
+                .padding(bottom = Espaces.l)
+                .size(64.dp)
+                .semantics { contentDescription = "Ajouter une tâche" },
+    ) {
+        Icon(painterResource(R.drawable.ic_ajouter), contentDescription = null)
+    }
+}
+
+/** Une section par catégorie : échéance la plus proche d'abord, puis la plus urgente. */
+private fun LazyListScope.groupes(
+    liste: List<Tache>,
+    filtre: String?,
+    carte: @Composable (Tache) -> Unit,
+) {
+    liste
+        .filter { filtre == null || it.categorie == filtre }
+        .groupBy { it.categorie }
+        .toSortedMap()
+        .forEach { (categorie, dans) ->
+            item {
+                Text(
+                    "$categorie (${dans.size})",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            items(dans.sortedWith(compareBy<Tache> { it.echeance ?: Instant.MAX }.thenByDescending { it.importance })) {
+                carte(it)
+            }
+        }
+}
+
+/** Choisir la date et l'heure d'une tâche existante. */
+@Composable
+private fun DialoguePlanifier(
+    t: Tache,
+    vm: TachesViewModel,
+    onFermer: () -> Unit,
+) {
+    val actuelle = t.echeance?.atZone(vm.zone)
+    var date by remember { mutableStateOf(actuelle?.toLocalDate() ?: LocalDate.now(vm.zone)) }
+    var heure by remember { mutableStateOf<LocalTime?>(actuelle?.toLocalTime()) }
+    AlertDialog(
+        onDismissRequest = onFermer,
+        title = { Text("Planifier « ${t.titre} »") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
+                ChoixDate("Date", date, { d -> d?.let { ReponsesAgenda.jourDit(it) } ?: "Choisir" }) { d ->
+                    d?.let {
+                        date =
+                            it
+                    }
+                }
+                ChoixHeure(heure, heure?.let { Confirmation.heureDite(it) } ?: "Dans la journée", "Dans la journée") {
+                    heure =
+                        it
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                vm.planifier(t.id, date, heure)
+                onFermer()
+            }) { Text("Enregistrer") }
+        },
+        dismissButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CarteTache(
     tache: Tache,
     echeance: String,
     onFait: () -> Unit,
     onDemain: () -> Unit,
+    onPlanifier: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
             Text(tache.titre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "${tache.categorie} · ${tache.dureeMinutes} min · importance ${tache.importance}/5",
+                "${tache.dureeMinutes} min · urgence ${tache.importance}/5",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(echeance, style = MaterialTheme.typography.bodyMedium)
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(Espaces.s),
                 modifier = Modifier.padding(top = Espaces.s),
             ) {
                 OutlinedButton(onClick = onFait) { Text("Fait") }
-                OutlinedButton(onClick = onDemain) { Text("Reporter à demain") }
+                OutlinedButton(onClick = onPlanifier) { Text("Planifier") }
+                OutlinedButton(onClick = onDemain) { Text("Demain") }
             }
         }
     }

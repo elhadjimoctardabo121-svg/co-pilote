@@ -3,6 +3,7 @@ package app.brasdroit.feature.aujourdhui
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brasdroit.data.agenda.AgendaEcriture
 import app.brasdroit.data.agenda.AgendaRepository
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.langage.Source
@@ -16,12 +17,14 @@ import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.Reponse
 import app.brasdroit.rappels.Programmateur
 import app.brasdroit.reglages.ReglagesDepot
+import app.brasdroit.voix.ChangementsVocaux
 import app.brasdroit.voix.ContexteVocal
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
 import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.EtatVoix
 import app.brasdroit.voix.ExecuteurCommande
+import app.brasdroit.voix.ModeleVocal
 import app.brasdroit.voix.ModeleVosk
 import app.brasdroit.voix.Voix
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
@@ -71,16 +75,25 @@ class AujourdhuiViewModel
     @Inject
     constructor(
         private val agenda: AgendaRepository,
+        private val ecritureAgenda: AgendaEcriture,
         taches: TacheRepository,
         private val voix: Voix,
         private val executeur: ExecuteurCommande,
         private val ecoute: Ecoute,
         private val modele: ModeleVosk,
+        private val changements: ChangementsVocaux,
         private val programmateur: Programmateur,
         private val reglages: ReglagesDepot,
     ) : ViewModel() {
         val parametres: Parametres get() = reglages.actuels.parametres()
         private val autorise = MutableStateFlow(agenda.autorise())
+
+        /** Vrai si CO-PILOTE peut ajouter des événements à l'agenda du téléphone (donc à Google Agenda). */
+        val ecritureAutorisee = MutableStateFlow(ecritureAgenda.peutEcrire())
+
+        // L'abonnement à l'agenda du téléphone attend la permission (sinon SecurityException) :
+        // on se réabonne dès qu'elle change. Les rendez-vous créés dans l'application, eux, sont toujours suivis.
+        private val changementsAgenda = autorise.flatMapLatest { agenda.changements() }.onStart { emit(Unit) }
         private val horloge =
             flow {
                 while (true) {
@@ -98,7 +111,7 @@ class AujourdhuiViewModel
         val etat: StateFlow<EtatAujourdhui?> =
             combine(
                 taches.actives(),
-                agenda.changements().onStart { emit(Unit) },
+                changementsAgenda,
                 autorise,
                 horloge,
                 reglages.flux,
@@ -128,7 +141,7 @@ class AujourdhuiViewModel
             viewModelScope.launch {
                 combine(
                     taches.actives(),
-                    agenda.changements().onStart { emit(Unit) },
+                    changementsAgenda,
                     autorise,
                     reglages.flux,
                 ) { _, _, _, _ -> }
@@ -138,6 +151,15 @@ class AujourdhuiViewModel
 
         fun permissionChangee() {
             autorise.value = agenda.autorise()
+            val peutEcrire = ecritureAgenda.peutEcrire()
+            ecritureAutorisee.value = peutEcrire
+            if (peutEcrire) {
+                viewModelScope.launch {
+                    // Les rendez-vous gardés dans CO-PILOTE faute d'autorisation partent dans l'agenda.
+                    val envoyes = ecritureAgenda.pousserLocaux(parametres.zone, Instant.now())
+                    if (envoyes > 0) _reponse.value = "$envoyes événement(s) envoyé(s) dans l'agenda du téléphone."
+                }
+            }
         }
 
         /** Commande tapée ou, plus tard, reconnue par la voix : même chemin, mêmes règles. */
@@ -145,11 +167,14 @@ class AujourdhuiViewModel
             val e = etat.value ?: return
             viewModelScope.launch {
                 val comprise = executeur.comprendre(texte)
-                if (comprise.source == Source.MODELE && Confirmation.necessaire(comprise.commande)) {
-                    demander(comprise.commande, texte)
+                val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
+                // Un changement d'agenda trouvé est toujours confirmé, même tapé au clavier.
+                val commande = changements.resoudre(comprise.commande, ctx)
+                val confirmer = comprise.source == Source.MODELE && Confirmation.necessaire(commande)
+                if (confirmer || commande is Commande.ChangerEvenement) {
+                    demander(commande, texte)
                 } else {
-                    val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
-                    _reponse.value = executeur.executer(comprise.commande, ctx)
+                    _reponse.value = executeur.executer(commande, ctx)
                 }
             }
         }
@@ -162,13 +187,16 @@ class AujourdhuiViewModel
         val progressionModele = modele.progression
 
         /** Prépare le modèle vocal : importe le fichier choisi, ou le télécharge si [source] est `null`. */
-        fun preparerModele(source: Uri?) {
-            viewModelScope.launch { if (source == null) modele.telecharger() else modele.importer(source) }
+        fun preparerModele(
+            source: Uri?,
+            choix: ModeleVocal = ModeleVocal.PETIT,
+        ) {
+            viewModelScope.launch { if (source == null) modele.telecharger(choix) else modele.importer(source) }
         }
 
         /** Appui sur le micro : écoute une phrase, ou interrompt l'écoute en cours. */
         fun micro() {
-            if (etatEcoute.value == EtatEcoute.ECOUTE || etatEcoute.value == EtatEcoute.CHARGEMENT) {
+            if (etatEcoute.value != EtatEcoute.INACTIVE && etatEcoute.value != EtatEcoute.ERREUR) {
                 ecoute.arreter()
                 return
             }
@@ -193,7 +221,13 @@ class AujourdhuiViewModel
                 return
             }
             val comprise = executeur.comprendre(texte)
-            val commande = comprise.commande
+            val commande =
+                etat.value?.let { e ->
+                    changements.resoudre(
+                        comprise.commande,
+                        ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone),
+                    )
+                } ?: comprise.commande
             // Une commande venue du modèle de langage est toujours confirmée si elle change des données.
             if (Confirmation.necessaire(commande)) {
                 demander(commande, texte, mainsLibres = true)

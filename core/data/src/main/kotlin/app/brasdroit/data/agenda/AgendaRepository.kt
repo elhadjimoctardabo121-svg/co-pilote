@@ -8,11 +8,16 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
+import app.brasdroit.data.db.RappelEvenementDao
 import app.brasdroit.domain.planning.Evenement
+import app.brasdroit.domain.planning.JoursFeries
+import app.brasdroit.domain.voix.AnalyseurCommande
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,6 +34,8 @@ class AgendaRepository
     @Inject
     constructor(
         @ApplicationContext private val contexte: Context,
+        private val locaux: EvenementLocalRepository,
+        private val rappels: RappelEvenementDao,
     ) {
         fun autorise(): Boolean =
             contexte.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
@@ -41,7 +48,12 @@ class AgendaRepository
             date: LocalDate,
             zone: ZoneId,
         ): List<Evenement> {
-            if (!autorise()) return emptyList()
+            val deLocal =
+                locaux.entre(
+                    date.minusDays(1).atStartOfDay(zone).toInstant(),
+                    date.plusDays(2).atStartOfDay(zone).toInstant(),
+                )
+            if (!autorise()) return (deLocal + feries(date, zone, emptyList())).sortedBy { it.debut }
             val debut =
                 date
                     .minusDays(1)
@@ -62,17 +74,52 @@ class AgendaRepository
                         ContentUris.appendId(it, fin)
                     }.build()
 
-            val resultat = mutableListOf<Evenement>()
+            val voulus = rappels.tous().associate { it.eventId to it.minutes }
+            val resultat = deLocal.toMutableList()
             contexte.contentResolver.query(uri, PROJECTION, null, null, "begin ASC")?.use { c ->
                 while (c.moveToNext()) {
-                    resultat += lire(c, zone)
+                    resultat += lire(c, zone, voulus)
                 }
             }
-            return resultat
+            return (resultat + feries(date, zone, resultat)).sortedBy { it.debut }
         }
 
-        /** Émet à chaque modification de l'agenda du téléphone. */
-        fun changements(): Flow<Unit> =
+        /**
+         * Jours fériés et fêtes du Sénégal, calculés sur le téléphone. Un jour déjà présent dans l'agenda (agenda
+         * « jours fériés » synchronisé) n'est pas doublé : on le reconnaît à son nom.
+         */
+        private fun feries(
+            date: LocalDate,
+            zone: ZoneId,
+            deTelephone: List<Evenement>,
+        ): List<Evenement> {
+            val connus =
+                deTelephone
+                    .filter { it.toutLaJournee }
+                    .map { it.debut.atZone(zone).toLocalDate() to AnalyseurCommande.normaliser(it.titre) }
+            return (-1L..1L)
+                .flatMap { JoursFeries.du(date.plusDays(it)) }
+                .filterNot { f -> connus.any { (jour, titre) -> jour == f.date && f.motsCles.any { it in titre } } }
+                .mapIndexed { rang, f ->
+                    val debut = f.date.atStartOfDay(zone).toInstant()
+                    Evenement(
+                        id = -(ID_FERIES + f.date.toEpochDay() * ID_PAR_JOUR + rang),
+                        titre = f.titre,
+                        debut = debut,
+                        fin =
+                            f.date
+                                .plusDays(1)
+                                .atStartOfDay(zone)
+                                .toInstant(),
+                        toutLaJournee = true,
+                    )
+                }
+        }
+
+        /** Émet à chaque modification de l'agenda du téléphone ou des rendez-vous créés dans l'application. */
+        fun changements(): Flow<Unit> = merge(agendaTelephone(), locaux.changements().map { })
+
+        private fun agendaTelephone(): Flow<Unit> =
             callbackFlow {
                 val observateur =
                     object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -80,13 +127,17 @@ class AgendaRepository
                             trySend(Unit)
                         }
                     }
-                contexte.contentResolver.registerContentObserver(CalendarContract.CONTENT_URI, true, observateur)
+                // Garde-fou : sans la permission, Android lève une SecurityException qui ferait planter l'application.
+                if (autorise()) {
+                    contexte.contentResolver.registerContentObserver(CalendarContract.CONTENT_URI, true, observateur)
+                }
                 awaitClose { contexte.contentResolver.unregisterContentObserver(observateur) }
             }
 
         private fun lire(
             c: android.database.Cursor,
             zone: ZoneId,
+            voulus: Map<Long, Int>,
         ): Evenement {
             val eventId = c.getLong(INDEX_EVENT_ID)
             val titre = c.getString(INDEX_TITRE)?.takeIf { it.isNotBlank() } ?: "(Sans titre)"
@@ -107,6 +158,7 @@ class AgendaRepository
                 fin = if (fin.isBefore(debut)) debut else fin,
                 toutLaJournee = toutLaJournee,
                 serieId = eventId,
+                rappelMinutes = voulus[eventId],
             )
         }
 
@@ -122,6 +174,8 @@ class AgendaRepository
                 .toInstant()
 
         private companion object {
+            const val ID_FERIES = 1_000_000_000L
+            const val ID_PAR_JOUR = 10L
             val PROJECTION =
                 arrayOf(
                     CalendarContract.Instances.EVENT_ID,

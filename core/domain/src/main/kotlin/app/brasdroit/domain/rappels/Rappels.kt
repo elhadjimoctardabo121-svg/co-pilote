@@ -3,13 +3,15 @@ package app.brasdroit.domain.rappels
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.planning.Placement
+import app.brasdroit.domain.planning.Tache
+import app.brasdroit.domain.voix.Brief
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION, COURRIEL }
+enum class TypeRappel { BRIEF, BILAN, ANTICIPE, A_LHEURE, RELANCE, VERIFICATION, COURRIEL, FIN }
 
 /**
  * Un réveil à programmer. [cle] est stable d'un calcul à l'autre : la même échéance donne la même clé,
@@ -20,6 +22,8 @@ data class Rappel(
     val type: TypeRappel,
     val titre: String,
     val cle: String,
+    /** Avance propre à ce rappel (choisie à la voix) ; `null` : celle des réglages. */
+    val avanceMinutes: Long? = null,
 )
 
 /** Heures fixées avec l'utilisateur : brief à 10:00, bilan à 20:00, rappels 30 minutes avant puis à l'heure. */
@@ -28,11 +32,13 @@ data class Horaires(
     val bilan: LocalTime = LocalTime.of(20, 0),
     val avanceMinutes: Long = 30,
     /** Point de contrôle « rien oublié d'enregistrer ? » toutes les N heures après le brief ; 0 le coupe. */
-    val verificationHeures: Int = 4,
+    val verificationHeures: Int = 2,
     /** Vérification des nouveaux e-mails toutes les N minutes pendant la journée ; 0 la coupe. */
     val courrielMinutes: Int = 0,
     val debutJournee: LocalTime = LocalTime.of(7, 0),
     val finJournee: LocalTime = LocalTime.of(21, 0),
+    /** Un rappel muet à la fin de chaque rendez-vous : « une note ou une suite à donner ? ». */
+    val finReunion: Boolean = false,
 )
 
 /** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda et les tâches placées en produisent. */
@@ -50,16 +56,29 @@ object Rappels {
         evenements: List<Evenement>,
         placements: List<Placement>,
         horaires: Horaires = Horaires(),
+        taches: List<Tache> = emptyList(),
     ): List<Rappel> {
         val limite = maintenant.plus(Duration.ofHours(HORIZON_HEURES))
         val agenda =
             evenements
                 .filter { !it.toutLaJournee }
-                .flatMap { echeances("evt", it.id, it.titre, it.debut, horaires) }
-        val taches =
+                .flatMap { echeances("evt", it.id, it.titre, it.debut, horaires, it.rappelMinutes) }
+        val fins =
+            if (!horaires.finReunion) {
+                emptyList()
+            } else {
+                evenements
+                    .filter {
+                        !it.toutLaJournee
+                    }.map { Rappel(it.fin, TypeRappel.FIN, it.titre, "fin-${it.id}-${it.fin.epochSecond}") }
+            }
+        val placees =
             placements.flatMap { echeances("tache", it.tache.id, it.tache.titre, it.creneau.debut, horaires) }
-        return (quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + taches)
-            .filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
+        val rappelees = taches.filter { !it.faite }.flatMap(::rappelsDeTache)
+        return (
+            quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + fins + placees +
+                rappelees
+        ).filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
             .sortedBy { it.quand }
     }
 
@@ -109,7 +128,7 @@ object Rappels {
         return listOf(Rappel(prochain, TypeRappel.COURRIEL, "Courriels", "courriel-${prochain.epochSecond}"))
     }
 
-    /** Brief + 4 h, + 8 h… tant que l'on reste avant le bilan : à 10:00 et 20:00, cela donne 14:00 et 18:00. */
+    /** Brief + 2 h, + 4 h… tant que l'on reste avant le bilan : à 10:00 et 20:00, cela donne 12, 14, 16 et 18 h. */
     private fun verifications(
         jour: LocalDate,
         zone: ZoneId,
@@ -135,12 +154,21 @@ object Rappels {
         titre: String,
         debut: Instant,
         horaires: Horaires,
+        rappelMinutes: Int? = null,
     ): List<Rappel> {
         val base = "$origine-$id-${debut.epochSecond}"
-        return listOf(
-            Rappel(debut.minus(Duration.ofMinutes(horaires.avanceMinutes)), TypeRappel.ANTICIPE, titre, "$base-avant"),
-            Rappel(debut, TypeRappel.A_LHEURE, titre, "$base-heure"),
-        )
+        val avance = rappelMinutes?.toLong() ?: horaires.avanceMinutes
+        val heure = Rappel(debut, TypeRappel.A_LHEURE, titre, "$base-heure")
+        if (avance <= 0L) return listOf(heure)
+        val avant = Rappel(debut.minus(Duration.ofMinutes(avance)), TypeRappel.ANTICIPE, titre, "$base-avant", avance)
+        return listOf(avant, heure)
+    }
+
+    /** Une tâche dont l'utilisateur a demandé un rappel : il sonne avant l'échéance et à l'heure juste. */
+    private fun rappelsDeTache(t: Tache): List<Rappel> {
+        val echeance = t.echeance ?: return emptyList()
+        val avance = t.rappelMinutes ?: return emptyList()
+        return echeances("tache-due", t.id, t.titre, echeance, Horaires(), avance)
     }
 
     /** Phrase des rappels d'événement. Brief et bilan sont composés à la sonnerie, avec le plan du moment. */
@@ -152,7 +180,7 @@ object Rappels {
     ): String =
         when (rappel.type) {
             TypeRappel.ANTICIPE ->
-                "Dans $avanceMinutes minutes : ${rappel.titre}" +
+                "Dans ${Brief.dureeParlee(rappel.avanceMinutes ?: avanceMinutes)} : ${rappel.titre}" +
                     (debut?.let { " à ${Phrases.heure(it, zone)}" } ?: "") + "."
             TypeRappel.A_LHEURE -> "C'est l'heure : ${rappel.titre}."
             TypeRappel.BRIEF -> "Brief du matin."
@@ -160,5 +188,7 @@ object Rappels {
             TypeRappel.RELANCE -> "Relance."
             TypeRappel.VERIFICATION -> VERIFICATION
             TypeRappel.COURRIEL -> "Nouveaux e-mails."
+            TypeRappel.FIN ->
+                "« ${rappel.titre} » est terminé. Une note, une décision ou une suite à donner ? Touchez pour la dicter."
         }
 }

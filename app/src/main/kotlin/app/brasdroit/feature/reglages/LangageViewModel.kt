@@ -18,6 +18,12 @@ class LangageViewModel
     ) : ViewModel() {
         val etat: StateFlow<EtatLangage> = moteur.etat
         val empreinte: StateFlow<String?> = moteur.empreinte
+        val progression: StateFlow<Int> = moteur.progression
+        val reporte: StateFlow<Boolean> = moteur.reporte
+
+        fun telecharger() = moteur.telecharger()
+
+        fun reporter() = moteur.reporter()
 
         fun importer(source: Uri) {
             viewModelScope.launch { moteur.importer(source) }

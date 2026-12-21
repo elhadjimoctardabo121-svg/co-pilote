@@ -25,6 +25,7 @@ data class NouvelleTache(
     val dureeMinutes: Int,
     val importance: Int,
     val energie: Energie,
+    val rappelMinutes: Int? = null,
 )
 
 @Singleton
@@ -52,6 +53,7 @@ class TacheRepository
                     importance = nouvelle.importance,
                     creeLeMs = maintenant.toEpochMilli(),
                     energie = nouvelle.energie.name,
+                    rappelMinutes = nouvelle.rappelMinutes,
                 ),
             )
         }
@@ -111,6 +113,11 @@ class TacheRepository
 
         suspend fun nomsCategories(): List<String> = categories.toutes().first().map { it.nom }
 
+        suspend fun planifier(
+            id: Long,
+            echeance: Instant?,
+        ) = taches.planifier(id, echeance?.toEpochMilli())
+
         suspend fun reporterADemain(
             id: Long,
             maintenant: Instant,
@@ -133,4 +140,5 @@ internal fun TacheAvecCategorie.versDomaine(): Tache =
         energie = Energie.entries.firstOrNull { it.name == tache.energie } ?: Energie.MOYENNE,
         echeance = tache.echeanceMs?.let(Instant::ofEpochMilli),
         faite = tache.faite,
+        rappelMinutes = tache.rappelMinutes,
     )

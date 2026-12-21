@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-private const val HEURES_PAR_DEFAUT = 4
+private const val HEURES_PAR_DEFAUT = 2
 private const val COURRIEL_PAR_DEFAUT = 30
 
 @HiltViewModel
@@ -41,6 +41,19 @@ class VerificationViewModel
             depot.modifier { it.copy(courrielMinutes = if (actif) COURRIEL_PAR_DEFAUT else 0) }
         }
 
+        /** Le mode secrétaire réunit le résumé permanent, la fin de réunion, les relances et le point de 2 h. */
+        val secretaire: Flow<Boolean> = depot.flux.map { it.resume && it.finReunion }
+
+        fun modeSecretaire(actif: Boolean) {
+            depot.modifier {
+                if (actif) {
+                    it.copy(resume = true, finReunion = true, relances = true, verificationHeures = HEURES_PAR_DEFAUT)
+                } else {
+                    it.copy(resume = false, finReunion = false)
+                }
+            }
+        }
+
         fun activer(actif: Boolean) {
             depot.modifier { it.copy(verificationHeures = if (actif) HEURES_PAR_DEFAUT else 0) }
         }
@@ -54,7 +67,7 @@ fun CarteVerification(vm: VerificationViewModel = hiltViewModel()) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
-                    "Point de contrôle toutes les 4 h",
+                    "Point de contrôle toutes les 2 h",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
@@ -90,6 +103,33 @@ fun CarteCourrielsVocal(vm: VerificationViewModel = hiltViewModel()) {
                     "de messages non lus sont arrivés et dit seulement « vous avez N nouveaux e-mails ». Elle ne lit " +
                     "ni l'expéditeur, ni l'objet, ni le texte. Demande que Gmail soit connecté (carte E-mails). " +
                     "C'est la seule lecture de Gmail faite sans votre geste.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+/** Un seul interrupteur pour une présence permanente, sans micro allumé en continu. */
+@Composable
+fun CarteModeSecretaire(vm: VerificationViewModel = hiltViewModel()) {
+    val actif by vm.secretaire.collectAsStateWithLifecycle(initialValue = false)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    "Mode secrétaire",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(checked = actif, onCheckedChange = vm::modeSecretaire)
+            }
+            Text(
+                "Une notification fixe montre le prochain rendez-vous et les tâches du jour. " +
+                    "Les rappels de tâche ont les boutons Fait et Demain. " +
+                    "À la fin de chaque rendez-vous, une notification propose de dicter " +
+                    "une note ou une suite à donner. Relances et point de contrôle toutes les 2 h sont activés. " +
+                    "Le micro ne s'allume jamais tout seul.",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

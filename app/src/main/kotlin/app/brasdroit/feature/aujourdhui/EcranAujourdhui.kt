@@ -55,10 +55,12 @@ import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.feature.courriels.CarteCourriels
+import app.brasdroit.feature.reglages.CarteMiseEnRoute
 import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.EtatEcoute
 import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.EtatVoix
+import app.brasdroit.voix.ModeleVocal
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -71,8 +73,12 @@ fun EcranAujourdhui(
     val etat by viewModel.etat.collectAsStateWithLifecycle()
     val pont = rememberPontVocal(viewModel)
     DemandeNotifications()
+    val ecriture by viewModel.ecritureAutorisee.collectAsStateWithLifecycle()
     val lanceur =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.permissionChangee() }
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            viewModel.permissionChangee()
+        }
+    val droitsAgenda = arrayOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)
     LifecycleResumeEffect(Unit) {
         viewModel.permissionChangee()
         onPauseOrDispose {}
@@ -89,8 +95,12 @@ fun EcranAujourdhui(
             ) {
                 item { EnTete(e) }
                 item { CarteVoix(pont.etat, pont.actions) }
+                item { CarteMiseEnRoute() }
+                item { CarteArrierePlan() }
                 if (!e.agendaAutorise) {
-                    item { CarteAgenda { lanceur.launch(Manifest.permission.READ_CALENDAR) } }
+                    item { CarteAgenda { lanceur.launch(droitsAgenda) } }
+                } else if (!ecriture) {
+                    item { CarteEcritureAgenda { lanceur.launch(droitsAgenda) } }
                 }
                 item { CarteNotesDuJour() }
                 item { CarteProchain(e, viewModel.parametres.zone) }
@@ -185,7 +195,9 @@ private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
                 onCommande = viewModel::commander,
                 onSilence = viewModel::silence,
                 onImporter = { lanceurModele.launch(arrayOf("application/zip", "application/octet-stream")) },
-                onTelecharger = { viewModel.preparerModele(null) },
+                onTelecharger = { gros ->
+                    viewModel.preparerModele(null, if (gros) ModeleVocal.GROS else ModeleVocal.PETIT)
+                },
                 onRepondre = viewModel::repondre,
             ),
         surMicro = {
@@ -217,12 +229,31 @@ private fun CarteAgenda(onAutoriser: () -> Unit) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
             Text("Agenda non connecté", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Pour voir vos événements, l'application lit en lecture seule l'agenda déjà présent sur ce " +
-                    "téléphone. Rien n'est envoyé sur Internet.",
+                "Pour voir vos événements, l'application lit l'agenda déjà présent sur ce téléphone, Google Agenda " +
+                    "compris. Elle peut aussi y ajouter les événements que vous créez à la voix. Elle ne modifie " +
+                    "ni ne supprime jamais rien, et n'envoie rien sur Internet : c'est le téléphone qui se " +
+                    "synchronise avec Google.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Button(onClick = onAutoriser, modifier = Modifier.padding(top = Espaces.xs)) {
-                Text("Autoriser la lecture de l'agenda")
+                Text("Autoriser l'agenda")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CarteEcritureAgenda(onAutoriser: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Text("Envoyer vos événements dans Google Agenda", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Autorisez CO-PILOTE à ajouter dans l'agenda du téléphone les événements créés à la voix. Ils " +
+                    "apparaissent alors dans Google Agenda, avec leurs rappels. Rien d'autre n'est modifié.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Button(onClick = onAutoriser, modifier = Modifier.padding(top = Espaces.xs)) {
+                Text("Autoriser l'ajout d'événements")
             }
         }
     }
@@ -318,14 +349,14 @@ private class EtatVocal(
     val progression: Int,
     val confirmation: Commande?,
 ) {
-    val enEcoute get() = ecoute == EtatEcoute.ECOUTE || ecoute == EtatEcoute.CHARGEMENT
+    val enEcoute get() = ecoute != EtatEcoute.INACTIVE && ecoute != EtatEcoute.ERREUR
 }
 
 private class ActionsVocales(
     val onCommande: (String) -> Unit,
     val onSilence: () -> Unit,
     val onImporter: () -> Unit,
-    val onTelecharger: () -> Unit,
+    val onTelecharger: (Boolean) -> Unit,
     val onRepondre: (Boolean) -> Unit,
 )
 
@@ -369,7 +400,7 @@ private fun CarteVoix(
 private fun Avertissements(
     etat: EtatVocal,
     onImporter: () -> Unit,
-    onTelecharger: () -> Unit,
+    onTelecharger: (Boolean) -> Unit,
 ) {
     when (etat.voix) {
         EtatVoix.VOIX_FRANCAISE_ABSENTE ->
@@ -380,21 +411,7 @@ private fun Avertissements(
         EtatVoix.INDISPONIBLE -> Text("Synthèse vocale indisponible.", style = MaterialTheme.typography.bodyMedium)
         else -> Unit
     }
-    when (etat.ecoute) {
-        EtatEcoute.CHARGEMENT -> Text("Préparation de l'écoute…", style = MaterialTheme.typography.bodyMedium)
-        EtatEcoute.ECOUTE ->
-            Text(
-                "J'écoute… " + etat.partiel,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-            )
-        EtatEcoute.ERREUR ->
-            Text(
-                "Écoute impossible : vérifiez que le micro est autorisé et que le modèle vocal est importé.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        EtatEcoute.INACTIVE -> Unit
-    }
+    EtatDuMicro(etat)
     when (etat.modele) {
         EtatModele.PRET ->
             if (etat.ecoute == EtatEcoute.INACTIVE && etat.confirmation == null) {
@@ -413,10 +430,30 @@ private fun Avertissements(
 }
 
 @Composable
+private fun EtatDuMicro(etat: EtatVocal) {
+    when (etat.ecoute) {
+        EtatEcoute.CHARGEMENT -> Text("Préparation de l'écoute…", style = MaterialTheme.typography.bodyMedium)
+        EtatEcoute.ECOUTE ->
+            Text(
+                "J'écoute… " + etat.partiel,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Bold,
+            )
+        EtatEcoute.ERREUR ->
+            Text(
+                "Écoute impossible : vérifiez que le micro est autorisé et que le modèle vocal est importé. " +
+                    "Si la mémoire manque, fermez d'autres applications.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        EtatEcoute.INACTIVE -> Unit
+    }
+}
+
+@Composable
 private fun ModeleAbsent(
     etat: EtatModele,
     onImporter: () -> Unit,
-    onTelecharger: () -> Unit,
+    onTelecharger: (Boolean) -> Unit,
 ) {
     val message =
         when (etat) {
@@ -431,7 +468,8 @@ private fun ModeleAbsent(
                     "vérifié. Sinon, importez vous-même « vosk-model-small-fr-0.22.zip »."
         }
     Text(message, style = MaterialTheme.typography.bodyMedium)
-    Button(onClick = onTelecharger) { Text("Télécharger le modèle vocal (42 Mo)") }
+    Button(onClick = { onTelecharger(false) }) { Text("Télécharger le modèle vocal (42 Mo)") }
+    OutlinedButton(onClick = { onTelecharger(true) }) { Text("Modèle précis (1,5 Go, Wi-Fi, 4 Go libres)") }
     OutlinedButton(onClick = onImporter) { Text("Importer un fichier") }
 }
 

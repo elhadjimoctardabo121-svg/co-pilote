@@ -9,8 +9,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import app.brasdroit.domain.CategoriesParDefaut
 
 @Database(
-    entities = [CategorieEntite::class, TacheEntite::class, NoteEntite::class],
-    version = 4,
+    entities =
+        [
+            CategorieEntite::class,
+            TacheEntite::class,
+            NoteEntite::class,
+            EvenementLocalEntite::class,
+            RappelEvenementEntite::class,
+        ],
+    version = 5,
     exportSchema = true,
 )
 abstract class BaseDeDonnees : RoomDatabase() {
@@ -19,6 +26,10 @@ abstract class BaseDeDonnees : RoomDatabase() {
     abstract fun tacheDao(): TacheDao
 
     abstract fun noteDao(): NoteDao
+
+    abstract fun evenementLocalDao(): EvenementLocalDao
+
+    abstract fun rappelEvenementDao(): RappelEvenementDao
 
     companion object {
         const val NOM = "bras-droit.db"
@@ -52,11 +63,32 @@ abstract class BaseDeDonnees : RoomDatabase() {
                 }
             }
 
+        /** Version 5 : rendez-vous créés dans l'application, et rappel choisi pour une tâche. */
+        val MIGRATION_4_5 =
+            object : Migration(4, 5) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `evenement_local` " +
+                            "(`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`titre` TEXT NOT NULL, `debutMs` INTEGER NOT NULL, `finMs` INTEGER NOT NULL, " +
+                            "`lieu` TEXT, `rappelMinutes` INTEGER, `creeLeMs` INTEGER NOT NULL)",
+                    )
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS `index_evenement_local_debutMs` ON `evenement_local` (`debutMs`)",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `rappel_evenement` " +
+                            "(`eventId` INTEGER PRIMARY KEY NOT NULL, `minutes` INTEGER NOT NULL)",
+                    )
+                    db.execSQL("ALTER TABLE tache ADD COLUMN rappelMinutes INTEGER")
+                }
+            }
+
         fun creer(contexte: Context): BaseDeDonnees =
             Room
                 .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
                 .addCallback(SemisInitial)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
     }
 

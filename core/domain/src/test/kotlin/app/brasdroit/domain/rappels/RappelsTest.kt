@@ -101,9 +101,16 @@ class RappelsTest {
     }
 
     @Test
-    fun `un point de controle toutes les 4 heures entre le brief et le bilan`() {
+    fun `un point de controle toutes les 2 heures entre le brief et le bilan`() {
         val r = Rappels.prochains(h(6), zone, emptyList(), emptyList()).filter { it.type == TypeRappel.VERIFICATION }
-        assertEquals(listOf(h(14), h(18)), r.filter { it.quand < h(23) }.map { it.quand })
+        assertEquals(listOf(h(12), h(14), h(16), h(18)), r.filter { it.quand < h(23) }.map { it.quand })
+        val quatre = Horaires(verificationHeures = 4)
+        val r4 =
+            Rappels.prochains(h(6), zone, emptyList(), emptyList(), quatre).filter {
+                it.type ==
+                    TypeRappel.VERIFICATION
+            }
+        assertEquals(listOf(h(14), h(18)), r4.filter { it.quand < h(23) }.map { it.quand })
         assertTrue(r.all { it.cle.startsWith("verif-") })
     }
 

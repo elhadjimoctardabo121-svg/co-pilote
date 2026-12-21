@@ -42,6 +42,8 @@ data class TacheEntite(
     val nbReports: Int = 0,
     /** Instant où la tâche a été terminée ; vide pour les tâches terminées avant la version 3. */
     val termineeLeMs: Long? = null,
+    /** Rappel demandé à voix haute, en minutes avant l'échéance (ajouté en version 5). */
+    val rappelMinutes: Int? = null,
 )
 
 /** Résultat d'une jointure : la tâche et le nom de sa catégorie. */
@@ -57,4 +59,23 @@ data class NoteEntite(
     val texte: String,
     val jourEpoch: Long,
     val creeLeMs: Long,
+)
+
+/** Rendez-vous créé dans CO-PILOTE (voix ou note) ; il reste sur le téléphone, jamais envoyé ailleurs. */
+@Entity(tableName = "evenement_local", indices = [Index(value = ["debutMs"])])
+data class EvenementLocalEntite(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val titre: String,
+    val debutMs: Long,
+    val finMs: Long,
+    val lieu: String? = null,
+    val rappelMinutes: Int? = null,
+    val creeLeMs: Long,
+)
+
+/** Rappel choisi à la voix pour un événement du téléphone (identifiant Android) : CO-PILOTE le sonne à sa façon. */
+@Entity(tableName = "rappel_evenement")
+data class RappelEvenementEntite(
+    @PrimaryKey val eventId: Long,
+    val minutes: Int,
 )

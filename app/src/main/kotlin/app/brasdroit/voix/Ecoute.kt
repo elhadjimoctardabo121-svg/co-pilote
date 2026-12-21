@@ -1,5 +1,6 @@
 package app.brasdroit.voix
 
+import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -56,7 +57,8 @@ class Ecoute
                     return@launch
                 }
                 try {
-                    val s = SpeechService(Recognizer(m, FREQUENCE), FREQUENCE)
+                    // Les mots sortent avec leur indice de confiance : c'est ce qui permet d'écarter le bruit.
+                    val s = SpeechService(Recognizer(m, FREQUENCE).also { it.setWords(true) }, FREQUENCE)
                     service = s
                     s.startListening(ecouteur(auTexte), DUREE_MAX_MS)
                     _etat.value = EtatEcoute.ECOUTE
@@ -68,14 +70,22 @@ class Ecoute
         }
 
         fun arreter() {
-            service?.shutdown()
+            val actuel = service
             service = null
+            if (actuel != null) {
+                // Ordre imposé par Vosk : arrêter d'abord le fil qui lit le micro (cancel), puis libérer le micro.
+                // Libérer d'abord (shutdown seul) fait lire le fil sur un micro fermé : il lève une exception qui
+                // fait planter toute l'application (constaté sur un TECNO CAMON 40 Pro).
+                actuel.cancel()
+                actuel.shutdown()
+            }
             _partiel.value = ""
             _etat.value = EtatEcoute.INACTIVE
         }
 
         private suspend fun chargerModele(): Model? {
             charge?.let { return it }
+            if (!memoireSuffisante()) return null
             return try {
                 withContext(Dispatchers.IO) { Model(modele.dossier.absolutePath) }.also { charge = it }
             } catch (e: IOException) {
@@ -84,15 +94,32 @@ class Ecoute
             }
         }
 
+        /**
+         * Android ferme sans prévenir une application qui dépasse la mémoire libre : on vérifie avant de charger.
+         * Le modèle occupe en mémoire environ une fois et demie sa taille sur disque.
+         */
+        private fun memoireSuffisante(): Boolean {
+            val info = ActivityManager.MemoryInfo()
+            contexte.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
+            val besoin = (modele.octetsModele * FACTEUR_MEMOIRE).toLong()
+            if (besoin > info.availMem) {
+                Log.w(
+                    "Ecoute",
+                    "Mémoire insuffisante : ${besoin shr MEGA} Mo nécessaires, ${info.availMem shr MEGA} Mo libres",
+                )
+            }
+            return besoin <= info.availMem
+        }
+
         private fun ecouteur(auTexte: (String) -> Unit) =
             object : RecognitionListener {
                 override fun onPartialResult(hypothese: String?) {
                     _partiel.value = lire(hypothese, "partial")
                 }
 
-                override fun onResult(hypothese: String?) = terminer(lire(hypothese, "text"), auTexte)
+                override fun onResult(hypothese: String?) = terminer(phraseSure(hypothese), auTexte)
 
-                override fun onFinalResult(hypothese: String?) = terminer(lire(hypothese, "text"), auTexte)
+                override fun onFinalResult(hypothese: String?) = terminer(phraseSure(hypothese), auTexte)
 
                 override fun onError(exception: Exception?) {
                     Log.w("Ecoute", "Erreur de reconnaissance : ${exception?.message}")
@@ -112,6 +139,23 @@ class Ecoute
             auTexte(texte)
         }
 
+        /**
+         * Le texte reconnu, ou vide si la reconnaissance est douteuse. Sur du bruit ou du silence, Vosk invente
+         * des mots (« oui », « quoi maintenant »…) : on garde une phrase seulement si la confiance moyenne de
+         * ses mots est assez haute, et plus haute encore pour un mot isolé. Une phrase écartée laisse l'écoute
+         * continuer.
+         */
+        private fun phraseSure(json: String?): String {
+            val racine = json?.let { JSONObject(it) } ?: return ""
+            val texte = racine.optString("text")
+            val mots = racine.optJSONArray("result") ?: return texte
+            if (mots.length() == 0) return ""
+            val somme = (0 until mots.length()).sumOf { mots.getJSONObject(it).optDouble("conf", 0.0) }
+            val confiance = somme / mots.length()
+            val seuil = if (mots.length() == 1) SEUIL_MOT_ISOLE else SEUIL_PHRASE
+            return if (confiance >= seuil) texte else ""
+        }
+
         private fun lire(
             json: String?,
             cle: String,
@@ -120,5 +164,9 @@ class Ecoute
         private companion object {
             const val FREQUENCE = 16_000f
             const val DUREE_MAX_MS = 15_000
+            const val SEUIL_PHRASE = 0.65
+            const val SEUIL_MOT_ISOLE = 0.9
+            const val FACTEUR_MEMOIRE = 1.5
+            const val MEGA = 20
         }
     }

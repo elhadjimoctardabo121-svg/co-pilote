@@ -25,7 +25,7 @@ class ConfirmationTest {
     @Test
     fun `la question repete ce qui a ete compris`() {
         assertEquals(
-            "J'ajoute « appeler le maçon », pour demain, 45 minutes. Confirmez-vous ?",
+            "J'ajoute « appeler le maçon », pour demain, 45 minutes, catégorie Construction. Confirmez-vous ?",
             Confirmation.question(Commande.AjouterTache("appeler le maçon", EcheanceDite.DEMAIN, 45)),
         )
         assertEquals(

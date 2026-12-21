@@ -43,12 +43,17 @@ object Brief {
             NiveauCharge.SURCHARGE -> "en surcharge"
         }
 
+    /** [maintenant] donné (« ma journée » en cours de journée) : on cite le prochain rendez-vous, pas le premier. */
     fun matin(
         plan: Plan,
         zone: ZoneId,
+        maintenant: Instant? = null,
     ): String {
         val l = lignes(plan)
         val parties = mutableListOf("Bonjour.")
+        plan.evenementsToutLaJournee
+            .takeIf { it.isNotEmpty() }
+            ?.let { parties += "Aujourd'hui : ${it.joinToString(", ") { e -> e.titre }}." }
         if (l.isEmpty() && plan.nonPlacees.isEmpty()) {
             parties += "Rien de prévu aujourd'hui."
             return parties.joinToString(" ")
@@ -56,12 +61,23 @@ object Brief {
         val niveauDit = niveau(plan.charge.niveau)
         val nbEvt = plan.evenements.size
         val nbTaches = plan.placements.size
-        parties += "Journée $niveauDit : $nbEvt événement(s), $nbTaches tâche(s) placée(s)."
-        plan.evenements.firstOrNull()?.let {
-            parties += "Premier rendez-vous : ${it.titre} à ${Phrases.heure(it.debut, zone)}."
+        parties +=
+            "Journée $niveauDit : ${compte(nbEvt, "événement")}, ${compte(nbTaches, "tâche placée", "tâches placées")}."
+        val suivant = plan.evenements.firstOrNull { maintenant == null || it.fin.isAfter(maintenant) }
+        parties +=
+            when {
+                suivant == null -> "Plus de rendez-vous aujourd'hui."
+                maintenant != null && !suivant.debut.isAfter(maintenant) ->
+                    "En ce moment : ${suivant.titre}, jusqu'à ${Phrases.heure(suivant.fin, zone)}."
+                suivant != plan.evenements.first() ->
+                    "Prochain rendez-vous : ${suivant.titre} à ${Phrases.heure(suivant.debut, zone)}."
+                else -> "Premier rendez-vous : ${suivant.titre} à ${Phrases.heure(suivant.debut, zone)}."
+            }
+        if (plan.conflits.isNotEmpty()) parties += "Attention, ${compte(plan.conflits.size, "conflit")} dans l'agenda."
+        if (plan.nonPlacees.isNotEmpty()) {
+            parties +=
+                "${compte(plan.nonPlacees.size, "tâche ne tient", "tâches ne tiennent")} pas aujourd'hui."
         }
-        if (plan.conflits.isNotEmpty()) parties += "Attention, ${plan.conflits.size} conflit(s) dans l'agenda."
-        if (plan.nonPlacees.isNotEmpty()) parties += "${plan.nonPlacees.size} tâche(s) ne tiennent pas aujourd'hui."
         plan.propositions.firstOrNull()?.let { parties += it.phrase }
         return parties.joinToString(" ")
     }
@@ -102,4 +118,10 @@ object Brief {
         val suite = if (reste > 0) " et $reste autre(s)" else ""
         return "$fait Il reste ${restantes.size} : $noms$suite. Je peux les reporter à demain."
     }
+
+    private fun compte(
+        n: Int,
+        un: String,
+        plusieurs: String = "${un}s",
+    ) = if (n > 1) "$n $plusieurs" else "$n $un"
 }

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Lecture seule des agendas du téléphone. Demandée depuis l'écran « Aujourd'hui », avec explication. -->
+    <!-- Lecture des agendas du téléphone ; l'écriture sert seulement à y AJOUTER les événements créés à la voix
+         (jamais modifier ni supprimer). Demandées depuis l'écran « Aujourd'hui », avec explication. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
     <!-- Micro : demandé au premier appui sur le bouton micro. Le son est traité sur le téléphone, jamais envoyé. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -12,6 +15,8 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Rappels application fermée : demande (fenêtre d'Android) de dispense d'économie de batterie. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!--
         Réseau : uniquement pour lire Gmail (gmail.readonly) après votre accord. Les seuls serveurs contactés sont
@@ -38,6 +43,17 @@
             </intent-filter>
         </activity>
 
+        <!--
+            Page de retour de la connexion Google (AppAuth). Elle exige un thème AppCompat : avec le thème de
+            l'application, elle plantait au retour de Google (constaté sur TECNO). Le reste de la déclaration
+            (filtre sur le schéma de retour) vient de la bibliothèque.
+        -->
+        <activity
+            android:name="net.openid.appauth.RedirectUriReceiverActivity"
+            android:theme="@style/Theme.BrasDroit.Retour"
+            tools:node="merge"
+            tools:replace="android:theme" />
+
         <receiver
             android:name=".widget.BrasDroitWidgetReceiver"
             android:exported="true">
@@ -51,6 +67,10 @@
 
         <receiver
             android:name=".rappels.AlarmeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".rappels.ActionRappelReceiver"
             android:exported="false" />
 
         <receiver

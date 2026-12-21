@@ -24,6 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +41,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.domain.notes.Note
 import app.brasdroit.domain.planning.Phrases
+import app.brasdroit.domain.voix.Brouillon
+import app.brasdroit.domain.voix.Commande
+import app.brasdroit.domain.voix.Confirmation
+import app.brasdroit.domain.voix.Evenements
+import app.brasdroit.feature.activite.FormulaireActivite
 import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.EtatEcoute
 import java.time.DayOfWeek
@@ -59,6 +67,15 @@ fun EcranCalendrier(
     val partiel by vm.partiel.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val etat = e ?: return
+    // Formulaire ouvert : le brouillon de départ et s'il faut écouter tout de suite.
+    var formulaire by remember { mutableStateOf<Pair<Brouillon, Boolean>?>(null) }
+    var enregistre by remember { mutableStateOf<String?>(null) }
+    formulaire?.let { (brouillon, dicter) ->
+        FormulaireActivite(brouillon, onFermer = {
+            formulaire = null
+            if (it != null) enregistre = it
+        }, dicterAuDebut = dicter)
+    }
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
         verticalArrangement = Arrangement.spacedBy(Espaces.m),
@@ -70,8 +87,20 @@ fun EcranCalendrier(
                 modifier = Modifier.padding(top = Espaces.l),
             )
         }
-        item { Mois(etat, vm::changerMois, vm::choisir) }
+        item {
+            Mois(etat, vm::changerMois) { date ->
+                // Toucher de nouveau le jour choisi ouvre la saisie d'une activité ce jour-là.
+                if (date == etat.jour) formulaire = Brouillon(date = date) to false else vm.choisir(date)
+            }
+        }
         item { Text(titreJour(etat.jour), style = MaterialTheme.typography.titleLarge) }
+        item {
+            AjoutActivite(
+                onSaisir = { formulaire = Brouillon(date = etat.jour) to false },
+                onDicter = { formulaire = Brouillon(date = etat.jour) to true },
+                enregistre = enregistre,
+            )
+        }
         item { Dictee(vm, ecoute, partiel, message) }
         item { Section("Agenda") }
         if (!etat.agendaAutorise) {
@@ -90,7 +119,7 @@ fun EcranCalendrier(
         items(etat.taches.size) { Text("• ${etat.taches[it].titre}", style = MaterialTheme.typography.bodyLarge) }
         item { Section("Notes") }
         if (etat.notes.isEmpty()) item { Vide("Aucune note. Dites : « note vocale pour demain … ».") }
-        items(etat.notes.size) { LigneNote(etat.notes[it], vm::supprimer) }
+        items(etat.notes.size) { LigneNote(etat.notes[it], etat.jour, vm::supprimer, vm::creerEvenement) }
         item { Box(Modifier.padding(bottom = Espaces.xl)) }
     }
 }
@@ -107,7 +136,7 @@ private fun Dictee(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accorde ->
             if (accorde) vm.dicter()
         }
-    val enCours = ecoute == EtatEcoute.ECOUTE || ecoute == EtatEcoute.CHARGEMENT
+    val enCours = ecoute != EtatEcoute.INACTIVE && ecoute != EtatEcoute.ERREUR
     Button(
         onClick = {
             val permis =
@@ -115,9 +144,28 @@ private fun Dictee(
                     PackageManager.PERMISSION_GRANTED
             if (permis) vm.dicter() else lanceurMicro.launch(Manifest.permission.RECORD_AUDIO)
         },
-    ) { Text(if (enCours) "J'écoute… (toucher pour arrêter)" else "Dicter une note pour ce jour") }
+    ) {
+        Text(if (enCours) "J'écoute… (toucher pour arrêter)" else "Dicter une note pour ce jour")
+    }
     if (ecoute == EtatEcoute.ECOUTE && partiel.isNotBlank()) Text(partiel, style = MaterialTheme.typography.bodyMedium)
     message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun AjoutActivite(
+    onSaisir: () -> Unit,
+    onDicter: () -> Unit,
+    enregistre: String?,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+        Button(onClick = onSaisir) { Text("＋ Ajouter une activité") }
+        OutlinedButton(onClick = onDicter) { Text("🎤 Dicter") }
+    }
+    Text(
+        "Rendez-vous ou tâche, ponctuel ou répété, avec heure, urgence et rappel. Astuce : touchez de nouveau la date.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+    enregistre?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -130,16 +178,25 @@ private fun Vide(texte: String) = Text(texte, style = MaterialTheme.typography.b
 @Composable
 private fun LigneNote(
     note: Note,
+    jour: LocalDate,
     onSupprimer: (Long) -> Unit,
+    onCreer: (Commande.AjouterEvenement) -> Unit,
 ) {
+    val evenement = Evenements.depuisNote(note.texte, jour)
     Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(Espaces.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Espaces.s),
-        ) {
-            Text(note.texte, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            TextButton(onClick = { onSupprimer(note.id) }) { Text("Supprimer") }
+        Column(modifier = Modifier.padding(Espaces.m), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Espaces.s),
+            ) {
+                Text(note.texte, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = { onSupprimer(note.id) }) { Text("Supprimer") }
+            }
+            if (evenement != null) {
+                Button(onClick = { onCreer(evenement) }) {
+                    Text("Créer l'événement à ${Confirmation.heureDite(evenement.heure)}")
+                }
+            }
         }
     }
 }

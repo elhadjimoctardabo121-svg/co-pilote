@@ -41,9 +41,9 @@ object Interprete {
         val regles = AnalyseurCommande.analyser(texte)
         if (regles !is Commande.Inconnue) return Interpretation(regles, Source.REGLES)
         if (modele == null || !modele.disponible || texte.isBlank()) return Interpretation(regles, Source.AUCUNE)
-        val sortie =
-            modele.completer(Invite.construire(texte), Invite.GRAMMAIRE) ?: return Interpretation(regles, Source.AUCUNE)
-        val lue = Invite.lire(sortie, texte)
+        if (Conversation.estQuestion(texte)) return Interpretation(Commande.Libre(texte), Source.MODELE)
+        val sortie = modele.completer(Invite.construire(texte), Invite.GRAMMAIRE)
+        val lue = if (sortie == null) regles else Invite.lire(sortie, texte)
         return if (lue is Commande.Inconnue) {
             Interpretation(
                 regles,
