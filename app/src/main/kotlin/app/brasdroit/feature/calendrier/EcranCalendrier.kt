@@ -1,9 +1,5 @@
 package app.brasdroit.feature.calendrier
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +23,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,13 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.domain.notes.Note
@@ -56,7 +52,6 @@ import app.brasdroit.domain.voix.Evenements
 import app.brasdroit.feature.activite.FormulaireActivite
 import app.brasdroit.feature.commun.BandeauAnnuler
 import app.brasdroit.ui.theme.Espaces
-import app.brasdroit.voix.EtatEcoute
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -79,7 +74,7 @@ fun EcranCalendrier(
             annulable,
             edition::annuler,
             edition::oublier,
-            Modifier.align(Alignment.BottomCenter).padding(Espaces.l),
+            Modifier.align(Alignment.BottomCenter).padding(start = Espaces.l, end = Espaces.l, bottom = 84.dp),
         )
     }
     DialogueEvenement(edition)
@@ -92,107 +87,52 @@ private fun ContenuCalendrier(
     onEvenement: (Evenement) -> Unit,
 ) {
     val e by vm.etat.collectAsStateWithLifecycle()
-    val ecoute by vm.etatEcoute.collectAsStateWithLifecycle()
-    val partiel by vm.partiel.collectAsStateWithLifecycle()
-    val message by vm.message.collectAsStateWithLifecycle()
     val etat = e ?: return
-    // Formulaire ouvert : le brouillon de départ et s'il faut écouter tout de suite.
-    var formulaire by remember { mutableStateOf<Pair<Brouillon, Boolean>?>(null) }
-    var enregistre by remember { mutableStateOf<String?>(null) }
+    var formulaire by remember { mutableStateOf<Brouillon?>(null) }
     var ficheNote by remember { mutableStateOf(false) }
     if (ficheNote) FicheNote(etat.jour, java.time.ZoneId.systemDefault(), vm::ajouterNote) { ficheNote = false }
-    formulaire?.let { (brouillon, dicter) ->
-        FormulaireActivite(brouillon, onFermer = {
-            formulaire = null
-            if (it != null) enregistre = it
-        }, dicterAuDebut = dicter)
-    }
-    LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
-        verticalArrangement = Arrangement.spacedBy(Espaces.m),
-    ) {
-        item { EnTeteCalendrier(vm) }
-        item {
-            Mois(etat, vm::changerMois) { date ->
-                // Toucher de nouveau le jour choisi ouvre la saisie d'une activité ce jour-là.
-                if (date == etat.jour) formulaire = Brouillon(date = date) to false else vm.choisir(date)
-            }
-        }
-        item { Text(titreJour(etat.jour), style = MaterialTheme.typography.titleLarge) }
-        item {
-            AjoutActivite(
-                onSaisir = { formulaire = Brouillon(date = etat.jour) to false },
-                onDicter = { formulaire = Brouillon(date = etat.jour) to true },
-                enregistre = enregistre,
-            )
-        }
-        item { Dictee(vm, ecoute, partiel, message) }
-        item { Section("Agenda") }
-        if (!etat.agendaAutorise) {
+    formulaire?.let { brouillon -> FormulaireActivite(brouillon, onFermer = { formulaire = null }) }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = Espaces.l),
+            verticalArrangement = Arrangement.spacedBy(Espaces.m),
+        ) {
+            item { EnTeteCalendrier(etat, vm::changerMois) }
             item {
-                Text("Agenda non autorisé (écran Aujourd'hui).", style = MaterialTheme.typography.bodyMedium)
+                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(Espaces.m)) {
+                        Mois(etat) { date ->
+                            // Toucher de nouveau le jour choisi ouvre la saisie d'une activité ce jour-là.
+                            if (date == etat.jour) formulaire = Brouillon(date = date) else vm.choisir(date)
+                        }
+                    }
+                }
             }
-        }
-        if (etat.agendaAutorise && etat.evenements.isEmpty()) item { Vide("Aucun événement.") }
-        items(etat.evenements.size) { i ->
-            LigneEvenement(etat.evenements[i], onEvenement)
-        }
-        item { Section("Tâches à échéance ce jour") }
-        if (etat.taches.isEmpty()) item { Vide("Aucune tâche à échéance ce jour.") }
-        items(etat.taches.size) { Text("• ${etat.taches[it].titre}", style = MaterialTheme.typography.bodyLarge) }
-        item { TitreNotes(etat.notes.size) { ficheNote = true } }
-        if (etat.notes.isEmpty()) {
-            item {
-                Vide("Aucune note. Touchez « + Nouvelle note » ou dites : « note vocale pour demain … ».")
+            item { JourChoisi(etat.jour, vm) }
+            if (etat.agendaAutorise && etat.evenements.isEmpty()) item { Vide("Aucun rendez-vous ce jour.") }
+            items(etat.evenements.size) { i -> LigneEvenement(etat.evenements[i], onEvenement) }
+            item { Section("Tâches du jour") }
+            if (etat.taches.isEmpty()) item { Vide("Aucune tâche à échéance ce jour.") }
+            items(etat.taches.size) { Text("• ${etat.taches[it].titre}", style = MaterialTheme.typography.bodyLarge) }
+            item { TitreNotes(etat.notes.size) { ficheNote = true } }
+            if (etat.notes.isEmpty()) {
+                item {
+                    Vide("Aucune note. Touchez « + Nouvelle note » ou dites : « note vocale pour demain … ».")
+                }
             }
+            items(etat.notes.size) { LigneNote(etat.notes[it], etat.jour, vm::supprimer, vm::creerEvenement) }
+            item { Spacer(Modifier.height(96.dp)) }
         }
-        items(etat.notes.size) { LigneNote(etat.notes[it], etat.jour, vm::supprimer, vm::creerEvenement) }
-        item { Box(Modifier.padding(bottom = Espaces.xl)) }
+        Button(
+            onClick = { formulaire = Brouillon(date = etat.jour) },
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(Espaces.l)
+                    .height(52.dp),
+        ) { Text("+ Ajouter ce jour-là") }
     }
-}
-
-@Composable
-private fun Dictee(
-    vm: CalendrierViewModel,
-    ecoute: EtatEcoute,
-    partiel: String,
-    message: String?,
-) {
-    val contexte = LocalContext.current
-    val lanceurMicro =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accorde ->
-            if (accorde) vm.dicter()
-        }
-    val enCours = ecoute != EtatEcoute.INACTIVE && ecoute != EtatEcoute.ERREUR
-    Button(
-        onClick = {
-            val permis =
-                ContextCompat.checkSelfPermission(contexte, Manifest.permission.RECORD_AUDIO) ==
-                    PackageManager.PERMISSION_GRANTED
-            if (permis) vm.dicter() else lanceurMicro.launch(Manifest.permission.RECORD_AUDIO)
-        },
-    ) {
-        Text(if (enCours) "J'écoute… (toucher pour arrêter)" else "Dicter une note pour ce jour")
-    }
-    if (ecoute == EtatEcoute.ECOUTE && partiel.isNotBlank()) Text(partiel, style = MaterialTheme.typography.bodyMedium)
-    message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
-}
-
-@Composable
-private fun AjoutActivite(
-    onSaisir: () -> Unit,
-    onDicter: () -> Unit,
-    enregistre: String?,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
-        Button(onClick = onSaisir) { Text("＋ Ajouter une activité") }
-        OutlinedButton(onClick = onDicter) { Text("🎤 Dicter") }
-    }
-    Text(
-        "Rendez-vous ou tâche, ponctuel ou répété, avec heure, urgence et rappel. Astuce : touchez de nouveau la date.",
-        style = MaterialTheme.typography.bodySmall,
-    )
-    enregistre?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold) }
 }
 
 @Composable
@@ -261,24 +201,8 @@ private fun titreJour(jour: LocalDate): String =
 @Composable
 private fun Mois(
     e: EtatCalendrier,
-    onMois: (Long) -> Unit,
     onJour: (LocalDate) -> Unit,
 ) {
-    val nom =
-        e.mois.month
-            .getDisplayName(TextStyle.FULL, Locale.FRENCH)
-            .replaceFirstChar { it.uppercase() } + " " +
-            e.mois.year
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(onClick = { onMois(-1) }) { Text("‹") }
-        Text(
-            nom,
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
-        OutlinedButton(onClick = { onMois(1) }) { Text("›") }
-    }
     Row(modifier = Modifier.fillMaxWidth()) {
         DayOfWeek.entries.forEach {
             Text(
@@ -344,17 +268,36 @@ private fun Jour(
     }
 }
 
-/** Titre, puis le résumé parlé de la journée (bouton « Ma journée », venu de l'écran Aujourd'hui). */
+/** Mois et année, titre, flèches du mois (modèle A). */
 @Composable
-private fun EnTeteCalendrier(vm: CalendrierViewModel) {
+private fun EnTeteCalendrier(
+    e: EtatCalendrier,
+    onMois: (Long) -> Unit,
+) {
+    val nom = e.mois.month.getDisplayName(TextStyle.FULL, Locale.FRENCH) + " " + e.mois.year
+    Row(modifier = Modifier.fillMaxWidth().padding(top = Espaces.l), verticalAlignment = Alignment.CenterVertically) {
+        Column(modifier = Modifier.weight(1f)) {
+            app.brasdroit.feature.aujourdhui
+                .Etiquette(nom)
+            Text("Calendrier", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+        }
+        OutlinedButton(onClick = { onMois(-1) }) { Text("‹") }
+        OutlinedButton(onClick = { onMois(1) }, modifier = Modifier.padding(start = Espaces.s)) { Text("›") }
+    }
+}
+
+/** Le jour choisi, le bouton « Ma journée » et sa réponse. */
+@Composable
+private fun JourChoisi(
+    jour: LocalDate,
+    vm: CalendrierViewModel,
+) {
     val reponse by vm.journee.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
-        Text(
-            "Calendrier",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(top = Espaces.l),
-        )
-        OutlinedButton(onClick = vm::maJournee) { Text("Ma journée") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titreJour(jour), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Button(onClick = vm::maJournee) { Text("Ma journée") }
+        }
         reponse?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
 }
