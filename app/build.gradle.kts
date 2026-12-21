@@ -40,8 +40,8 @@ android {
         applicationId = "app.brasdroit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "0.17.2"
+        versionCode = 20
+        versionName = "0.17.3"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
