@@ -9,15 +9,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -30,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -92,6 +99,8 @@ private fun ContenuCalendrier(
     // Formulaire ouvert : le brouillon de départ et s'il faut écouter tout de suite.
     var formulaire by remember { mutableStateOf<Pair<Brouillon, Boolean>?>(null) }
     var enregistre by remember { mutableStateOf<String?>(null) }
+    var ficheNote by remember { mutableStateOf(false) }
+    if (ficheNote) FicheNote(etat.jour, java.time.ZoneId.systemDefault(), vm::ajouterNote) { ficheNote = false }
     formulaire?.let { (brouillon, dicter) ->
         FormulaireActivite(brouillon, onFermer = {
             formulaire = null
@@ -131,8 +140,12 @@ private fun ContenuCalendrier(
         item { Section("Tâches à échéance ce jour") }
         if (etat.taches.isEmpty()) item { Vide("Aucune tâche à échéance ce jour.") }
         items(etat.taches.size) { Text("• ${etat.taches[it].titre}", style = MaterialTheme.typography.bodyLarge) }
-        item { Section("Notes") }
-        if (etat.notes.isEmpty()) item { Vide("Aucune note. Dites : « note vocale pour demain … ».") }
+        item { TitreNotes(etat.notes.size) { ficheNote = true } }
+        if (etat.notes.isEmpty()) {
+            item {
+                Vide("Aucune note. Touchez « + Nouvelle note » ou dites : « note vocale pour demain … ».")
+            }
+        }
         items(etat.notes.size) { LigneNote(etat.notes[it], etat.jour, vm::supprimer, vm::creerEvenement) }
         item { Box(Modifier.padding(bottom = Espaces.xl)) }
     }
@@ -183,6 +196,18 @@ private fun AjoutActivite(
 }
 
 @Composable
+private fun TitreNotes(
+    nombre: Int,
+    onNouvelle: () -> Unit,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        app.brasdroit.feature.aujourdhui
+            .Etiquette("Notes · $nombre", Modifier.weight(1f))
+        OutlinedButton(onClick = onNouvelle) { Text("+ Nouvelle note") }
+    }
+}
+
+@Composable
 private fun Section(titre: String) =
     Text(titre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
@@ -203,7 +228,21 @@ private fun LigneNote(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Espaces.s),
             ) {
-                Text(note.texte, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        note.texte,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (note.importante) FontWeight.Bold else FontWeight.Normal,
+                    )
+                    note.rappel?.let {
+                        Text(
+                            "rappel ${Phrases.heure(it, java.time.ZoneId.systemDefault())}" +
+                                if (note.importante) " · importante" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 TextButton(onClick = { onSupprimer(note.id) }) { Text("Supprimer") }
             }
             if (evenement != null) {
@@ -327,13 +366,25 @@ private fun LigneEvenement(
     onEvenement: (Evenement) -> Unit,
 ) {
     val heure = if (ev.toutLaJournee) "Journée" else Phrases.heure(ev.debut, java.time.ZoneId.systemDefault())
-    Text(
-        "$heure  ${ev.titre}",
-        style = MaterialTheme.typography.bodyLarge,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = "Modifier") { onEvenement(ev) }
-                .padding(vertical = Espaces.xs),
-    )
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Modifier") { onEvenement(ev) },
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    ) {
+        Row(
+            modifier = Modifier.padding(Espaces.m).height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(Espaces.m),
+        ) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(
+                        ev.couleur?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary,
+                        RoundedCornerShape(2.dp),
+                    ),
+            )
+            Text(heure, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(ev.titre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        }
+    }
 }

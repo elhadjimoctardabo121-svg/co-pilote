@@ -13,6 +13,7 @@ import app.brasdroit.domain.planning.Tache
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.rappels.PlanDuJour
+import app.brasdroit.rappels.Programmateur
 import app.brasdroit.voix.ContexteVocal
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
@@ -64,6 +65,7 @@ class CalendrierViewModel
         private val modele: ModeleVosk,
         private val plans: PlanDuJour,
         private val executeur: ExecuteurCommande,
+        private val programmateur: Programmateur,
     ) : ViewModel() {
         private val zone: ZoneId = plans.parametres.zone
         private val aujourdhui: LocalDate = LocalDate.now(zone)
@@ -160,6 +162,15 @@ class CalendrierViewModel
 
         fun supprimer(id: Long) {
             viewModelScope.launch { notes.supprimer(id) }
+        }
+
+        /** Note saisie dans la fiche « Nouvelle note » : rappelée une seule fois, à l'heure choisie. */
+        fun ajouterNote(n: NouvelleNote) {
+            viewModelScope.launch {
+                notes.ajouter(n.texte.trim(), n.jour, Instant.now(), n.rappel, n.importante)
+                programmateur.reprogrammer()
+                _message.value = "Note ajoutée."
+            }
         }
 
         /** Une phrase dictée devient une note du jour choisi ; rien n'est enregistré si la voix n'est pas prête. */
