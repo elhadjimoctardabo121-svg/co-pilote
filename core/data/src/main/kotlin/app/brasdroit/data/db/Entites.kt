@@ -44,6 +44,8 @@ data class TacheEntite(
     val termineeLeMs: Long? = null,
     /** Rappel demandé à voix haute, en minutes avant l'échéance (ajouté en version 5). */
     val rappelMinutes: Int? = null,
+    /** Place choisie à la main dans la liste (glisser-déposer, ajouté en version 6) ; vide : pas encore rangée. */
+    val ordre: Long? = null,
 )
 
 /** Résultat d'une jointure : la tâche et le nom de sa catégorie. */

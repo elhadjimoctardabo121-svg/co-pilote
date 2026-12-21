@@ -23,6 +23,8 @@ data class Tache(
     val faite: Boolean = false,
     /** Rappel demandé à voix haute, en minutes avant l'échéance ; 0 : à l'heure juste ; `null` : aucun. */
     val rappelMinutes: Int? = null,
+    /** Place choisie à la main dans la liste ; `null` : pas encore rangée. */
+    val ordre: Long? = null,
 ) {
     init {
         require(dureeMinutes > 0) { "La durée doit être positive." }

@@ -39,6 +39,12 @@ class EvenementLocalRepository
 
         suspend fun supprimer(id: Long) = dao.supprimer(-id)
 
+        /** Le rendez-vous tel qu'il est enregistré (identifiant négatif du domaine), pour pouvoir annuler. */
+        suspend fun lire(id: Long): EvenementLocalEntite? = dao.parId(-id)
+
+        /** Modifie ou remet en place un rendez-vous de l'application. */
+        suspend fun remplacer(e: EvenementLocalEntite) = dao.remplacer(e)
+
         /** Appel bloquant : à lancer hors du fil principal. */
         fun entre(
             debut: Instant,

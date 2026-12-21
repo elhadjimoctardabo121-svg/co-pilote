@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -63,6 +64,16 @@ interface TacheDao {
 
     @Query("SELECT COUNT(*) FROM tache")
     suspend fun compter(): Int
+
+    /** Remplace la tâche entière : sert à la modification et à l'annulation. */
+    @Update
+    suspend fun mettreAJour(tache: TacheEntite)
+
+    @Query("UPDATE tache SET ordre = :ordre WHERE id = :id")
+    suspend fun ordonner(
+        id: Long,
+        ordre: Long,
+    )
 }
 
 @Dao
@@ -91,6 +102,13 @@ interface EvenementLocalDao {
     @Query("DELETE FROM evenement_local WHERE id = :id")
     suspend fun supprimer(id: Long)
 
+    @Query("SELECT * FROM evenement_local WHERE id = :id")
+    suspend fun parId(id: Long): EvenementLocalEntite?
+
+    /** Modification, ou remise en place à l'identique (annulation d'une suppression). */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun remplacer(evenement: EvenementLocalEntite)
+
     /** Appel bloquant, comme la lecture de l'agenda du téléphone : à lancer hors du fil principal. */
     @Query("SELECT * FROM evenement_local WHERE finMs > :debutMs AND debutMs < :finMs ORDER BY debutMs")
     fun entre(
@@ -115,4 +133,7 @@ interface RappelEvenementDao {
     /** Appel bloquant : à lancer hors du fil principal. */
     @Query("SELECT * FROM rappel_evenement")
     fun tous(): List<RappelEvenementEntite>
+
+    @Query("SELECT minutes FROM rappel_evenement WHERE eventId = :eventId")
+    suspend fun de(eventId: Long): Int?
 }

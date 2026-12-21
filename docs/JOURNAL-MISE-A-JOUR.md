@@ -102,3 +102,28 @@ Ce journal note, phase par phase, ce qui a été fait, les choix faits sans vous
 - Supprimer définitivement le bouton « Ma journée » de l'écran Aujourd'hui (il est aujourd'hui déplacé,
   pas supprimé) ?
 - Déployer le relais avec votre compte Cloudflare.
+
+## Phase 4 — Agenda et tâches modifiables
+
+### Fait
+- **Rendez-vous** (onglet Calendrier) : toucher un rendez-vous ouvre sa fiche ; on change le titre, la
+  date, l'heure de début et de fin, ou on le supprime. Fonctionne pour tout l'agenda du téléphone
+  (comptes Google compris : le téléphone reporte le changement) et pour les rendez-vous créés dans
+  CO-PILOTE. Agenda en lecture seule et jours fériés : la fiche explique pourquoi on ne peut pas modifier.
+- **Rendez-vous répété** : la question « Cet événement » ou « Tous » est posée. « Cet événement » crée
+  une exception (comme Google Agenda) ; « Tous » décale toute la série du même écart.
+- **Rappels** : chaque changement reprogramme aussitôt les rappels (ceux de l'événement compris).
+- **Bouton « Annuler »** pendant 10 secondes après chaque action (rendez-vous et tâches). Une
+  suppression annulée recrée le rendez-vous avec son rappel.
+- **Tâches** : bouton « Modifier » (titre, échéance date et heure, priorité 1 à 5 dont « urgente »,
+  niveau d'effort) ; tri par échéance (par catégorie, comme avant), par priorité, ou « Mon ordre » avec
+  glisser-déposer (appui long puis glisser). Les tâches restent sur le téléphone.
+
+### Migration
+- Base de données version 5 → 6 : une colonne `ordre` est ajoutée aux tâches (vide au départ). Aucune
+  donnée existante n'est modifiée ; les rappels existants sont conservés et reprogrammés.
+
+### Choix faits
+- « Urgence » et « priorité » sont la même échelle (1 à 5, 5 = urgente) : c'est celle déjà utilisée par
+  la voix (« urgent ») ; « niveau » est le niveau d'effort (élevé, moyen, faible) qui sert au placement.
+- Un rendez-vous supprimé puis rétabli reçoit un nouvel identifiant d'agenda (limite d'Android).

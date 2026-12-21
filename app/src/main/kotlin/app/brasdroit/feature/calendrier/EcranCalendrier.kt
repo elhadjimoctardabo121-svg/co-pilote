@@ -40,12 +40,14 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.brasdroit.domain.notes.Note
+import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.voix.Brouillon
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.Evenements
 import app.brasdroit.feature.activite.FormulaireActivite
+import app.brasdroit.feature.commun.BandeauAnnuler
 import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.EtatEcoute
 import java.time.DayOfWeek
@@ -61,6 +63,26 @@ private const val JOURS_SEMAINE = 7
 fun EcranCalendrier(
     modifier: Modifier = Modifier,
     vm: CalendrierViewModel = hiltViewModel(),
+    edition: EditionEvenementViewModel = hiltViewModel(),
+) {
+    val annulable by edition.annulable.collectAsStateWithLifecycle()
+    Box(modifier = modifier.fillMaxSize()) {
+        ContenuCalendrier(Modifier, vm, edition::ouvrir)
+        BandeauAnnuler(
+            annulable,
+            edition::annuler,
+            edition::oublier,
+            Modifier.align(Alignment.BottomCenter).padding(Espaces.l),
+        )
+    }
+    DialogueEvenement(edition)
+}
+
+@Composable
+private fun ContenuCalendrier(
+    modifier: Modifier,
+    vm: CalendrierViewModel,
+    onEvenement: (Evenement) -> Unit,
 ) {
     val e by vm.etat.collectAsStateWithLifecycle()
     val ecoute by vm.etatEcoute.collectAsStateWithLifecycle()
@@ -104,9 +126,7 @@ fun EcranCalendrier(
         }
         if (etat.agendaAutorise && etat.evenements.isEmpty()) item { Vide("Aucun événement.") }
         items(etat.evenements.size) { i ->
-            val ev = etat.evenements[i]
-            val heure = if (ev.toutLaJournee) "Journée" else Phrases.heure(ev.debut, java.time.ZoneId.systemDefault())
-            Text("$heure  ${ev.titre}", style = MaterialTheme.typography.bodyLarge)
+            LigneEvenement(etat.evenements[i], onEvenement)
         }
         item { Section("Tâches à échéance ce jour") }
         if (etat.taches.isEmpty()) item { Vide("Aucune tâche à échéance ce jour.") }
@@ -298,4 +318,22 @@ private fun EnTeteCalendrier(vm: CalendrierViewModel) {
         OutlinedButton(onClick = vm::maJournee) { Text("Ma journée") }
         reponse?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
+}
+
+/** Un rendez-vous du jour ; le toucher ouvre sa modification. */
+@Composable
+private fun LigneEvenement(
+    ev: Evenement,
+    onEvenement: (Evenement) -> Unit,
+) {
+    val heure = if (ev.toutLaJournee) "Journée" else Phrases.heure(ev.debut, java.time.ZoneId.systemDefault())
+    Text(
+        "$heure  ${ev.titre}",
+        style = MaterialTheme.typography.bodyLarge,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Modifier") { onEvenement(ev) }
+                .padding(vertical = Espaces.xs),
+    )
 }

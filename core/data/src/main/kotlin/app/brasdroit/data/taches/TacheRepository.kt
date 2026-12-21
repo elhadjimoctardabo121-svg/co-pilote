@@ -141,4 +141,5 @@ internal fun TacheAvecCategorie.versDomaine(): Tache =
         echeance = tache.echeanceMs?.let(Instant::ofEpochMilli),
         faite = tache.faite,
         rappelMinutes = tache.rappelMinutes,
+        ordre = tache.ordre,
     )

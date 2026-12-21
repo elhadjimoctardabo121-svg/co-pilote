@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +47,7 @@ import app.brasdroit.feature.activite.ChoixDate
 import app.brasdroit.feature.activite.ChoixHeure
 import app.brasdroit.feature.activite.Deroulant
 import app.brasdroit.feature.activite.FormulaireActivite
+import app.brasdroit.feature.commun.BandeauAnnuler
 import app.brasdroit.ui.theme.Espaces
 import java.time.Instant
 import java.time.LocalDate
@@ -65,6 +67,20 @@ fun EcranTaches(
     val maintenant = Instant.now()
     val aujourdhui = maintenant.atZone(viewModel.zone).toLocalDate()
 
+    var tri by rememberSaveable { mutableStateOf(Tri.ECHEANCE) }
+    var aModifier by remember { mutableStateOf<Tache?>(null) }
+    val annulable by viewModel.annulable.collectAsStateWithLifecycle()
+    val carte: @Composable (Tache) -> Unit = { t ->
+        CarteTache(
+            tache = t,
+            echeance = Phrases.echeance(t.echeance, maintenant, viewModel.zone),
+            onFait = { viewModel.terminer(t.id) },
+            onDemain = { viewModel.reporterADemain(t.id) },
+            onPlanifier = { aPlanifier = t },
+            onModifier = { aModifier = t },
+        )
+    }
+
     Box(modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l)) {
         val liste = taches
         LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.m), modifier = Modifier.fillMaxSize()) {
@@ -73,25 +89,23 @@ fun EcranTaches(
                 liste == null -> item { Text("Chargement…") }
                 liste.isEmpty() -> item { Text("Aucune tâche en cours. Ajoutez-en une avec le bouton +.") }
                 else -> {
-                    item {
-                        val noms = listOf<String?>(null) + liste.map { it.categorie }.distinct().sorted()
-                        Deroulant("Catégorie", noms, filtre, { it ?: "Toutes" }) { filtre = it }
-                    }
-                    groupes(liste, filtre) { t ->
-                        CarteTache(
-                            tache = t,
-                            echeance = Phrases.echeance(t.echeance, maintenant, viewModel.zone),
-                            onFait = { viewModel.terminer(t.id) },
-                            onDemain = { viewModel.reporterADemain(t.id) },
-                            onPlanifier = { aPlanifier = t },
-                        )
-                    }
+                    item { ChoixTri(tri) { tri = it } }
+                    contenu(liste, tri, filtre, { filtre = it }, viewModel::ordonner, carte)
                 }
             }
             item { Spacer(Modifier.size(88.dp)) }
         }
 
+        BandeauAnnuler(
+            annulable,
+            viewModel::annuler,
+            viewModel::oublier,
+            Modifier.align(Alignment.BottomStart).padding(bottom = Espaces.l, end = 88.dp),
+        )
         BoutonAjouter(Modifier.align(Alignment.BottomEnd)) { nouvelle = true }
+    }
+    aModifier?.let { t ->
+        DialogueModifier(t, viewModel.zone, { viewModel.modifier(t.id, it) }, onFermer = { aModifier = null })
     }
 
     if (nouvelle) {
@@ -129,6 +143,28 @@ private fun BoutonAjouter(
                 .semantics { contentDescription = "Ajouter une tâche" },
     ) {
         Icon(painterResource(R.drawable.ic_ajouter), contentDescription = null)
+    }
+}
+
+/** Par échéance : regroupées par catégorie ; par priorité : une seule liste ; mon ordre : glisser-déposer. */
+private fun LazyListScope.contenu(
+    liste: List<Tache>,
+    tri: Tri,
+    filtre: String?,
+    onFiltre: (String?) -> Unit,
+    onOrdre: (List<Long>) -> Unit,
+    carte: @Composable (Tache) -> Unit,
+) {
+    when (tri) {
+        Tri.ECHEANCE -> {
+            item {
+                val noms = listOf<String?>(null) + liste.map { it.categorie }.distinct().sorted()
+                Deroulant("Catégorie", noms, filtre, { it ?: "Toutes" }, onFiltre)
+            }
+            groupes(liste, filtre, carte)
+        }
+        Tri.PRIORITE -> items(parPriorite(liste), key = { it.id }) { carte(it) }
+        Tri.ORDRE -> listeOrdonnee(parOrdre(liste), onOrdre, carte)
     }
 }
 
@@ -201,12 +237,13 @@ private fun CarteTache(
     onFait: () -> Unit,
     onDemain: () -> Unit,
     onPlanifier: () -> Unit,
+    onModifier: () -> Unit,
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
             Text(tache.titre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "${tache.dureeMinutes} min · urgence ${tache.importance}/5",
+                "${tache.dureeMinutes} min · priorité ${tache.importance}/5",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(echeance, style = MaterialTheme.typography.bodyMedium)
@@ -217,6 +254,7 @@ private fun CarteTache(
                 OutlinedButton(onClick = onFait) { Text("Fait") }
                 OutlinedButton(onClick = onPlanifier) { Text("Planifier") }
                 OutlinedButton(onClick = onDemain) { Text("Demain") }
+                OutlinedButton(onClick = onModifier) { Text("Modifier") }
             }
         }
     }
