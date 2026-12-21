@@ -11,13 +11,14 @@ data class QuestionBanque(
 
 /**
  * Les 2 100 questions de la banque (14 secteurs × 15 catégories × 10), livrées avec l'application et lues
- * sans réseau. La carte du jour en montre trois du secteur choisi, renouvelées chaque jour.
+ * sans réseau. La carte du jour en montre trois, prises dans toute la banque, renouvelées chaque jour.
  */
 object BanqueQuestions {
     const val PAR_JOUR = 3
     private const val FICHIER = "/banque/questions.tsv"
     private const val COLONNES = 4
     private const val SAUT = 47 // premier avec 150 : les trois questions du jour viennent de catégories différentes
+    private const val SAUT_TOUTES = 701 // premier avec 2 100 : trois secteurs différents chaque jour
 
     val toutes: List<QuestionBanque> by lazy { lire() }
 
@@ -35,6 +36,13 @@ object BanqueQuestions {
         val liste = duSecteur(secteur).ifEmpty { return emptyList() }
         val depart = Math.floorMod(jour.toEpochDay() * PAR_JOUR, liste.size.toLong()).toInt()
         return (0 until PAR_JOUR).map { liste[(depart + it * SAUT) % liste.size] }
+    }
+
+    /** Trois questions de toute la banque (tous secteurs), les mêmes toute la journée, d'autres le lendemain. */
+    fun duJour(jour: LocalDate): List<QuestionBanque> {
+        val liste = toutes.ifEmpty { return emptyList() }
+        val depart = Math.floorMod(jour.toEpochDay() * PAR_JOUR, liste.size.toLong()).toInt()
+        return (0 until PAR_JOUR).map { liste[(depart + it * SAUT_TOUTES) % liste.size] }
     }
 
     private fun lire(): List<QuestionBanque> {

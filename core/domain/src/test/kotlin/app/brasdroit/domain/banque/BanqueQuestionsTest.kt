@@ -46,6 +46,14 @@ class BanqueQuestionsTest {
     }
 
     @Test
+    fun `sans choix de metier, trois questions de trois secteurs differents`() {
+        val jour = BanqueQuestions.duJour(LocalDate.of(2026, 12, 21))
+        assertEquals(3, jour.size)
+        assertEquals(3, jour.map { it.secteur }.distinct().size)
+        assertTrue(jour != BanqueQuestions.duJour(LocalDate.of(2026, 12, 22)))
+    }
+
+    @Test
     fun `une question ouverte cherche ses mots et dit quand rien n'est note`() {
         val q =
             runBlocking {

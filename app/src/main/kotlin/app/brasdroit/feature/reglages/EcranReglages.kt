@@ -39,7 +39,6 @@ import app.brasdroit.domain.planning.PlageProtegee
 import app.brasdroit.domain.reglages.Reglages
 import app.brasdroit.feature.demarrage.CarteAutorisations
 import app.brasdroit.feature.donnees.CarteMesDonnees
-import app.brasdroit.feature.questions.CarteSecteur
 import app.brasdroit.ui.theme.Espaces
 import java.time.Instant
 import java.time.LocalTime
@@ -70,7 +69,6 @@ fun EcranReglages(
         message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
         item { CarteMode() }
         item { CarteAutorisations() }
-        item { CarteSecteur() }
         item { CarteRappels(r, viewModel) }
         item { CarteRelances(r, viewModel) }
         item { CarteModeSecretaire() }
