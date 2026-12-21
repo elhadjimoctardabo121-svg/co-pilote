@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
@@ -55,34 +57,87 @@ fun EcranReglages(
 ) {
     val r by viewModel.reglages.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    var ouverte by remember { mutableStateOf<LigneReglage?>(null) }
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
-        verticalArrangement = Arrangement.spacedBy(Espaces.m),
+        verticalArrangement = Arrangement.spacedBy(Espaces.l),
     ) {
         item {
             Text(
                 "Réglages",
                 style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.padding(top = Espaces.l),
             )
         }
         message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
-        item { CarteMode() }
         item { CarteAutorisations() }
-        item { CarteRappels(r, viewModel) }
-        item { CarteRelances(r, viewModel) }
-        item { CarteModeSecretaire() }
-        item { CarteVerification() }
-        item { CarteAgendaGoogle() }
-        if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourrielsVocal() }
-        item { CarteJournee(r, viewModel) }
-        item { CartePlages(r, viewModel) }
-        item { CarteExport() }
-        item { CarteMesDonnees() }
-        item { CarteLangage() }
+        groupes(r, viewModel).forEach { (nom, lignes) ->
+            item(key = nom) { GroupeReglages(nom, lignes) { ouverte = it } }
+        }
         item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
+        item { Spacer(Modifier.height(Espaces.xl)) }
     }
+    ouverte?.let { FenetreReglage(it) { ouverte = null } }
 }
+
+/** Les réglages existants, rangés en cinq groupes ; chaque ligne ouvre la carte d'origine. */
+private fun groupes(
+    r: Reglages,
+    vm: ReglagesViewModel,
+): List<Pair<String, List<LigneReglage>>> =
+    listOf(
+        "Ma journée" to
+            listOf(
+                LigneReglage("Mode", "") { CarteMode() },
+                LigneReglage(
+                    "Début et fin de journée",
+                    "${heure(r.debutJournee)} – ${heure(r.finJournee)}",
+                ) { CarteJournee(r, vm) },
+                LigneReglage("Plages protégées", "${r.plages.size}") { CartePlages(r, vm) },
+            ),
+        "Rappels" to
+            listOf(
+                LigneReglage(
+                    "Avant les rendez-vous",
+                    "${r.avanceMinutes} min, puis toutes les 30 min",
+                ) { CarteRappels(r, vm) },
+                LigneReglage(
+                    "Point de contrôle et silence la nuit",
+                    if (r.verificationHeures ==
+                        0
+                    ) {
+                        "coupé"
+                    } else {
+                        "toutes les ${r.verificationHeures} h"
+                    },
+                ) {
+                    CarteVerification()
+                },
+                LigneReglage("Relances", if (r.relances) "activées" else "coupées") { CarteRelances(r, vm) },
+                LigneReglage("Mode secrétaire", "") { CarteModeSecretaire() },
+            ),
+        "Comptes et agendas" to
+            listOfNotNull(
+                LigneReglage("Mes comptes Google", "") { CarteAgendaGoogle() },
+                if (BuildConfig.GMAIL_DISPONIBLE) {
+                    LigneReglage(
+                        "Lecture des e-mails (Gmail)",
+                        "",
+                    ) { CarteCourrielsVocal() }
+                } else {
+                    null
+                },
+            ),
+        "Voix et IA" to listOf(LigneReglage("Modèle de langage local", "") { CarteLangage() }),
+        "Mes données" to
+            listOf(
+                LigneReglage("Exporter mes données", "") { CarteExport() },
+                LigneReglage("Où vont mes données ? · Supprimer", "", alerte = false) { CarteMesDonnees() },
+            ),
+    )
+
+private fun heure(h: LocalTime): String = "%02d:%02d".format(h.hour, h.minute)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

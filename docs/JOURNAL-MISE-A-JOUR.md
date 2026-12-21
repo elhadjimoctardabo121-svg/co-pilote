@@ -174,3 +174,50 @@ Ce journal note, phase par phase, ce qui a été fait, les choix faits sans vous
 ### Choix faits
 - **Pas de verrou interne** (votre décision du 21/12/2026) : l'application reste protégée par le seul
   déverrouillage du téléphone. Le code de verrouillage commencé a été retiré.
+
+# Version 0.17.0 — refonte « modèle A » (21/12/2026)
+
+Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
+
+### Fait
+- **Apparence** : toujours en bleu nuit (quel que soit le réglage du téléphone), beige pour l'action
+  principale, orangé réservé à l'urgence ; contrastes vérifiés par test.
+- **Aujourd'hui** : date en gras et salutation ; cloche « Prochains rappels » ; une seule ligne orangée
+  « N points à régler » qui déplie autorisations, agenda, voix, modèle de langage, charge, conseils,
+  conflits et tâches non placées ; grande carte beige du prochain rendez-vous ; quatre chiffres
+  (rendez-vous, tâches, urgentes, temps libre) qui ouvrent chacun leur liste ; « Ma journée » avec
+  lien vers le Calendrier ; notes et e-mails ; carte défilante « Vous pouvez me demander »
+  (« Quoi maintenant ? » puis 12 questions du jour, flèches et compteur) ; la carte « Votre
+  CO-PILOTE » est supprimée : la réponse apparaît dans une bulle au-dessus de l'enregistreur
+  (« Écrire », « Fermer », qui coupe aussi la voix).
+- **Tâches** : « + Nouvelle tâche », quatre chiffres (à faire, urgentes, en retard, faites aujourd'hui)
+  qui ouvrent leur liste, période (Toutes, Aujourd'hui, Cette semaine, Sans date), tri (Échéance,
+  Priorité, Mon ordre avec glisser-déposer), tâches rangées par moment ; chaque carte dit quand elle
+  sonnera. Fiche « Nouvelle tâche / Modifier » dans le style de la note : dictée longue, texte,
+  échéance, heure, durée, rappel, priorité, effort.
+- **Calendrier** : rendez-vous en cartes à la couleur de leur compte ; « + Nouvelle note » : dictée
+  longue, texte, jour, « Me la rappeler » (non, à une heure, la veille à 18 h, le jour même à 8 h),
+  importance.
+- **Réglages** : cinq groupes (Ma journée, Rappels, Comptes et agendas, Voix et IA, Mes données) ;
+  chaque ligne ouvre le réglage existant en plein écran, rien n'est perdu.
+- **Neutralité** : plus de catégories de tâches (ni attribuées, ni affichées, ni créées sur une
+  installation neuve) ; plus de choix de métier.
+- **Dictée longue partout** (assistant, enregistreur, fiches) : les pauses ne coupent plus, le texte
+  s'ajoute jusqu'à « Terminer », 5 minutes au plus.
+- **Modèle vocal français dans l'APK** : installé tout seul au premier lancement, sans internet,
+  empreinte vérifiée. Le modèle de langage (1,28 Go) se télécharge depuis l'assistant de démarrage.
+- **Rappels** (règle du 21/12/2026) : rendez-vous et tâches à heure fixe : 1 h avant, puis toutes les
+  30 min jusqu'à l'heure (ou le rappel choisi) ; **tâches importantes** (priorité haute ou urgente) :
+  2 h, 1 h 30, 1 h et 30 min avant, puis à l'heure ; notes : une fois, à l'heure choisie ; rien
+  avant, sauf question de l'utilisateur, point de contrôle et relance des tâches sans heure.
+
+### Migration
+- Base de données 6 → 7 : heure de rappel et importance des notes. Rien n'est effacé.
+- Avance des rendez-vous : 30 min (ancien défaut) → 1 h, une seule fois ; un autre choix est gardé.
+
+### À savoir
+- Le fichier du modèle vocal (42 Mo) n'est pas dans git : il faut le placer dans
+  `app/src/main/assets/vosk/vosk-model-small-fr-0.22.zip` avant de construire (empreinte SHA-256
+  cabf6180…12ad, vérifiée à l'installation).
+- Polices : celles du téléphone (pas de téléchargement de police).
+- Rappel « Répéter » des notes : non programmé dans cette version.
