@@ -1,6 +1,7 @@
 package app.brasdroit.voix
 
 import android.util.Log
+import app.brasdroit.aide.AideEnLigne
 import app.brasdroit.data.agenda.AgendaRepository
 import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.domain.langage.Conversation
@@ -30,6 +31,7 @@ class ReponsesVocales
         private val gmail: GmailClient,
         private val voix: Voix,
         private val plus: ReponsesPlusVocales,
+        private val aide: AideEnLigne,
     ) {
         suspend fun repondre(
             question: Commande.Question,
@@ -42,7 +44,7 @@ class ReponsesVocales
                 Commande.MesTaches -> Reponses.mesTaches(ctx.taches)
                 Commande.TachesEnRetard -> Reponses.enRetard(ctx.taches, ctx.maintenant)
                 is Commande.LireNotes -> lireNotes(question.jour, ctx)
-                Commande.Aide -> Reponses.AIDE
+                Commande.Aide -> aide.texte()
                 is Commande.Compter -> compter(question, ctx)
                 is Commande.Disponible -> disponible(question, ctx)
                 is Commande.Fete -> ReponsesAgenda.fete(question.motCle, aujourdhui(ctx))

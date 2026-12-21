@@ -80,13 +80,7 @@ fun EcranCalendrier(
         modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
         verticalArrangement = Arrangement.spacedBy(Espaces.m),
     ) {
-        item {
-            Text(
-                "Calendrier",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = Espaces.l),
-            )
-        }
+        item { EnTeteCalendrier(vm) }
         item {
             Mois(etat, vm::changerMois) { date ->
                 // Toucher de nouveau le jour choisi ouvre la saisie d'une activité ce jour-là.
@@ -288,5 +282,20 @@ private fun Jour(
             )
             Text(if (marque) "•" else " ", color = encre, style = MaterialTheme.typography.labelSmall)
         }
+    }
+}
+
+/** Titre, puis le résumé parlé de la journée (bouton « Ma journée », venu de l'écran Aujourd'hui). */
+@Composable
+private fun EnTeteCalendrier(vm: CalendrierViewModel) {
+    val reponse by vm.journee.collectAsStateWithLifecycle()
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+        Text(
+            "Calendrier",
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(top = Espaces.l),
+        )
+        OutlinedButton(onClick = vm::maJournee) { Text("Ma journée") }
+        reponse?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
 }

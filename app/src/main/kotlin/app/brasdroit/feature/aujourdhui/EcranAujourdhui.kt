@@ -55,6 +55,7 @@ import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.feature.courriels.CarteCourriels
 import app.brasdroit.feature.demarrage.AssistantAuPremierLancement
 import app.brasdroit.feature.demarrage.BandeauAutorisations
+import app.brasdroit.feature.questions.CarteQuestions
 import app.brasdroit.feature.reglages.CarteMiseEnRoute
 import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.EtatEcoute
@@ -358,9 +359,9 @@ private fun CarteVoix(
             Text("Votre CO-PILOTE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             Avertissements(etat, actions.onImporter, actions.onTelecharger)
+            CarteQuestions(onQuestion = actions.onCommande)
             etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
-                OutlinedButton(onClick = { actions.onCommande("ma journée") }) { Text("Ma journée") }
                 OutlinedButton(onClick = { actions.onCommande("quoi maintenant") }) { Text("Quoi maintenant ?") }
                 OutlinedButton(onClick = actions.onSilence) { Text("Silence") }
             }

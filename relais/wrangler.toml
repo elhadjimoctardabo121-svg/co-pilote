@@ -1,0 +1,15 @@
+# Relais d'IA de CO-PILOTE. Déploiement (par vous, avec votre compte Cloudflare) :
+#   npx wrangler kv namespace create LIMITES   -> recopier l'id ci-dessous
+#   npx wrangler deploy
+#   (facultatif, repli) npx wrangler secret put GROQ_KEY
+# Puis mettre l'adresse obtenue dans local.properties : aide.relais=https://co-pilote-aide.<compte>.workers.dev
+name = "co-pilote-aide"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "LIMITES"
+id = "A_REMPLIR"

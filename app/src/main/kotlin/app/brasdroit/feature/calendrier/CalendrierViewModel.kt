@@ -13,9 +13,11 @@ import app.brasdroit.domain.planning.Tache
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.rappels.PlanDuJour
+import app.brasdroit.voix.ContexteVocal
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
 import app.brasdroit.voix.EtatModele
+import app.brasdroit.voix.ExecuteurCommande
 import app.brasdroit.voix.ModeleVosk
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -60,13 +62,28 @@ class CalendrierViewModel
         private val notes: NoteRepository,
         private val ecoute: Ecoute,
         private val modele: ModeleVosk,
-        plans: PlanDuJour,
+        private val plans: PlanDuJour,
+        private val executeur: ExecuteurCommande,
     ) : ViewModel() {
         private val zone: ZoneId = plans.parametres.zone
         private val aujourdhui: LocalDate = LocalDate.now(zone)
         private val mois = MutableStateFlow(YearMonth.from(aujourdhui))
         private val jour = MutableStateFlow(aujourdhui)
         private val _message = MutableStateFlow<String?>(null)
+        private val _journee = MutableStateFlow<String?>(null)
+
+        /** Réponse du bouton « Ma journée » (déplacé ici depuis l'écran Aujourd'hui). */
+        val journee: StateFlow<String?> = _journee
+
+        /** Lit la journée à voix haute et l'affiche : même réponse que la commande « ma journée ». */
+        fun maJournee() {
+            viewModelScope.launch {
+                val maintenant = Instant.now()
+                val j = plans.calculer(maintenant)
+                _journee.value =
+                    executeur.executer(Commande.MaJournee, ContexteVocal(j.plan, j.taches, maintenant, zone))
+            }
+        }
 
         /** Retour de la dictée (note ajoutée, ou ce qu'il faut faire d'abord). */
         val message: StateFlow<String?> = _message

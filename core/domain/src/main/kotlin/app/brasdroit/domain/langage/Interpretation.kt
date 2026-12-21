@@ -3,6 +3,7 @@ package app.brasdroit.domain.langage
 import app.brasdroit.domain.voix.AnalyseurCommande
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.EcheanceDite
+import app.brasdroit.domain.voix.QuestionsOuvertes
 
 /**
  * Le modèle de langage local, vu du domaine : il reçoit un texte et une grammaire, il rend du texte. Rien d'autre.
@@ -40,15 +41,15 @@ object Interprete {
     ): Interpretation {
         val regles = AnalyseurCommande.analyser(texte)
         if (regles !is Commande.Inconnue) return Interpretation(regles, Source.REGLES)
-        if (modele == null || !modele.disponible || texte.isBlank()) return Interpretation(regles, Source.AUCUNE)
+        // Sans modèle (ou s'il ne sait pas), une question n'est jamais laissée sans réponse : on cherche ses mots.
+        val ouverte = QuestionsOuvertes.lire(AnalyseurCommande.normaliser(texte), texte)
+        val repli = ouverte?.let { Interpretation(it, Source.REGLES) } ?: Interpretation(regles, Source.AUCUNE)
+        if (modele == null || !modele.disponible || texte.isBlank()) return repli
         if (Conversation.estQuestion(texte)) return Interpretation(Commande.Libre(texte), Source.MODELE)
         val sortie = modele.completer(Invite.construire(texte), Invite.GRAMMAIRE)
         val lue = if (sortie == null) regles else Invite.lire(sortie, texte)
         return if (lue is Commande.Inconnue) {
-            Interpretation(
-                regles,
-                Source.AUCUNE,
-            )
+            repli
         } else {
             Interpretation(lue, Source.MODELE)
         }

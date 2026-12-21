@@ -5,6 +5,7 @@ import app.brasdroit.domain.planning.Creneau
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Tache
 import app.brasdroit.domain.voix.Commande
+import app.brasdroit.domain.voix.QuestionOuverte
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -60,10 +61,10 @@ class ConversationTest {
         }
 
     @Test
-    fun `sans modele une question reste inconnue`() =
+    fun `sans modele une question est cherchee dans les donnees du telephone`() =
         runBlocking {
             val r = Interprete.interpreter("qui est le directeur de l'hôpital", Faux(disponible = false))
-            assertTrue(r.commande is Commande.Inconnue)
+            assertEquals(QuestionOuverte(listOf("directeur", "hopital"), null), r.commande)
         }
 
     @Test

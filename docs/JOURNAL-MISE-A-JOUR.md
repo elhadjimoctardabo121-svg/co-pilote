@@ -64,3 +64,41 @@ Ce journal note, phase par phase, ce qui a été fait, les choix faits sans vous
 
 ### À compléter
 - Les 3 captures du guide (`docs/captures/`) seront prises à la fin, avec l'APK final signé.
+
+## Phase 3 — Carte défilante et aide par IA
+
+### Fait
+- **Banque de questions** importée telle quelle : 2 100 questions, 14 secteurs, 15 catégories de 10,
+  dans un fichier local (`core/domain/src/main/resources/banque/questions.tsv` : id, secteur, catégorie,
+  question), lu sans réseau. Un test vérifie le compte exact.
+- **Toutes les questions reçoivent une réponse, quel que soit le secteur** (votre demande) : avant, 56
+  seulement étaient comprises. Toute question que les règles précises ne reconnaissent pas est désormais
+  cherchée par ses mots dans l'agenda, les tâches et les notes, sur la période dite (aujourd'hui, demain,
+  cette semaine, ce mois-ci) ou, à défaut, du mois passé aux deux mois à venir. Si rien n'est noté,
+  CO-PILOTE le dit et propose de l'enregistrer. Un test fait passer les 2 100 questions : aucune ne reste
+  sans réponse et aucune ne modifie vos données.
+- **Carte défilante** sous « Touchez le micro et parlez » : 3 questions du secteur choisi, renouvelées
+  chaque jour (de 3 catégories différentes), qui défilent seules ; toucher une question la pose comme
+  si elle était dite. Le secteur se choisit dans la carte elle-même au premier usage, puis se change
+  dans Réglages → Questions du jour.
+- **« Ma journée »** : le bouton a quitté la carte vocale d'Aujourd'hui et se trouve en haut de
+  l'onglet Calendrier (même réponse, lue à voix haute). La commande vocale « ma journée » reste.
+- **Commande « aide » par IA** : la requête ne contient que la question, la liste réelle des fonctions
+  et les catégories de la banque (jamais l'agenda, les tâches, les notes ou les e-mails ; test à
+  l'appui). Réponse gardée une fois par version et par langue. Sans réseau, sans relais ou hors quota :
+  le texte d'aide fixe. Délai 6 s.
+- **Relais** (`relais/worker.js`, Cloudflare Worker) : la clé n'est que sur le relais. Fournisseur
+  principal Workers AI (modèle ouvert Llama 3.1 8B, quota gratuit, sans clé), repli Groq (clé en
+  secret du Worker). Limite : 20 appels par appareil et par jour (identifiant tiré au hasard à
+  l'installation, rien de personnel). Mistral n'est pas utilisé.
+
+### Choix faits
+- Quand le modèle de langage local (facultatif) est installé, les questions libres lui restent confiées
+  comme avant ; la recherche par mots-clés prend le relais sans lui ou s'il ne sait pas.
+- Le relais n'est pas déployé : il faut votre compte Cloudflare (voir `relais/wrangler.toml`).
+  Tant que l'adresse n'est pas renseignée (`aide.relais` dans local.properties), l'aide fixe est utilisée.
+
+### À confirmer
+- Supprimer définitivement le bouton « Ma journée » de l'écran Aujourd'hui (il est aujourd'hui déplacé,
+  pas supprimé) ?
+- Déployer le relais avec votre compte Cloudflare.

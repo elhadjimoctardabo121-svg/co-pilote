@@ -27,6 +27,9 @@ val gmailRedirectScheme: String =
             ?.let { "com.googleusercontent.apps.$it" }
         ?: "app.brasdroit.gmail.nonconfigure"
 
+// Adresse du relais d'IA pour la commande « aide » (publique, sans secret). Vide : aide fixe seulement.
+val relaisAide: String = local.getProperty("aide.relais", "").trim()
+
 android {
     namespace = "app.brasdroit"
     compileSdk {
@@ -42,6 +45,7 @@ android {
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
+        buildConfigField("String", "RELAIS_AIDE", "\"$relaisAide\"")
         manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
         // Moteur de langage local (llama.cpp) : téléphone réel (arm64) et émulateur (x86_64) seulement.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

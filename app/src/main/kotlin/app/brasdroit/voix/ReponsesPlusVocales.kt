@@ -17,6 +17,7 @@ import app.brasdroit.domain.voix.PremierDernier
 import app.brasdroit.domain.voix.Preparer
 import app.brasdroit.domain.voix.Prioriser
 import app.brasdroit.domain.voix.QuelleDate
+import app.brasdroit.domain.voix.QuestionOuverte
 import app.brasdroit.domain.voix.Reponses
 import app.brasdroit.domain.voix.ReponsesAgenda
 import app.brasdroit.domain.voix.ReponsesDates
@@ -38,6 +39,7 @@ class ReponsesPlusVocales
     constructor(
         private val agenda: AgendaRepository,
         private val reglages: ReglagesDepot,
+        private val ouvertes: ReponsesOuvertes,
     ) {
         suspend fun repondre(
             q: Commande.QuestionPlus,
@@ -48,6 +50,7 @@ class ReponsesPlusVocales
                 is QuelleDate -> ReponsesDates.quelleDate(q, aujourdhui)
                 is TachesChoisies -> ReponsesTaches.choisies(q, ctx.taches, ctx.maintenant, ctx.zone)
                 Prioriser -> Secretaire.prioriser(ctx.taches, ctx.maintenant, ctx.zone)
+                is QuestionOuverte -> ouvertes.repondre(q, ctx)
                 else -> if (agenda.autorise()) agendaRequis(q, ctx, aujourdhui) else Reponses.SANS_ACCES
             }
         }
