@@ -11,6 +11,12 @@ object Palette {
     const val BEIGE_CLAIR: Long = 0xFFF3EBDD
     const val BEIGE_SOUTENU: Long = 0xFFE6D8BF
 
+    /** Modèle A (21/12/2026) : lignes, contours, texte secondaire et l'orangé réservé à l'urgence. */
+    const val BLEU_NUIT_3: Long = 0xFF22344D
+    const val CONTOUR: Long = 0xFF3A4E6B
+    const val TEXTE_DOUX: Long = 0xFFC9D2DE
+    const val ORANGE_URGENT: Long = 0xFFF2B66D
+
     /** Proposition de rouge brique pour le seul niveau « critique » : en attente de validation. */
     const val CRITIQUE_PROPOSE: Long = 0xFFA63D2F
 
@@ -24,6 +30,10 @@ object Palette {
             Triple("sombre : fond / texte", BLEU_NUIT, BLANC),
             Triple("sombre : carte / texte", BLEU_NUIT_2, BLANC),
             Triple("sombre : bouton / texte", BEIGE_SOUTENU, BLEU_NUIT),
+            Triple("sombre : carte beige / texte", BEIGE_CLAIR, BLEU_NUIT),
+            Triple("sombre : carte / texte doux", BLEU_NUIT_2, TEXTE_DOUX),
+            Triple("sombre : carte / urgent", BLEU_NUIT_2, ORANGE_URGENT),
+            Triple("sombre : urgent / texte", ORANGE_URGENT, BLEU_NUIT),
             Triple("critique proposé / blanc", CRITIQUE_PROPOSE, BLANC),
         )
 }

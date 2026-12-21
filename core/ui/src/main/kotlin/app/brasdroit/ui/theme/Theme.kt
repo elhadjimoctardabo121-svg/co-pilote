@@ -1,6 +1,5 @@
 package app.brasdroit.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -38,23 +37,30 @@ private val SchemaClair =
         surfaceContainerHighest = c(Palette.BLANC),
     )
 
+/** Modèle A : fond bleu nuit, cartes bleu nuit clair, beige pour l'action principale, orangé pour l'urgence. */
 private val SchemaSombre =
     darkColorScheme(
-        primary = c(Palette.BEIGE_SOUTENU),
+        primary = c(Palette.BEIGE_CLAIR),
         onPrimary = c(Palette.BLEU_NUIT),
-        primaryContainer = c(Palette.BLEU_NUIT_2),
-        onPrimaryContainer = c(Palette.BLANC),
-        secondary = c(Palette.BEIGE_CLAIR),
+        primaryContainer = c(Palette.BEIGE_CLAIR),
+        onPrimaryContainer = c(Palette.BLEU_NUIT),
+        secondary = c(Palette.BEIGE_SOUTENU),
         onSecondary = c(Palette.BLEU_NUIT),
-        secondaryContainer = c(Palette.BLEU_NUIT_2),
+        secondaryContainer = c(Palette.BLEU_NUIT_3),
         onSecondaryContainer = c(Palette.BLANC),
+        tertiary = c(Palette.ORANGE_URGENT),
+        onTertiary = c(Palette.BLEU_NUIT),
         background = c(Palette.BLEU_NUIT),
         onBackground = c(Palette.BLANC),
         surface = c(Palette.BLEU_NUIT_2),
         onSurface = c(Palette.BLANC),
-        surfaceVariant = c(Palette.BLEU_NUIT_2),
-        onSurfaceVariant = c(Palette.BEIGE_CLAIR),
-        outline = c(Palette.BEIGE_SOUTENU),
+        surfaceVariant = c(Palette.BLEU_NUIT_3),
+        onSurfaceVariant = c(Palette.TEXTE_DOUX),
+        outline = c(Palette.CONTOUR),
+        outlineVariant = c(Palette.BLEU_NUIT_3),
+        inverseSurface = c(Palette.BEIGE_CLAIR),
+        inverseOnSurface = c(Palette.BLEU_NUIT),
+        inversePrimary = c(Palette.BLEU_NUIT),
         surfaceBright = c(Palette.BLEU_NUIT_2),
         surfaceDim = c(Palette.BLEU_NUIT),
         surfaceContainerLowest = c(Palette.BLEU_NUIT),
@@ -94,7 +100,8 @@ object Espaces {
 
 @Composable
 fun BrasDroitTheme(
-    sombre: Boolean = isSystemInDarkTheme(),
+    // Modèle A (21/12/2026) : l'application est toujours en bleu nuit, quel que soit le réglage du téléphone.
+    sombre: Boolean = true,
     contenu: @Composable () -> Unit,
 ) {
     MaterialTheme(
