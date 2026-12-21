@@ -22,10 +22,12 @@
 <ul>
 <li>Modèle vocal : si vous touchez « Télécharger le modèle vocal », l'application télécharge une fois le fichier public <code>vosk-model-small-fr-0.22.zip</code> depuis alphacephei.com (HTTPS), puis vérifie son empreinte. Aucune donnée vous concernant n'est envoyée.</li>
 <li>Gmail (version avec Gmail seulement, et seulement si vous l'activez) : accounts.google.com, oauth2.googleapis.com et gmail.googleapis.com.</li>
+<li>Aide par IA (commande « aide », seulement si le relais est configuré) : un relais CO-PILOTE (Cloudflare Workers) reçoit uniquement la question « Que sais-tu faire ? », la liste des fonctions de l'application et les thèmes de questions, plus un identifiant tiré au hasard à l'installation (pour limiter le nombre d'appels). Jamais votre agenda, vos tâches, vos notes ni vos e-mails. Le relais transmet à un modèle ouvert (Cloudflare Workers AI, à défaut Groq) ; la clé d'IA reste sur le relais. Sans réseau, l'aide est un texte fixe.</li>
+<li>Agendas Google : synchronisés par Android avec les comptes ajoutés au téléphone ; CO-PILOTE ne contacte pas Google pour cela. L'analyse des dates dictées se fait sur le téléphone.</li>
 <li>Aucun autre serveur n'est contacté. Pas de publicité, pas de statistiques.</li>
 </ul>
 <h2>Suppression</h2>
-<p>Désinstaller l'application efface toutes ses données locales.</p>
+<p>Réglages → Mes données → « Supprimer mes données » retire l'accès Gmail chez Google puis efface toutes les données locales de CO-PILOTE. Désinstaller l'application efface aussi toutes ses données locales. « Exporter mes données » produit un fichier que vous gardez où vous voulez.</p>
 <h2>Contact</h2>
 <p>Pour toute question : <a href="mailto:elhadjimoctardabo121@gmail.com">elhadjimoctardabo121@gmail.com</a>.</p>
 </body></html>

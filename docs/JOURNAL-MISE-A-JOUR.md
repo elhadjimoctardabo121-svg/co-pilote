@@ -158,3 +158,19 @@ Ce journal note, phase par phase, ce qui a été fait, les choix faits sans vous
 - **Analyse des dates sur le téléphone uniquement** : l'enregistreur n'envoie jamais la phrase à une
   IA (le recours à l'IA prévu « en secours » n'a pas été nécessaire ; rien à déclarer de plus sur la
   page de confidentialité pour cela).
+
+## Données
+
+### Fait
+- **Page « Où vont mes données ? »** (Réglages → Mes données) : ce qui reste sur le téléphone, ce qui va
+  chez Google, ce qui va à l'IA (commande « aide » seulement), en mots simples.
+- **Exporter mes données** : la carte existante (fichier JSON : tâches, notes, catégories, réglages).
+- **Supprimer mes données** (avec confirmation) : retire d'abord l'accès Gmail chez Google (révocation
+  de chaque compte), puis efface toutes les données de CO-PILOTE sur le téléphone ; l'application se
+  ferme. Les rendez-vous de vos agendas Google ne sont pas touchés.
+- Page de confidentialité mise à jour **en local** (`docs/site/confidentialite.html`) : relais d'IA,
+  agendas Google, suppression. Publication : à votre accord.
+
+### Choix faits
+- **Pas de verrou interne** (votre décision du 21/12/2026) : l'application reste protégée par le seul
+  déverrouillage du téléphone. Le code de verrouillage commencé a été retiré.
