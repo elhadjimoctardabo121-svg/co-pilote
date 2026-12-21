@@ -64,7 +64,14 @@ fun NavigationPrincipale() {
         },
     ) { interieur ->
         NavHost(navController = nav, startDestination = Routes.AUJOURDHUI) {
-            composable(Routes.AUJOURDHUI) { EcranAujourdhui(Modifier.padding(interieur)) }
+            composable(Routes.AUJOURDHUI) {
+                EcranAujourdhui(Modifier.padding(interieur), onCalendrier = {
+                    nav.navigate(Routes.CALENDRIER) {
+                        popUpTo(Routes.AUJOURDHUI)
+                        launchSingleTop = true
+                    }
+                })
+            }
             composable(Routes.CALENDRIER) { EcranCalendrier(Modifier.padding(interieur)) }
             composable(Routes.TACHES) { EcranTaches(Modifier.padding(interieur)) }
             composable(Routes.REGLAGES) { EcranReglages(Modifier.padding(interieur)) }

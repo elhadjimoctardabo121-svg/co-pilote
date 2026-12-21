@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
 
+private const val PAR_JOUR = 12
+
 /** Les questions du jour, prises dans toute la banque : aucun choix de métier à faire. */
 @HiltViewModel
 class QuestionsViewModel
@@ -24,7 +26,7 @@ class QuestionsViewModel
     ) : ViewModel() {
         /** La banque est lue une fois, hors du fil de l'écran. */
         val duJour: StateFlow<List<QuestionBanque>> =
-            flow { emit(BanqueQuestions.duJour(LocalDate.now(reglages.actuels.parametres().zone))) }
+            flow { emit(BanqueQuestions.duJour(LocalDate.now(reglages.actuels.parametres().zone), PAR_JOUR)) }
                 .flowOn(Dispatchers.Default)
                 .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     }

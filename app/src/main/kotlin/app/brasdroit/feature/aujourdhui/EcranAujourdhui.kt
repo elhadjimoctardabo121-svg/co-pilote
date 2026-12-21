@@ -5,12 +5,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,13 +66,11 @@ import app.brasdroit.voix.EtatEcoute
 import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.EtatVoix
 import app.brasdroit.voix.ModeleVocal
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 @Composable
 fun EcranAujourdhui(
     modifier: Modifier = Modifier,
+    onCalendrier: () -> Unit = {},
     viewModel: AujourdhuiViewModel = hiltViewModel(),
 ) {
     val etat by viewModel.etat.collectAsStateWithLifecycle()
@@ -88,50 +87,44 @@ fun EcranAujourdhui(
         onPauseOrDispose {}
     }
 
+    var detail by remember { mutableStateOf(false) }
+    var cloche by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l)) {
         val e = etat
         if (e == null) {
             Text("Chargement…", modifier = Modifier.align(Alignment.Center))
         } else {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(Espaces.m),
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                item { EnTete(e) }
-                item { BandeauAutorisations() }
-                item { CarteVoix(pont.etat, pont.actions) }
-                item { CarteMiseEnRoute() }
-                if (!e.agendaAutorise) {
-                    item { CarteAgenda { lanceur.launch(droitsAgenda) } }
-                } else if (!ecriture) {
-                    item { CarteEcritureAgenda { lanceur.launch(droitsAgenda) } }
+            val zone = viewModel.parametres.zone
+            val points = pointsARegler(e, ecriture, pont.etat.modele)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.m), modifier = Modifier.fillMaxSize()) {
+                item { EnTeteA(e) { cloche = true } }
+                item { LigneARegler(points, detail) { detail = !detail } }
+                if (detail || points.isEmpty()) {
+                    item { DetailARegler(e, ecriture, pont) { lanceur.launch(droitsAgenda) } }
                 }
-                item { CarteNotesDuJour() }
-                item { CarteProchain(e, viewModel.parametres.zone) }
-                item { CarteCharge(e) }
-                if (e.plan.nonPlacees.isNotEmpty()) item { CarteNonPlacees(e.plan.nonPlacees) }
-                if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
-                items(e.plan.propositions) { proposition ->
-                    Text("• ${proposition.phrase}", style = MaterialTheme.typography.bodyMedium)
-                }
-                if (e.plan.conflits.isNotEmpty()) {
+                item { CarteProchainA(e, zone) }
+                item { Chiffres(chiffresDuJour(e, zone)) }
+                item { TitreJournee(onCalendrier) }
+                if (e.lignes.isEmpty()) {
                     item {
                         Text(
-                            "Attention : ${e.plan.conflits.size} conflit(s) dans l'agenda.",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
+                            "Rien de prévu aujourd'hui.",
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                 }
-                item { Text("Votre journée", style = MaterialTheme.typography.titleMedium) }
-                if (e.lignes.isEmpty()) {
-                    item { Text("Rien de prévu aujourd'hui.", style = MaterialTheme.typography.bodyLarge) }
-                }
-                items(e.lignes) { LigneJourneeVue(it, viewModel.parametres.zone) }
-                item { Spacer(Modifier.size(170.dp)) }
+                items(e.lignes) { LigneJourneeVue(it, zone, it.titre == e.prochain?.titre) }
+                item { CarteNotesDuJour() }
+                if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
+                item { CarteQuestions(onQuestion = pont.actions.onCommande) }
+                item { Spacer(Modifier.size(260.dp)) }
+            }
+            if (cloche) {
+                val lignes = prochainsRappels(e, zone, viewModel.horaires)
+                ListeSimple("Prochains rappels", lignes) { cloche = false }
             }
         }
-
+        BulleReponse(pont.etat, pont.actions, Modifier.align(Alignment.BottomCenter).padding(bottom = 136.dp))
         BasDEcran(pont)
     }
 }
@@ -221,19 +214,6 @@ private fun aLeDroitMicro(contexte: Context) =
         PackageManager.PERMISSION_GRANTED
 
 @Composable
-private fun EnTete(e: EtatAujourdhui) {
-    val jour =
-        e.date.dayOfWeek
-            .getDisplayName(TextStyle.FULL, Locale.FRENCH)
-            .replaceFirstChar { it.uppercase() }
-    val date = e.date.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH))
-    Column(modifier = Modifier.padding(top = Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
-        Text("Aujourd'hui", style = MaterialTheme.typography.headlineMedium)
-        Text("$jour $date", style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
 private fun CarteAgenda(onAutoriser: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
@@ -270,29 +250,6 @@ private fun CarteEcritureAgenda(onAutoriser: () -> Unit) {
 }
 
 @Composable
-private fun CarteProchain(
-    e: EtatAujourdhui,
-    zone: java.time.ZoneId,
-) {
-    Card {
-        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
-            Text("Prochain événement", style = MaterialTheme.typography.labelLarge)
-            val p = e.prochain
-            if (p == null) {
-                Text("Aucun événement à venir aujourd'hui.", style = MaterialTheme.typography.bodyLarge)
-            } else {
-                Text(p.titre, style = MaterialTheme.typography.titleLarge)
-                val rebours = Phrases.compteARebours(e.maintenant, p.debut, p.fin, zone)
-                Text(
-                    "${Phrases.heure(p.debut, zone)}–${Phrases.heure(p.fin, zone)} · $rebours",
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun CarteCharge(e: EtatAujourdhui) {
     val c = e.plan.charge
     val libelle =
@@ -322,20 +279,130 @@ private fun CarteCharge(e: EtatAujourdhui) {
 private fun LigneJourneeVue(
     ligne: LigneJournee,
     zone: java.time.ZoneId,
+    ensuite: Boolean,
 ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Espaces.m)) {
-        val horaire =
-            if (ligne.toutLaJournee) {
-                "Journée"
-            } else {
-                "${Phrases.heure(ligne.debut, zone)}\n${Phrases.heure(ligne.fin, zone)}"
-            }
-        Text(horaire, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(56.dp))
+    val passee = ligne.fin.isBefore(java.time.Instant.now())
+    val couleur = if (passee) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = Espaces.xs),
+        horizontalArrangement = Arrangement.spacedBy(Espaces.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val horaire = if (ligne.toutLaJournee) "Journée" else Phrases.heure(ligne.debut, zone)
+        Text(horaire, style = MaterialTheme.typography.labelLarge, color = couleur, modifier = Modifier.width(52.dp))
         Column(modifier = Modifier.weight(1f)) {
-            val type = if (ligne.estEvenement) "Événement" else "Tâche"
-            Text(ligne.titre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text("$type · ${ligne.detail}", style = MaterialTheme.typography.bodySmall)
+            Text(
+                ligne.titre,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (ensuite) FontWeight.Bold else FontWeight.Normal,
+                color = couleur,
+                textDecoration = if (passee) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+            )
+            if (!ligne.estEvenement) {
+                Text(
+                    "Tâche · ${ligne.detail}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
+        if (ensuite) {
+            Text(
+                "ensuite",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier =
+                    Modifier
+                        .background(
+                            MaterialTheme.colorScheme.secondary,
+                            RoundedCornerShape(50),
+                        ).padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TitreJournee(onCalendrier: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            "Ma journée",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onCalendrier) { Text("Calendrier") }
+    }
+}
+
+/** Ce qui demande votre attention, en mots courts (la ligne orangée). */
+@Composable
+private fun pointsARegler(
+    e: EtatAujourdhui,
+    ecriture: Boolean,
+    modele: EtatModele,
+): List<String> {
+    val contexte = LocalContext.current
+    return buildList {
+        if (!app.brasdroit.feature.demarrage.EtatAutorisations
+                .lire(contexte)
+                .complet
+        ) {
+            add("autorisations")
+        }
+        if (!e.agendaAutorise) {
+            add("agenda non autorisé")
+        } else if (!ecriture) {
+            add("ajout à l'agenda")
+        }
+        if (modele ==
+            EtatModele.IMPORT_EN_COURS
+        ) {
+            add("installation de la voix")
+        } else if (modele !=
+            EtatModele.PRET
+        ) {
+            add("voix à activer")
+        }
+        if (e.plan.conflits.isNotEmpty()) add("${e.plan.conflits.size} conflit(s) d'horaire")
+        if (e.plan.nonPlacees.isNotEmpty()) add("${e.plan.nonPlacees.size} tâche(s) non placée(s)")
+    }
+}
+
+/** Le détail déplié : autorisations, agenda, voix, modèle de langage, charge, conseils, conflits, non placées. */
+@Composable
+private fun DetailARegler(
+    e: EtatAujourdhui,
+    ecriture: Boolean,
+    pont: PontVocal,
+    onAgenda: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
+        BandeauAutorisations()
+        if (!e.agendaAutorise) {
+            CarteAgenda(onAgenda)
+        } else if (!ecriture) {
+            CarteEcritureAgenda(onAgenda)
+        }
+        if (pont.etat.modele != EtatModele.PRET) {
+            Card {
+                Column(Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+                    Avertissements(pont.etat, pont.actions.onImporter, pont.actions.onTelecharger)
+                }
+            }
+        }
+        CarteMiseEnRoute()
+        CarteCharge(e)
+        e.plan.propositions.forEach { Text("• ${it.phrase}", style = MaterialTheme.typography.bodyMedium) }
+        if (e.plan.conflits.isNotEmpty()) {
+            Text(
+                "Attention : ${e.plan.conflits.size} conflit(s) dans l'agenda.",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        if (e.plan.nonPlacees.isNotEmpty()) CarteNonPlacees(e.plan.nonPlacees)
     }
 }
 
@@ -370,38 +437,61 @@ private class ActionsVocales(
     val onRepondre: (Boolean) -> Unit,
 )
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * La bulle de réponse, au-dessus de l'enregistreur : elle n'apparaît que lorsqu'il y a quelque chose à dire
+ * (réponse, écoute en cours, confirmation) ou à écrire, puis se referme (×), ce qui coupe aussi la voix.
+ */
 @Composable
-private fun CarteVoix(
+private fun BulleReponse(
     etat: EtatVocal,
     actions: ActionsVocales,
+    modifier: Modifier,
 ) {
+    var ecrire by remember { mutableStateOf(false) }
     var saisie by remember { mutableStateOf("") }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
-            Text("Votre CO-PILOTE", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            Avertissements(etat, actions.onImporter, actions.onTelecharger)
-            CarteQuestions(onQuestion = actions.onCommande)
-            etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
-                OutlinedButton(onClick = { actions.onCommande("quoi maintenant") }) { Text("Quoi maintenant ?") }
-                OutlinedButton(onClick = actions.onSilence) { Text("Silence") }
+    val visible = etat.reponse != null || etat.enEcoute || etat.confirmation != null || ecrire
+    if (!visible) {
+        TextButton(
+            onClick = { ecrire = true },
+            modifier = modifier.padding(bottom = 8.dp),
+        ) { Text("Écrire une commande") }
+        return
+    }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    ) {
+        Column(modifier = Modifier.padding(Espaces.m), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Etiquette("CO-PILOTE", Modifier.weight(1f))
+                TextButton(onClick = {
+                    ecrire = false
+                    actions.onSilence()
+                }) { Text("✕ Fermer") }
             }
-            OutlinedTextField(
-                value = saisie,
-                onValueChange = { saisie = it },
-                label = { Text("Ou écrire une commande") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Button(
-                enabled = saisie.isNotBlank(),
-                onClick = {
-                    actions.onCommande(saisie)
-                    saisie = ""
-                },
-            ) { Text("Envoyer") }
+            EtatDuMicro(etat)
+            etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+            etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
+            if (ecrire) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Espaces.s),
+                ) {
+                    OutlinedTextField(
+                        value = saisie,
+                        onValueChange = { saisie = it },
+                        label = { Text("Écrire une commande") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(enabled = saisie.isNotBlank(), onClick = {
+                        actions.onCommande(saisie)
+                        saisie = ""
+                    }) { Text("Envoyer") }
+                }
+            } else {
+                TextButton(onClick = { ecrire = true }) { Text("Écrire") }
+            }
         }
     }
 }

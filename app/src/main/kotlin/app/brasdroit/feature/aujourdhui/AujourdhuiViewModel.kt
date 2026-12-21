@@ -86,6 +86,9 @@ class AujourdhuiViewModel
         private val reglages: ReglagesDepot,
     ) : ViewModel() {
         val parametres: Parametres get() = reglages.actuels.parametres()
+
+        /** Heures et avances de rappel en vigueur (pour la cloche : prochains rappels). */
+        val horaires get() = reglages.actuels.horaires()
         private val autorise = MutableStateFlow(agenda.autorise())
 
         /** Vrai si CO-PILOTE peut ajouter des événements à l'agenda du téléphone (donc à Google Agenda). */
@@ -179,8 +182,10 @@ class AujourdhuiViewModel
             }
         }
 
+        /** Coupe la voix et referme la bulle de réponse. */
         fun silence() {
             voix.silence()
+            _reponse.value = null
         }
 
         /** Avancement du téléchargement du modèle vocal, en pourcentage. */

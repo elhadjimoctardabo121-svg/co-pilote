@@ -39,10 +39,13 @@ object BanqueQuestions {
     }
 
     /** Trois questions de toute la banque (tous secteurs), les mêmes toute la journée, d'autres le lendemain. */
-    fun duJour(jour: LocalDate): List<QuestionBanque> {
+    fun duJour(
+        jour: LocalDate,
+        nombre: Int = PAR_JOUR,
+    ): List<QuestionBanque> {
         val liste = toutes.ifEmpty { return emptyList() }
-        val depart = Math.floorMod(jour.toEpochDay() * PAR_JOUR, liste.size.toLong()).toInt()
-        return (0 until PAR_JOUR).map { liste[(depart + it * SAUT_TOUTES) % liste.size] }
+        val depart = Math.floorMod(jour.toEpochDay() * nombre, liste.size.toLong()).toInt()
+        return (0 until nombre).map { liste[(depart + it * SAUT_TOUTES) % liste.size] }.distinct()
     }
 
     private fun lire(): List<QuestionBanque> {
