@@ -23,8 +23,9 @@ import javax.inject.Singleton
 enum class EtatEcoute { INACTIVE, CHARGEMENT, ECOUTE, ERREUR }
 
 /**
- * Reconnaissance vocale hors ligne avec Vosk. Le son ne quitte jamais le téléphone et n'est jamais enregistré :
- * seul le texte reconnu est transmis, une fois la phrase terminée.
+ * Reconnaissance vocale hors ligne. D'abord celle d'Android en mode « sur l'appareil uniquement » quand le téléphone
+ * la propose (plus précise) ; sinon, ou si le français hors connexion manque, le petit Vosk livré dans l'APK.
+ * Dans les deux cas le son ne quitte jamais le téléphone et n'est jamais enregistré : seul le texte est transmis.
  */
 @Singleton
 class Ecoute
@@ -52,6 +53,27 @@ class Ecoute
 
         private var charge: Model? = null
         private val morceaux = StringBuilder()
+        private var auTexteCourant: ((String) -> Unit)? = null
+        private var moteurAndroid = false
+        private var androidRefuse = false
+        private val android =
+            EcouteAndroid(
+                contexte,
+                RetoursEcoute(
+                    surPret = { _etat.value = EtatEcoute.ECOUTE },
+                    surPartiel = { _partiel.value = it },
+                    surFin = { texte ->
+                        val destinataire = auTexteCourant
+                        arreter()
+                        if (texte.isNotBlank()) destinataire?.invoke(texte)
+                    },
+                    surIndisponible = {
+                        androidRefuse = true
+                        moteurAndroid = false
+                        auTexteCourant?.let { demarrerVosk(it) }
+                    },
+                ),
+            )
         private var service: SpeechService? = null
 
         /** Démarre l'écoute ; [auTexte] reçoit la phrase finale, une seule fois, puis l'écoute s'arrête. */
@@ -64,6 +86,18 @@ class Ecoute
             morceaux.clear()
             _etat.value = EtatEcoute.CHARGEMENT
             _partiel.value = ""
+            auTexteCourant = auTexte
+            moteurAndroid = !androidRefuse && EcouteAndroid.disponible(contexte)
+            if (moteurAndroid) {
+                Log.i("Ecoute", "Moteur : Android, sur l'appareil uniquement")
+                android.demarrer(DUREE_MAX_MS.toLong())
+            } else {
+                demarrerVosk(auTexte)
+            }
+        }
+
+        private fun demarrerVosk(auTexte: (String) -> Unit) {
+            Log.i("Ecoute", "Moteur : Vosk (petit modèle livré dans l'APK)")
             portee.launch {
                 val m = chargerModele()
                 if (m == null) {
@@ -86,6 +120,9 @@ class Ecoute
         }
 
         fun arreter() {
+            android.arreter()
+            moteurAndroid = false
+            auTexteCourant = null
             val actuel = service
             service = null
             if (actuel != null) {
@@ -161,6 +198,7 @@ class Ecoute
 
         /** « Terminer » : Vosk rend la dernière phrase (onFinalResult), puis tout le texte dicté est livré. */
         fun terminer() {
+            if (moteurAndroid) return android.terminer()
             val actuel = service ?: return arreter()
             actuel.stop()
         }
