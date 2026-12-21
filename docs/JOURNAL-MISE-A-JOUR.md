@@ -39,3 +39,28 @@ Ce journal note, phase par phase, ce qui a été fait, les choix faits sans vous
   6 propositions). Pour un SVG vectoriel net à toutes les tailles, il faudrait le redessiner dans
   l'éditeur Canva (ou chez un graphiste) à partir de cette image.
 - Les heures de silence par défaut (22 h → 6 h).
+
+## Phase 2 — Assistant de démarrage et installation
+
+### Fait
+- **Assistant d'autorisations** : un seul écran, montré une fois au premier lancement (et une fois après
+  cette mise à jour), fermé d'un geste (« Fermer » ou retour), consultable ensuite dans
+  Réglages → Autorisations du téléphone. Il détecte la marque (Tecno/Infinix/itel, Xiaomi/Redmi/Poco,
+  Samsung, Oppo/Realme/OnePlus, Vivo, Huawei/Honor) et ne montre que ce qui la concerne :
+  notifications (Android 13+), alarmes à l'heure exacte, dispense d'économie de batterie, et le
+  démarrage automatique propre à la marque (repli sur la fiche de l'application si l'écran n'existe pas).
+- « ✓ Accordé » n'est affiché que pour ce qu'Android confirme (relu à chaque retour des réglages).
+  Le démarrage automatique n'est lisible par aucune application : il n'est jamais affiché comme
+  configuré, seulement « Indiqué comme fait par vous ».
+- **Bandeau discret** sur Aujourd'hui, relu à chaque ouverture : il n'apparaît que si une autorisation
+  a été retirée, avec un bouton « Corriger » qui rouvre l'assistant.
+- **Guide d'installation d'une page** : `docs/GUIDE-INSTALLATION.md`.
+
+### Choix faits
+- L'ancienne carte « Rappels application fermée » et la demande de notifications au lancement sont
+  remplacées par l'assistant et le bandeau (même fonction, regroupée). Un « C'est fait » donné sur
+  l'ancienne carte HiOS est repris.
+- Aucune autorisation nouvelle ; tout fonctionne sans mode développeur.
+
+### À compléter
+- Les 3 captures du guide (`docs/captures/`) seront prises à la fin, avec l'APK final signé.

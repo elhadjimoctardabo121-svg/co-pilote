@@ -1,0 +1,181 @@
+package app.brasdroit.feature.demarrage
+
+import android.Manifest
+import android.content.Context
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.brasdroit.ui.theme.Espaces
+
+private const val MEMOIRE = "demarrage"
+private const val ASSISTANT_VU = "assistant_vu"
+private const val NOTIF_DEMANDEE = "notifications_demandees"
+private const val DEMARRAGE_INDIQUE = "demarrage_auto_indique"
+private const val INDIQUE = "Indiqué comme fait par vous (le téléphone ne permet pas de le vérifier)."
+
+/** Montré une seule fois, au premier lancement (ou après la mise à jour qui l'apporte). */
+@Composable
+fun AssistantAuPremierLancement() {
+    val contexte = LocalContext.current
+    val memoire = remember { memoire(contexte) }
+    var ouvert by remember { mutableStateOf(!memoire.getBoolean(ASSISTANT_VU, false)) }
+    if (ouvert) {
+        AssistantAutorisations(onFermer = {
+            memoire.edit().putBoolean(ASSISTANT_VU, true).apply()
+            ouvert = false
+        })
+    }
+}
+
+/**
+ * Un seul écran, fermé d'un geste (bouton « Fermer » ou retour). Chaque ligne indique ce qui est vraiment
+ * accordé, relu auprès d'Android à chaque retour des réglages ; le reste porte un bouton vers le bon écran.
+ */
+@Composable
+fun AssistantAutorisations(onFermer: () -> Unit) {
+    val contexte = LocalContext.current
+    val marque = remember { Marque.detecter(Build.MANUFACTURER) }
+    var etat by remember { mutableStateOf(EtatAutorisations.lire(contexte)) }
+    LifecycleResumeEffect(Unit) {
+        etat = EtatAutorisations.lire(contexte)
+        onPauseOrDispose {}
+    }
+    val demandeNotif =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            etat = EtatAutorisations.lire(contexte)
+        }
+    Dialog(onDismissRequest = onFermer, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(Espaces.l),
+                verticalArrangement = Arrangement.spacedBy(Espaces.m),
+            ) {
+                Text("Pour que vos rappels sonnent toujours", style = MaterialTheme.typography.headlineSmall)
+                Text(
+                    sousTitre(marque),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                LigneAutorisation(
+                    "Notifications",
+                    "Pour afficher et annoncer vos rappels.",
+                    etat.notifications,
+                ) { notifications(contexte) { demandeNotif.launch(Manifest.permission.POST_NOTIFICATIONS) } }
+                LigneAutorisation(
+                    "Alarmes à l'heure exacte",
+                    "Pour sonner à la minute près, même téléphone en veille.",
+                    etat.alarmesExactes,
+                ) { ReglagesTelephone.alarmesExactes(contexte) }
+                LigneAutorisation(
+                    "Économie de batterie",
+                    "Pour que le téléphone ne retienne pas vos rappels quand CO-PILOTE est fermé.",
+                    etat.batterie,
+                ) { ReglagesTelephone.batterie(contexte) }
+                marque.demarrage?.let { LigneDemarrage(marque, it) }
+                Button(onClick = onFermer, modifier = Modifier.fillMaxWidth()) { Text("Fermer") }
+                Text(
+                    "Vous retrouverez cet écran dans Réglages → Autorisations du téléphone.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+private fun sousTitre(marque: Marque): String =
+    if (marque == Marque.AUTRE) {
+        "Trois réglages du téléphone suffisent. Ce qui est déjà accordé est marqué « Accordé »."
+    } else {
+        "Téléphone ${marque.nom} : seuls les réglages utiles à ce téléphone sont affichés. " +
+            "Ce qui est déjà accordé est marqué « Accordé »."
+    }
+
+/** Android 13+ : d'abord la fenêtre d'Android ; si elle a déjà été refusée, l'écran des notifications. */
+private fun notifications(
+    contexte: Context,
+    demander: () -> Unit,
+) {
+    val memoire = memoire(contexte)
+    if (EtatAutorisations.notificationsADemander(contexte) && !memoire.getBoolean(NOTIF_DEMANDEE, false)) {
+        memoire.edit().putBoolean(NOTIF_DEMANDEE, true).apply()
+        demander()
+    } else {
+        ReglagesTelephone.notifications(contexte)
+    }
+}
+
+@Composable
+private fun LigneAutorisation(
+    titre: String,
+    explication: String,
+    accorde: Boolean,
+    corriger: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(titre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (accorde) Text("✓ Accordé", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        }
+        Text(explication, style = MaterialTheme.typography.bodyMedium)
+        if (!accorde) OutlinedButton(onClick = corriger) { Text("Autoriser") }
+    }
+}
+
+/** Illisible par une application : jamais affiché « Accordé », seulement « indiqué comme fait » par vous. */
+@Composable
+private fun LigneDemarrage(
+    marque: Marque,
+    explication: String,
+) {
+    val contexte = LocalContext.current
+    val memoire = remember { memoire(contexte) }
+    var indique by remember {
+        // Ce que la version 0.15 avait noté (« C'est fait » sur l'ancienne carte) est repris.
+        val ancien = contexte.getSharedPreferences("arriere_plan", Context.MODE_PRIVATE)
+        mutableStateOf(memoire.getBoolean(DEMARRAGE_INDIQUE, false) || ancien.getBoolean("demarrage_auto_vu", false))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
+        Text("Démarrage automatique", style = MaterialTheme.typography.titleMedium)
+        Text(explication, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            if (indique) INDIQUE else "À faire par vous.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            OutlinedButton(onClick = { ReglagesTelephone.demarrage(contexte, marque) }) { Text("Ouvrir le réglage") }
+            if (!indique) {
+                TextButton(onClick = {
+                    memoire.edit().putBoolean(DEMARRAGE_INDIQUE, true).apply()
+                    indique = true
+                }) { Text("C'est fait") }
+            }
+        }
+    }
+}
+
+private fun memoire(contexte: Context) = contexte.getSharedPreferences(MEMOIRE, Context.MODE_PRIVATE)
