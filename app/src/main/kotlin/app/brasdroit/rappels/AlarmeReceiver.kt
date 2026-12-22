@@ -82,8 +82,9 @@ class AlarmeReceiver : BroadcastReceiver() {
                     if (!notifiee) Log.w("AlarmeReceiver", "Notification refusée : autorisation absente")
                     programmateur.noterAnnonce(rappel.cle)
                     // La fin d'un rendez-vous ne se dit pas : on peut être encore en salle. Elle s'affiche seulement.
-                    val dite = politique.parler && rappel.type != TypeRappel.FIN && voix.direEtAttendre(phrase)
-                    Log.i("AlarmeReceiver", "Rappel ${rappel.type} : voix ${if (dite) "dite" else "non dite"}")
+                    val parler = politique.parler && rappel.type != TypeRappel.FIN
+                    val voixDite = if (parler) dire(contexte, phrase) else "non dite"
+                    Log.i("AlarmeReceiver", "Rappel ${rappel.type} : voix $voixDite")
                 }
             } catch (e: IllegalStateException) {
                 Log.e("AlarmeReceiver", "Échec du rappel ${rappel.cle} : ${e.message}")
@@ -101,6 +102,21 @@ class AlarmeReceiver : BroadcastReceiver() {
             }
         }
     }
+
+    /**
+     * La voix part dans un service au premier plan (Android coupe un récepteur au bout de quelques secondes) ;
+     * s'il est refusé, on parle ici comme avant.
+     */
+    private suspend fun dire(
+        contexte: Context,
+        phrase: String,
+    ): String =
+        when {
+            app.brasdroit.voix.ServiceAnnonce
+                .dire(contexte, phrase) -> "confiée au service"
+            voix.direEtAttendre(phrase) -> "dite"
+            else -> "non dite"
+        }
 
     private suspend fun composer(
         rappel: Rappel,

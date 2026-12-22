@@ -315,3 +315,12 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   construite par défaut (`sansGmail=true` dans gradle.properties ; `-PsansGmail=false` la remet) ; son code est
   gardé. APK installé hors Play Store : Android peut demander « Autoriser les paramètres restreints » (expliqué
   dans la carte E-mails).
+- 0.22.0 : **Rappels vocaux fiables** (plaintes : « l'application ne parle jamais »). Les rappels sont dits sur le
+  volume des ALARMES, plus sur celui des médias (souvent à zéro). La voix part dans un service au premier plan
+  (« CO-PILOTE parle… ») : Android ne coupe plus l'application au milieu de la phrase ; s'il refuse le service, la
+  voix est dite comme avant. **Mise en route** : « Tout autoriser » demande d'un coup notifications, agenda et
+  micro (fenêtres d'Android, dès la première ouverture), puis la dispense d'économie de batterie ; nouvelles lignes
+  Voix française (installation si elle manque), Volume des rappels (« Monter le volume »), « Tester la voix » et
+  « Rappel d'essai » (un vrai rappel dans 1 minute). L'écran revient à chaque ouverture tant que notifications,
+  alarmes exactes, batterie ou volume des alarmes manquent. Nouvelle autorisation déclarée : service au premier
+  plan « lecture audio » (FOREGROUND_SERVICE_MEDIA_PLAYBACK).

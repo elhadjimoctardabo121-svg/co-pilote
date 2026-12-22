@@ -20,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +43,21 @@ import app.brasdroit.voix.PackFrancais
 private const val MEMOIRE = "demarrage"
 private const val ASSISTANT_VU = "assistant_vu"
 private const val NOTIF_DEMANDEE = "notifications_demandees"
+private const val TOUT_DEMANDE = "autorisations_demandees_0_22"
 private const val DEMARRAGE_INDIQUE = "demarrage_auto_indique"
 private const val INDIQUE = "Indiqué comme fait par vous (le téléphone ne permet pas de le vérifier)."
 
-/** Montré une seule fois, au premier lancement (ou après la mise à jour qui l'apporte). */
+/**
+ * Au premier lancement, puis à CHAQUE ouverture tant que l'essentiel des rappels manque (notifications, alarmes
+ * exactes, économie de batterie, volume des alarmes) : sans eux, les rappels arrivent en retard ou sans voix.
+ */
 @Composable
 fun AssistantAuPremierLancement() {
     val contexte = LocalContext.current
     val memoire = remember { memoire(contexte) }
-    var ouvert by remember { mutableStateOf(!memoire.getBoolean(ASSISTANT_VU, false)) }
+    var ouvert by remember {
+        mutableStateOf(!memoire.getBoolean(ASSISTANT_VU, false) || !essentielPret(contexte))
+    }
     if (ouvert) {
         AssistantAutorisations(onFermer = {
             memoire.edit().putBoolean(ASSISTANT_VU, true).apply()
@@ -58,6 +65,10 @@ fun AssistantAuPremierLancement() {
         })
     }
 }
+
+/** Ce sans quoi un rappel peut arriver en retard ou ne pas s'entendre. */
+fun essentielPret(contexte: Context): Boolean =
+    EtatAutorisations.lire(contexte).complet && volumeAlarmeSuffisant(contexte)
 
 /**
  * Un seul écran, fermé d'un geste (bouton « Fermer » ou retour). Chaque ligne indique ce qui est vraiment
@@ -67,7 +78,7 @@ fun AssistantAuPremierLancement() {
 fun AssistantAutorisations(
     onFermer: () -> Unit,
     /** Lignes en plus (agenda, micro, voix) quand l'assistant est ouvert depuis l'écran Aujourd'hui. */
-    enPlus: @Composable () -> Unit = {},
+    enPlus: (@Composable () -> Unit)? = null,
 ) {
     val contexte = LocalContext.current
     val marque = remember { Marque.detecter(Build.MANUFACTURER) }
@@ -80,52 +91,108 @@ fun AssistantAutorisations(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             etat = EtatAutorisations.lire(contexte)
         }
+    val memoire = remember { memoire(contexte) }
+    // Toutes les fenêtres d'Android d'un coup (notifications, agenda, micro), puis la dispense de batterie.
+    val toutDemander =
+        rememberDemandeAutorisations {
+            etat = EtatAutorisations.lire(contexte)
+            if (!etat.batterie) ReglagesTelephone.batterie(contexte)
+        }
+    LaunchedEffect(Unit) {
+        if (!memoire.getBoolean(TOUT_DEMANDE, false)) {
+            memoire
+                .edit()
+                .putBoolean(TOUT_DEMANDE, true)
+                .putBoolean(NOTIF_DEMANDEE, true)
+                .apply()
+            toutDemander.launch(autorisationsAndroid())
+        }
+    }
     Dialog(onDismissRequest = onFermer, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()).padding(Espaces.l),
                 verticalArrangement = Arrangement.spacedBy(Espaces.m),
             ) {
-                Text("Pour que tout fonctionne", style = MaterialTheme.typography.headlineSmall)
+                Text("Pour que vos rappels soient dits à l'heure", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     sousTitre(marque),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                LigneAutorisation(
-                    "Notifications",
-                    "Pour afficher et annoncer vos rappels.",
-                    etat.notifications,
-                ) { notifications(contexte) { demandeNotif.launch(Manifest.permission.POST_NOTIFICATIONS) } }
-                LigneAutorisation(
-                    "Alarmes à l'heure exacte",
-                    "Pour sonner à la minute près, même téléphone en veille.",
-                    etat.alarmesExactes,
-                ) { ReglagesTelephone.alarmesExactes(contexte) }
-                LigneAutorisation(
-                    "Économie de batterie",
-                    "Pour que le téléphone ne retienne pas vos rappels quand CO-PILOTE est fermé.",
-                    etat.batterie,
-                ) { ReglagesTelephone.batterie(contexte) }
-                marque.demarrage?.let { LigneDemarrage(marque, it) }
-                enPlus()
+                Button(onClick = { toutDemander.launch(autorisationsAndroid()) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Tout autoriser")
+                }
+                LignesEssentielles(etat, marque, { demandeNotif.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
+                    if (enPlus == null) LigneAgendaMicro { toutDemander.launch(autorisationsAndroid()) }
+                }
+                enPlus?.invoke()
+                Text("Facultatif", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 LigneDicteePrecise()
                 LigneModeleLangage()
-                Button(onClick = onFermer, modifier = Modifier.fillMaxWidth()) { Text("Fermer") }
-                Text(
-                    "Vous retrouverez cet écran dans Réglages → Autorisations du téléphone.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+                PiedAssistant(etat.complet && volumeAlarmeSuffisant(contexte), onFermer)
             }
         }
     }
 }
 
+/** Notifications, agenda et micro ([apresNotifications]), alarmes, batterie, démarrage auto, voix et volume. */
+@Composable
+private fun LignesEssentielles(
+    etat: EtatAutorisations,
+    marque: Marque,
+    demanderNotif: () -> Unit,
+    apresNotifications: @Composable () -> Unit,
+) {
+    val contexte = LocalContext.current
+    LigneAutorisation(
+        "Notifications",
+        "Pour afficher et annoncer vos rappels.",
+        etat.notifications,
+    ) { notifications(contexte, demanderNotif) }
+    apresNotifications()
+    LigneAutorisation(
+        "Alarmes à l'heure exacte",
+        "Pour sonner à la minute près, même téléphone en veille.",
+        etat.alarmesExactes,
+    ) { ReglagesTelephone.alarmesExactes(contexte) }
+    LigneAutorisation(
+        "Économie de batterie",
+        "Pour que le téléphone ne retienne pas vos rappels quand CO-PILOTE est fermé.",
+        etat.batterie,
+    ) { ReglagesTelephone.batterie(contexte) }
+    marque.demarrage?.let { LigneDemarrage(marque, it) }
+    LignesVoix()
+}
+
+@Composable
+private fun PiedAssistant(
+    pret: Boolean,
+    onFermer: () -> Unit,
+) {
+    if (!pret) {
+        Text(
+            "Sans les réglages ci-dessus, vos rappels peuvent arriver en retard ou sans voix. " +
+                "Cet écran reviendra à chaque ouverture tant qu'ils manquent.",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    Button(onClick = onFermer, modifier = Modifier.fillMaxWidth()) { Text(if (pret) "C'est prêt" else "Plus tard") }
+    Text(
+        "Vous retrouverez cet écran dans Réglages → Autorisations du téléphone.",
+        style = MaterialTheme.typography.bodySmall,
+    )
+}
+
 private fun sousTitre(marque: Marque): String =
     if (marque == Marque.AUTRE) {
-        "Trois réglages du téléphone suffisent. Ce qui est déjà accordé est marqué « Accordé »."
+        "Ces réglages font que vos rappels sonnent et parlent à l'heure, même téléphone fermé. " +
+            "Touchez « Tout autoriser », puis acceptez chaque fenêtre. Ce qui est fait est marqué « Accordé »."
     } else {
-        "Téléphone ${marque.nom} : seuls les réglages utiles à ce téléphone sont affichés. " +
-            "Ce qui est déjà accordé est marqué « Accordé »."
+        "Téléphone ${marque.nom} : ces réglages font que vos rappels sonnent et parlent à l'heure, même " +
+            "téléphone fermé. Touchez « Tout autoriser », acceptez chaque fenêtre, puis faites le démarrage " +
+            "automatique plus bas. Ce qui est fait est marqué « Accordé »."
     }
 
 /** Android 13+ : d'abord la fenêtre d'Android ; si elle a déjà été refusée, l'écran des notifications. */

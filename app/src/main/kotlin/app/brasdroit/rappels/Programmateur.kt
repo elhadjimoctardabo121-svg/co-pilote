@@ -116,6 +116,11 @@ class Programmateur
         private fun intention(cle: String): Intent =
             Intent(contexte, AlarmeReceiver::class.java).setAction(ACTION_PREFIXE + cle)
 
+        /** Rappel d'essai dans une minute, par le même chemin qu'un vrai : alarme, notification, voix. */
+        fun essai(maintenant: Instant = Instant.now()) {
+            programmer(Rappel(maintenant.plusSeconds(ESSAI_S), TypeRappel.NOTE, PHRASE_ESSAI, "essai-voix"))
+        }
+
         private fun programmer(r: Rappel) {
             val pending =
                 PendingIntent.getBroadcast(
@@ -153,6 +158,8 @@ class Programmateur
 
         private companion object {
             const val CLES = "cles"
+            const val ESSAI_S = 60L
+            const val PHRASE_ESSAI = "Ceci est un essai. C'est ainsi que CO-PILOTE vous dira vos rappels."
             const val ANNONCEES = "taches_annoncees"
             val INTERVALLE_TACHES: Duration = Duration.ofMinutes(30)
             val UN_JOUR: Duration = Duration.ofDays(1)

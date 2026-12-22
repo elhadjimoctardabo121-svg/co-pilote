@@ -25,6 +25,10 @@
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Voix des rappels : dite dans un service au premier plan (lecture audio) pour ne pas être coupée. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
     <application
         android:name=".BrasDroitApp"
         android:allowBackup="false"
@@ -90,6 +94,11 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <service
+            android:name=".voix.ServiceAnnonce"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <!-- E-mails : lecture des notifications de l'application Gmail, après « Accès aux notifications » accordé
              par l'utilisateur. Les notifications des autres applications sont ignorées, jamais gardées. -->
         <service
