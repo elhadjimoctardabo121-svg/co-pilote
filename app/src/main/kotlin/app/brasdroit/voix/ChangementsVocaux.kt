@@ -137,9 +137,12 @@ class ChangementsVocaux
             val nouveau = c.nouveauDebut
             if (nouveau == null) {
                 val ok = modification.supprimer(c.serieId)
+                // Modification dictée : Google Agenda est mis à jour tout de suite (synchronisation demandée).
+                agenda.synchroniser()
                 return if (ok) "C'est fait : « ${c.titre} » est supprimé de l'agenda." else ECHEC
             }
             val ok = modification.deplacer(c.serieId, nouveau, nouveau.plus(Duration.between(c.debut, c.fin)))
+            agenda.synchroniser()
             return if (ok) {
                 "C'est fait : « ${c.titre} » est déplacé au ${ChangementsAgenda.quandDit(
                     nouveau,

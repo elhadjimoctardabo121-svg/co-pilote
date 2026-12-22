@@ -24,6 +24,8 @@ data class Brouillon(
     val categorie: String? = null,
     /** Agenda nommé à la voix (« dans l'agenda travail ») ; `null` : l'agenda par défaut. */
     val agenda: String? = null,
+    /** Faux si aucun jour n'a été dit (le jour choisi par défaut est alors à confirmer). */
+    val jourDit: Boolean = true,
 ) {
     /** Un rendez-vous doit avoir une heure ; une tâche peut s'en passer (fin de journée). */
     val complet: Boolean get() = titre.isNotBlank() && (type == TypeActivite.TACHE || heure != null)
@@ -45,6 +47,7 @@ object Brouillons {
         return when (val c = AnalyseurCommande.analyser(phrase)) {
             is Commande.AjouterEvenement ->
                 Brouillon(
+                    jourDit = c.date != null || c.dateDite != null || c.jour != EcheanceDite.AUCUNE,
                     type = TypeActivite.RENDEZ_VOUS,
                     titre = c.titre,
                     date = c.date ?: c.dateDite?.resoudre(aujourdhui) ?: c.jour.date(aujourdhui) ?: jourChoisi,
@@ -56,6 +59,7 @@ object Brouillons {
                 )
             is Commande.AjouterTache ->
                 Brouillon(
+                    jourDit = c.date != null || c.echeance != EcheanceDite.AUCUNE,
                     type = TypeActivite.TACHE,
                     titre = c.titre.replaceFirstChar { it.uppercase() },
                     date = c.date?.resoudre(aujourdhui) ?: c.echeance.date(aujourdhui) ?: jourChoisi,
@@ -67,6 +71,7 @@ object Brouillons {
                 )
             else ->
                 Brouillon(
+                    jourDit = false,
                     type = TypeActivite.TACHE,
                     titre = dit.trim().replaceFirstChar { it.uppercase() },
                     date = jourChoisi,
@@ -105,4 +110,36 @@ object Brouillons {
         frequence?.let {
             Repetition(it, if (it == Frequence.SEMAINE) setOf(date.dayOfWeek) else emptySet(), jusqua(fin))
         }
+
+    /** Ce qu'il faut encore demander avant de créer l'événement : le titre, le jour, l'heure. */
+    fun manques(b: Brouillon): List<Manque> =
+        buildList {
+            if (b.titre.isBlank()) add(Manque.TITRE)
+            if (!b.jourDit) add(Manque.JOUR)
+            if (b.heure == null) add(Manque.HEURE)
+        }
+
+    /** Complète le brouillon avec la réponse à une question (« demain », « à 15 h », « réunion RH »). */
+    fun completer(
+        b: Brouillon,
+        manque: Manque,
+        reponse: String,
+        aujourdhui: LocalDate,
+    ): Brouillon {
+        val lu = pourAgenda("rendez-vous $reponse", b.date, aujourdhui)
+        return when (manque) {
+            Manque.TITRE -> b.copy(titre = reponse.trim().replaceFirstChar { it.uppercase() })
+            Manque.JOUR -> if (lu.jourDit) b.copy(date = lu.date, jourDit = true, heure = b.heure ?: lu.heure) else b
+            Manque.HEURE -> lu.heure?.let { b.copy(heure = it) } ?: b
+        }
+    }
+}
+
+/** Une information qui manque pour créer l'événement, et la question à poser. */
+enum class Manque(
+    val question: String,
+) {
+    TITRE("Quel est l'objet de l'événement ?"),
+    JOUR("Quel jour ? (aujourd'hui, demain, jeudi, le 12 janvier…)"),
+    HEURE("À quelle heure ?"),
 }

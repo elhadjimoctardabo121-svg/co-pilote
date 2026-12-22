@@ -10,6 +10,8 @@ import app.brasdroit.domain.voix.AnalyseurCommande
 import app.brasdroit.domain.voix.Brouillon
 import app.brasdroit.domain.voix.Brouillons
 import app.brasdroit.domain.voix.ChangementsAgenda
+import app.brasdroit.domain.voix.Commande
+import app.brasdroit.domain.voix.Manque
 import app.brasdroit.rappels.PlanDuJour
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatModele
@@ -56,35 +58,66 @@ class EnregistreurViewModel
         private val _message = MutableStateFlow<String?>(null)
         val message: StateFlow<String?> = _message
 
-        fun dicter() {
+        private val _question = MutableStateFlow<Manque?>(null)
+
+        /** La question en cours quand il manque une information (titre, jour, heure) ; `null` : aucune. */
+        val question: StateFlow<Manque?> = _question
+        private var enCours: Brouillon? = null
+
+        /** Dictée longue (jusqu'à « Terminer ») ; [auTexte] reçoit tout le texte dicté. */
+        fun dicter(auTexte: (String) -> Unit) {
             when {
-                modele.etat.value != EtatModele.PRET ->
-                    _message.value = "La voix n'est pas activée : importez d'abord le modèle vocal."
+                modele.etat.value != EtatModele.PRET && ecoute.occupePar.value == null ->
+                    _message.value =
+                        "La voix n'est pas encore prête : écrivez l'événement, ou réessayez dans un instant."
                 ecoute.occupePar.value == Ecoute.ENREGISTREUR -> ecoute.terminer()
                 ecoute.occupePar.value != null -> Unit // le micro principal écoute : bouton grisé
                 else -> {
                     _message.value = null
-                    ecoute.demarrer(Ecoute.ENREGISTREUR) { texte -> if (texte.isNotBlank()) proposer(texte) }
+                    ecoute.demarrer(Ecoute.ENREGISTREUR) { texte -> if (texte.isNotBlank()) auTexte(texte) }
                 }
             }
         }
 
-        fun proposer(texte: String) {
-            viewModelScope.launch {
-                val aujourdhui = LocalDate.now(zone)
-                val b = Brouillons.pourAgenda(texte, aujourdhui, aujourdhui)
-                val (agendas, defaut) = withContext(Dispatchers.IO) { ecriture.agendas() to ecriture.cible() }
-                val nomme =
-                    b.agenda?.let { n ->
-                        agendas.firstOrNull {
-                            AnalyseurCommande
-                                .normaliser(
-                                    it.nom,
-                                ).contains(AnalyseurCommande.normaliser(n))
-                        }
-                    }
-                _proposition.value = Proposition(b, nomme ?: defaut, doublon(b))
+        /** Vrai si la phrase demande de modifier, déplacer ou annuler un rendez-vous existant. */
+        fun estModification(texte: String): Boolean =
+            when (AnalyseurCommande.analyser(texte)) {
+                is Commande.DeplacerEvenement, is Commande.AnnulerEvenement, is Commande.ChangerEvenement -> true
+                else -> false
             }
+
+        /** Réponse à la question en cours ; une fois tout connu, la fiche à confirmer s'affiche. */
+        fun repondre(texte: String) {
+            val b = enCours ?: return
+            val manque = _question.value ?: return
+            avancer(Brouillons.completer(b, manque, texte, LocalDate.now(zone)))
+        }
+
+        private fun avancer(b: Brouillon) {
+            val reste = Brouillons.manques(b)
+            if (reste.isEmpty()) {
+                enCours = null
+                _question.value = null
+                viewModelScope.launch { _proposition.value = fiche(b) }
+            } else {
+                enCours = b
+                _question.value = reste.first()
+            }
+        }
+
+        fun proposer(texte: String) {
+            val aujourdhui = LocalDate.now(zone)
+            avancer(Brouillons.pourAgenda(texte, aujourdhui, aujourdhui))
+        }
+
+        private suspend fun fiche(b: Brouillon): Proposition {
+            val (agendas, defaut) = withContext(Dispatchers.IO) { ecriture.agendas() to ecriture.cible() }
+            val nomme =
+                b.agenda?.let { n ->
+                    val cherche = AnalyseurCommande.normaliser(n)
+                    agendas.firstOrNull { AnalyseurCommande.normaliser(it.nom).contains(cherche) }
+                }
+            return Proposition(b, nomme ?: defaut, doublon(b))
         }
 
         /** Ajoute tel quel ; sans heure, ouvre la fiche complète pour la choisir. */
@@ -115,6 +148,8 @@ class EnregistreurViewModel
                         agendaId = p.agenda?.id,
                     )
                 val ajoute = "Ajouté : « ${b.titre.trim()} », ${ChangementsAgenda.quandDit(debut, zone)}."
+                // Google Agenda à jour tout de suite : on demande la synchronisation sans attendre les 15 minutes.
+                agenda.synchroniser()
                 termine(
                     ajoute +
                         when (ou) {
@@ -128,11 +163,14 @@ class EnregistreurViewModel
 
         fun annuler() {
             _proposition.value = null
+            _question.value = null
+            enCours = null
         }
 
         /** Affiche le résultat de l'enregistrement (fait par le formulaire commun). */
         fun termine(message: String?) {
             _proposition.value = null
+            if (message != null) agenda.synchroniser()
             if (message != null) _message.value = message
         }
 

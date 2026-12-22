@@ -3,9 +3,12 @@ package app.brasdroit.feature.enregistreur
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,91 +32,106 @@ import app.brasdroit.ui.theme.Espaces
 import app.brasdroit.voix.Ecoute
 
 /**
- * Bas de l'écran : enregistrer un événement en le dictant ou en l'écrivant. Indépendant du micro de l'assistant :
- * quand l'un écoute, l'autre est grisé avec « écoute en cours ».
+ * Sur Aujourd'hui, sous « Vous pouvez me demander » : ajouter (ou modifier) un événement en le dictant ou en
+ * l'écrivant. S'il manque le titre, le jour ou l'heure, CO-PILOTE pose la question ; puis la fiche à confirmer ;
+ * l'événement part dans Google Agenda et la synchronisation est demandée aussitôt. Une phrase de modification
+ * (« déplace la réunion RH à 16 h ») passe par la confirmation de l'assistant ([onCommande]).
  */
 @Composable
-fun Enregistreur(
-    modifier: Modifier = Modifier,
+fun CarteAjoutEvenement(
+    onCommande: (String) -> Unit,
     vm: EnregistreurViewModel = hiltViewModel(),
+) {
+    val question by vm.question.collectAsStateWithLifecycle()
+    val traiter: (String) -> Unit = { t ->
+        when {
+            question != null -> vm.repondre(t)
+            vm.estModification(t) -> onCommande(t)
+            else -> vm.proposer(t)
+        }
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(modifier = Modifier.padding(Espaces.m), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
+            app.brasdroit.feature.aujourdhui
+                .Etiquette("Ajouter un événement")
+            question?.let {
+                Text(
+                    it.question,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Saisie(question != null, vm, traiter)
+        }
+    }
+    FenetresAjout(vm)
+}
+
+/** Le champ, « Ajouter » ou « Valider », « Dicter » / « Terminer », et « Annuler » pendant les questions. */
+@Composable
+private fun Saisie(
+    enQuestion: Boolean,
+    vm: EnregistreurViewModel,
+    traiter: (String) -> Unit,
 ) {
     val occupe by vm.occupePar.collectAsStateWithLifecycle()
     val partiel by vm.partiel.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val proposition by vm.proposition.collectAsStateWithLifecycle()
-    var ecrire by remember { mutableStateOf(false) }
-    var fiche by remember { mutableStateOf(false) }
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(Espaces.s), verticalArrangement = Arrangement.spacedBy(Espaces.xs)) {
-            Text("Nouvel événement", style = MaterialTheme.typography.labelLarge)
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(Espaces.s),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val libre = occupe == null || occupe == Ecoute.ENREGISTREUR
-                OutlinedButton(onClick = vm::dicter, enabled = libre) {
-                    Text(
-                        when (occupe) {
-                            Ecoute.ENREGISTREUR -> "Terminer"
-                            null -> "Dicter"
-                            else -> "Écoute en cours"
-                        },
-                    )
-                }
-                OutlinedButton(onClick = { ecrire = true }) { Text("Écrire") }
-            }
-            if (occupe == Ecoute.ENREGISTREUR &&
-                partiel.isNotBlank()
-            ) {
-                Text(partiel, style = MaterialTheme.typography.bodySmall)
-            }
-            message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        }
+    var saisie by remember { mutableStateOf("") }
+    if (occupe == Ecoute.ENREGISTREUR) {
+        Text(partiel.ifBlank { "Parlez librement, avec des pauses…" }, style = MaterialTheme.typography.bodyMedium)
     }
-    if (ecrire) Saisie(onFermer = { ecrire = false }, onEnvoyer = vm::proposer)
-    proposition?.let { p ->
-        if (fiche) {
-            FormulaireActivite(
-                initial = p.brouillon,
-                typeFixe = TypeActivite.RENDEZ_VOUS,
-                agendaId = p.agenda?.id,
-                onFermer = {
-                    fiche = false
-                    vm.termine(it)
-                },
+    OutlinedTextField(
+        value = saisie,
+        onValueChange = { saisie = it },
+        placeholder = {
+            Text(
+                if (enQuestion) "Votre réponse" else "Ex. : réunion RH demain à 10 h dans l'agenda travail",
             )
-        } else {
-            FicheAConfirmer(p, onAjouter = {
-                vm.ajouter(p) { fiche = true }
-            }, onModifier = { fiche = true }, onAnnuler = vm::annuler)
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s), verticalAlignment = Alignment.CenterVertically) {
+        Button(enabled = saisie.isNotBlank(), onClick = {
+            traiter(saisie)
+            saisie = ""
+        }) { Text(if (enQuestion) "Valider" else "Ajouter") }
+        OutlinedButton(enabled = occupe == null || occupe == Ecoute.ENREGISTREUR, onClick = { vm.dicter(traiter) }) {
+            Text(libelleDicter(occupe))
         }
+        if (enQuestion) TextButton(onClick = vm::annuler) { Text("Annuler") }
     }
+    message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
 }
 
+private fun libelleDicter(occupe: String?) =
+    when (occupe) {
+        Ecoute.ENREGISTREUR -> "Terminer"
+        null -> "Dicter"
+        else -> "Écoute en cours"
+    }
+
+/** La fiche à confirmer, puis le formulaire complet si l'on veut modifier. */
 @Composable
-private fun Saisie(
-    onFermer: () -> Unit,
-    onEnvoyer: (String) -> Unit,
-) {
-    var texte by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onFermer,
-        title = { Text("Écrire un événement") },
-        text = {
-            OutlinedTextField(
-                value = texte,
-                onValueChange = { texte = it },
-                label = { Text("Ex. : réunion avec le proviseur jeudi à 10 h dans l'agenda travail") },
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = texte.isNotBlank(), onClick = {
-                onEnvoyer(texte)
-                onFermer()
-            }) { Text("Analyser") }
-        },
-        dismissButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
-    )
+private fun FenetresAjout(vm: EnregistreurViewModel) {
+    val proposition by vm.proposition.collectAsStateWithLifecycle()
+    var fiche by remember { mutableStateOf(false) }
+    val p = proposition ?: return
+    if (fiche) {
+        FormulaireActivite(
+            initial = p.brouillon,
+            typeFixe = TypeActivite.RENDEZ_VOUS,
+            agendaId = p.agenda?.id,
+            onFermer = {
+                fiche = false
+                vm.termine(it)
+            },
+        )
+    } else {
+        FicheAConfirmer(p, onAjouter = {
+            vm.ajouter(p) { fiche = true }
+        }, onModifier = { fiche = true }, onAnnuler = vm::annuler)
+    }
 }
 
 /** La fiche : titre, date, heure, durée, rappel, compte ; Ajouter, Modifier ou Annuler. */

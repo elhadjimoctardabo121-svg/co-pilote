@@ -3,6 +3,7 @@ package app.brasdroit.feature.calendrier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.data.agenda.AgendaModification
+import app.brasdroit.data.agenda.AgendaRepository
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.feature.commun.Annulable
 import app.brasdroit.rappels.PlanDuJour
@@ -47,6 +48,7 @@ class EditionEvenementViewModel
         private val modification: AgendaModification,
         private val op: OperationsEvenement,
         private val programmateur: Programmateur,
+        private val agenda: AgendaRepository,
         plans: PlanDuJour,
     ) : ViewModel() {
         val zone = plans.parametres.zone
@@ -121,6 +123,7 @@ class EditionEvenementViewModel
         ) {
             viewModelScope.launch {
                 val defaire = action() ?: return@launch refuser(e, ECHEC)
+                agenda.synchroniser()
                 programmateur.reprogrammer()
                 _ouvert.value = null
                 _annulable.value = Annulable(texte) { defaire() }

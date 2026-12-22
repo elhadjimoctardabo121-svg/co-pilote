@@ -245,3 +245,17 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   vocal (vérifie le pack et propose de l'installer, Android 13+).
 - **E-mails** : analysés automatiquement toutes les 15 minutes (au lieu de 30), sauf la nuit.
 - Page « Où vont mes données ? » et page de confidentialité (locale) mises à jour.
+
+# Version 0.18.0 — événements dictés dans Google Agenda (22/12/2026)
+- **Ajouter un événement** (Aujourd'hui, à la place de « Écrire une commande ») : dicter (dictée longue)
+  ou écrire ; s'il manque le titre, le jour ou l'heure, CO-PILOTE pose la question (réponse à la voix
+  ou par écrit) ; puis la fiche (titre, date, heure, durée, rappel, compte) → Ajouter / Modifier /
+  Annuler ; l'événement est écrit dans Google Agenda et la synchronisation est demandée aussitôt.
+- **Modifier par la voix** (« déplace la réunion RH à 16 h », « annule… ») : confirmation, puis
+  synchronisation immédiate ; de même après une modification faite dans le Calendrier.
+- **Fin de la dictée** : bouton « Terminer l'enregistrement » dans la bulle ; le micro devient un carré
+  d'arrêt pendant l'écoute.
+- **Agendas** : synchronisés toutes les 15 minutes (dès l'installation et après redémarrage) ; carte
+  « Connecter vos agendas » dans le Calendrier si l'autorisation manque ; bouton « Agendas » (comptes
+  Google, agendas affichés, agenda par défaut).
+- **Mode secrétaire** actif dès l'installation (activé une fois sur les téléphones déjà installés).

@@ -105,7 +105,10 @@ fun EcranAujourdhui(
                 item { CarteNotesDuJour() }
                 if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
                 item { CarteQuestions(onQuestion = pont.actions.onCommande) }
-                item { CarteCommande(pont.actions.onCommande) }
+                item {
+                    app.brasdroit.feature.enregistreur
+                        .CarteAjoutEvenement(pont.actions.onCommande)
+                }
                 item { Spacer(Modifier.size(120.dp)) }
             }
             if (detail) {
