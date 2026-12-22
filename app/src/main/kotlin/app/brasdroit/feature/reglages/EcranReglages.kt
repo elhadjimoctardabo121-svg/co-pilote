@@ -87,6 +87,7 @@ private class ValeursReglages(
     val mode: String,
     val voixPrete: Boolean,
     val langageInstalle: Boolean,
+    val abonnement: String,
 )
 
 @Composable
@@ -94,7 +95,9 @@ private fun valeursReglages(
     modes: ModeViewModel = hiltViewModel(),
     dictee: app.brasdroit.feature.commun.DicteeViewModel = hiltViewModel(),
     langage: LangageViewModel = hiltViewModel(),
+    abonnement: app.brasdroit.feature.abonnement.AbonnementViewModel = hiltViewModel(),
 ): ValeursReglages {
+    val licence by abonnement.etat.collectAsStateWithLifecycle()
     val mode by modes.mode.collectAsStateWithLifecycle()
     val llm by langage.etat.collectAsStateWithLifecycle()
     val nom =
@@ -103,7 +106,13 @@ private fun valeursReglages(
             Mode.CONCENTRATION -> "Concentration"
             Mode.REPOS -> "Repos"
         }
-    return ValeursReglages(nom, dictee.modelePret, llm == app.brasdroit.langage.EtatLangage.PRET)
+    return ValeursReglages(
+        nom,
+        dictee.modelePret,
+        llm == app.brasdroit.langage.EtatLangage.PRET,
+        app.brasdroit.feature.abonnement
+            .resume(licence),
+    )
 }
 
 /** Les réglages existants, rangés comme sur la maquette ; chaque ligne ouvre la carte d'origine. */
@@ -113,6 +122,13 @@ private fun groupes(
     v: ValeursReglages,
 ): List<Pair<String, List<LigneReglage>>> =
     listOf(
+        "Abonnement" to
+            listOf(
+                LigneReglage("Abonnement", v.abonnement) {
+                    app.brasdroit.feature.abonnement
+                        .CarteAbonnement()
+                },
+            ),
         "Ma journée" to
             listOf(
                 LigneReglage("Mode", v.mode) { CarteMode() },

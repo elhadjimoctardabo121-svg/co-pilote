@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteException
 import android.util.Log
+import app.brasdroit.abonnement.AbonnementDepot
 import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.rappels.Insistance
@@ -34,6 +35,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class AlarmeReceiver : BroadcastReceiver() {
     @Inject lateinit var plans: PlanDuJour
+
+    @Inject lateinit var abonnement: AbonnementDepot
 
     @Inject lateinit var programmateur: Programmateur
 
@@ -103,6 +106,9 @@ class AlarmeReceiver : BroadcastReceiver() {
         rappel: Rappel,
         maintenant: Instant,
     ): String? {
+        // E-mails, point de contrôle et fin de rendez-vous relèvent de Gmail et du mode secrétaire : réservés aux
+        // abonnés. Les rappels de rendez-vous, de tâches et de notes sonnent toujours.
+        if (rappel.type in RESERVES && !abonnement.actif()) return null
         val zone = plans.parametres.zone
         val avance = reglages.actuels.horaires().avanceMinutes
         return when (rappel.type) {
@@ -182,5 +188,6 @@ class AlarmeReceiver : BroadcastReceiver() {
         const val QUAND = "quand"
         const val AVANCE = "avance"
         private const val SECONDES = 60L
+        private val RESERVES = setOf(TypeRappel.COURRIEL, TypeRappel.VERIFICATION, TypeRappel.FIN)
     }
 }

@@ -93,4 +93,6 @@ fun NavigationPrincipale(
             composable(Routes.REGLAGES) { EcranReglages(Modifier.padding(interieur)) }
         }
     }
+    app.brasdroit.feature.abonnement
+        .GardienAbonnement()
 }

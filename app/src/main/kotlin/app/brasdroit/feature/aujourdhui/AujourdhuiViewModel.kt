@@ -3,6 +3,8 @@ package app.brasdroit.feature.aujourdhui
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brasdroit.abonnement.AbonnementDepot
+import app.brasdroit.abonnement.FonctionReservee
 import app.brasdroit.data.agenda.AgendaEcriture
 import app.brasdroit.data.agenda.AgendaRepository
 import app.brasdroit.data.taches.TacheRepository
@@ -84,6 +86,7 @@ class AujourdhuiViewModel
         private val changements: ChangementsVocaux,
         private val programmateur: Programmateur,
         private val reglages: ReglagesDepot,
+        private val abonnement: AbonnementDepot,
     ) : ViewModel() {
         val parametres: Parametres get() = reglages.actuels.parametres()
 
@@ -169,6 +172,7 @@ class AujourdhuiViewModel
         /** Commande tapée ou, plus tard, reconnue par la voix : même chemin, mêmes règles. */
         fun commander(texte: String) {
             val e = etat.value ?: return
+            if (!abonnement.autorise(FonctionReservee.ASSISTANT)) return
             viewModelScope.launch {
                 val comprise = executeur.comprendre(texte)
                 val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)

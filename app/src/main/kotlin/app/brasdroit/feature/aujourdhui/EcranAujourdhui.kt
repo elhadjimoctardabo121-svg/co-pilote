@@ -86,7 +86,6 @@ fun EcranAujourdhui(
         viewModel.permissionChangee()
         onPauseOrDispose {}
     }
-
     var detail by remember { mutableStateOf(false) }
     var cloche by remember { mutableStateOf(false) }
     val liste = rememberLazyListState()

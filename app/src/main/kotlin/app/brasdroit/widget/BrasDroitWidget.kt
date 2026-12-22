@@ -64,6 +64,8 @@ interface WidgetEntree {
     fun modes(): ModeDepot
 
     fun reglages(): ReglagesDepot
+
+    fun abonnement(): app.brasdroit.abonnement.AbonnementDepot
 }
 
 private val NUIT = Color(0xFF16263B)
@@ -114,6 +116,7 @@ private class Donnees(
     val chiffres: List<Pair<String, String>>,
     val urgentes: Int,
     val couleurs: Couleurs,
+    val ouvert: Boolean = true,
 )
 
 /**
@@ -167,6 +170,7 @@ class BrasDroitWidget : GlanceAppWidget() {
             chiffres = chiffres,
             urgentes = urgentes,
             couleurs = couleurs(contexte, entree.reglages().actuels.apparence),
+            ouvert = entree.abonnement().actif(),
         )
     }
 
@@ -191,6 +195,10 @@ class BrasDroitWidget : GlanceAppWidget() {
                 style = TextStyle(color = ColorProvider(c.etiquette), fontSize = 11.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.height(6.dp))
+            if (!d.ouvert) {
+                Ferme(d, contexte)
+                return@Column
+            }
             Prochain(d, contexte)
             if (taille.height >= MOYEN.height) {
                 Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) { Chiffres(d) }
@@ -198,6 +206,34 @@ class BrasDroitWidget : GlanceAppWidget() {
             if (taille.height >= GRAND.height) Liste(d)
             Spacer(GlanceModifier.defaultWeight())
             Gestes(d, contexte)
+        }
+    }
+
+    /** Widget réservé aux abonnés : une seule carte, qui ouvre l'application (bandeau « Renouveler »). */
+    @androidx.compose.runtime.Composable
+    private fun Ferme(
+        d: Donnees,
+        contexte: Context,
+    ) {
+        val c = d.couleurs
+        Column(
+            modifier =
+                GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(c.accent))
+                    .cornerRadius(16.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .clickable(actionStartActivity(ouvrir(contexte, null))),
+        ) {
+            Text(
+                "ABONNEMENT",
+                style = TextStyle(color = ColorProvider(c.surAccent), fontSize = 10.sp, fontWeight = FontWeight.Bold),
+            )
+            Text(
+                "Le widget est réservé aux abonnés. Touchez pour renouveler.",
+                style = TextStyle(color = ColorProvider(c.surAccent), fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                maxLines = 3,
+            )
         }
     }
 

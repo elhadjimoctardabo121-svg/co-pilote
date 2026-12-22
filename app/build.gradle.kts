@@ -30,6 +30,11 @@ val gmailRedirectScheme: String =
 // Adresse du relais d'IA pour la commande « aide » (publique, sans secret). Vide : aide fixe seulement.
 val relaisAide: String = local.getProperty("aide.relais", "").trim()
 
+// Abonnement : numéro marchand (Wave / Orange Money) affiché au client, et numéro WhatsApp du vendeur au format
+// international sans « + » (ex. 221771234567). Lus dans local.properties ; vides : l'écran dit « pas encore ouvert ».
+val abonnementPaiement: String = local.getProperty("abonnement.paiement", "").trim()
+val abonnementWhatsapp: String = local.getProperty("abonnement.whatsapp", "").filter { it.isDigit() }
+
 android {
     namespace = "app.brasdroit"
     compileSdk {
@@ -40,12 +45,14 @@ android {
         applicationId = "app.brasdroit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "0.19.4"
+        versionCode = 27
+        versionName = "0.20.0"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
         buildConfigField("String", "RELAIS_AIDE", "\"$relaisAide\"")
+        buildConfigField("String", "ABONNEMENT_PAIEMENT", "\"$abonnementPaiement\"")
+        buildConfigField("String", "ABONNEMENT_WHATSAPP", "\"$abonnementWhatsapp\"")
         manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
         // Moteur de langage local (llama.cpp) : téléphone réel (arm64) et émulateur (x86_64) seulement.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }

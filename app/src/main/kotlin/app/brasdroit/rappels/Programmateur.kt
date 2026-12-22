@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import app.brasdroit.abonnement.AbonnementDepot
 import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.domain.rappels.Insistance
 import app.brasdroit.domain.rappels.NoteARappeler
@@ -33,6 +34,7 @@ class Programmateur
         private val reglages: ReglagesDepot,
         private val modes: ModeDepot,
         private val notes: NoteRepository,
+        private val abonnement: AbonnementDepot,
     ) {
         private val alarmes = contexte.getSystemService(AlarmManager::class.java)
         private val memoire = contexte.getSharedPreferences("rappels", Context.MODE_PRIVATE)
@@ -74,7 +76,14 @@ class Programmateur
             rappels.forEach { programmer(it) }
             memoire.edit().putStringSet(CLES, nouvelles).apply()
             modes.rafraichirWidget()
-            val resume = if (actuels.resume) Secretaire.resume(evenements, jour.taches, maintenant, zone) else null
+            val resume =
+                if (actuels.resume &&
+                    abonnement.actif()
+                ) {
+                    Secretaire.resume(evenements, jour.taches, maintenant, zone)
+                } else {
+                    null
+                }
             Notifications.resume(contexte, resume)
         }
 

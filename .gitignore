@@ -38,3 +38,6 @@ app/src/main/cpp/llama.cpp/
 
 # Livrables locaux (APK signés)
 distribution/
+
+# Clé privée des codes d'abonnement (générateur seulement, voir scripts/creer-cle-abonnement.sh)
+cle-abonnement*

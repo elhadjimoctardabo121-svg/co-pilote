@@ -57,7 +57,7 @@ fun Etiquette(
     )
 }
 
-/** Date en gras, salutation, et la cloche qui montre les prochains rappels. */
+/** Date, salutation, cloche des prochains rappels, puis le bandeau « Renouveler » s'il le faut. */
 @Composable
 fun EnTeteA(
     e: EtatAujourdhui,
@@ -66,6 +66,19 @@ fun EnTeteA(
     val date = e.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH))
     val heure = e.maintenant.atZone(ZoneId.systemDefault()).hour
     val salut = if (heure in HEURE_MATIN until HEURE_SOIR) "Bonjour" else "Bonsoir"
+    Column(verticalArrangement = Arrangement.spacedBy(Espaces.m)) {
+        EnTeteSeul(date, salut, onCloche)
+        app.brasdroit.feature.abonnement
+            .BandeauAbonnement()
+    }
+}
+
+@Composable
+private fun EnTeteSeul(
+    date: String,
+    salut: String,
+    onCloche: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = Espaces.l),
         horizontalArrangement = Arrangement.SpaceBetween,

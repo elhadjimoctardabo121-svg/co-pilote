@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import app.brasdroit.BuildConfig
+import app.brasdroit.abonnement.AbonnementDepot
+import app.brasdroit.abonnement.FonctionReservee
 import app.brasdroit.domain.langage.Conversation
 import app.brasdroit.domain.langage.ModeleLangage
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -45,6 +47,7 @@ class MoteurLocal
     @Inject
     constructor(
         @ApplicationContext private val contexte: Context,
+        private val abonnement: AbonnementDepot,
     ) : ModeleLangage {
         private val dossier = File(contexte.filesDir, "llm")
         private val fichier = File(dossier, "modele.gguf")
@@ -73,6 +76,7 @@ class MoteurLocal
         /** Télécharge le modèle officiel. Le travail continue tant que le processus vit, même si l'écran change. */
         fun telecharger() {
             if (_etat.value == EtatLangage.TELECHARGEMENT || _etat.value == EtatLangage.IMPORT_EN_COURS) return
+            if (!abonnement.autorise(FonctionReservee.LANGAGE)) return
             _etat.value = EtatLangage.TELECHARGEMENT
             _progression.value = 0
             portee.launch { _etat.value = executerTelechargement() }
@@ -106,7 +110,7 @@ class MoteurLocal
             return EtatLangage.PRET
         }
 
-        override val disponible: Boolean get() = _etat.value == EtatLangage.PRET
+        override val disponible: Boolean get() = _etat.value == EtatLangage.PRET && abonnement.actif()
 
         suspend fun importer(source: Uri) {
             _etat.value = EtatLangage.IMPORT_EN_COURS

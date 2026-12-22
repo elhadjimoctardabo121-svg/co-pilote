@@ -287,3 +287,15 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   gardés ; les verbes passe-partout (« respecter », « prévoir »…) pèsent moitié moins que le sujet. Une question
   sans sujet (« qui dois-je rencontrer cette semaine ? ») liste tout ce qui est prévu sur la période. Un test
   vérifie, pour chacune des 2 044 questions, qu'une note sur son sujet est retrouvée parmi 40 autres.
+- 0.20.0 : **Abonnement** (choix du 22/12/2026). Essai gratuit de 30 jours, puis 790 FCFA le mois, 2 370 FCFA les
+  3 mois, 7 900 FCFA les 12 mois, payés par Wave ou Orange Money au numéro marchand. Réservés aux abonnés :
+  l'assistant vocal et les questions (micro compris), le modèle de langage, la lecture des e-mails, le widget et le
+  mode secrétaire (notification fixe, point de contrôle, fin de rendez-vous). Toujours libres : les données,
+  l'agenda, les tâches, les notes et les rappels. Trois jours de grâce après la fin ; bandeau « Renouveler » sur
+  Aujourd'hui trois jours avant. Réglages → Abonnement : identifiant du téléphone, formule, paiement, « J'ai payé :
+  demander mon code sur WhatsApp » (message déjà écrit, envoyé par l'utilisateur), « Coller le code ». Code signé
+  ECDSA P-256 (100 caractères), lié à l'identifiant du téléphone, utilisable une fois, vérifié sans réseau ; reculer
+  l'horloge ne prolonge rien. Nouveau module privé `:generateur` (« CO-PILOTE Vendeur ») : coller la demande,
+  cocher « paiement vu dans Wave / Orange Money », générer, envoyer par WhatsApp, registre exportable. Clé privée
+  dans `cle-abonnement.properties` (hors de git, à sauvegarder). Numéros dans `local.properties` :
+  `abonnement.paiement` et `abonnement.whatsapp`. Voir `docs/ABONNEMENT.md`.

@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brasdroit.abonnement.AbonnementDepot
+import app.brasdroit.abonnement.FonctionReservee
 import app.brasdroit.data.taches.NouvelleTache
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.courriel.AnalyseCourriel
@@ -45,6 +47,7 @@ class CourrielsViewModel
         private val client: GmailClient,
         private val taches: TacheRepository,
         private val reglages: ReglagesDepot,
+        private val abonnement: AbonnementDepot,
     ) : ViewModel() {
         private val traites = contexte.getSharedPreferences("courriels", Context.MODE_PRIVATE)
         private val _etat = MutableStateFlow(EtatCourriels())
@@ -72,6 +75,7 @@ class CourrielsViewModel
 
         fun analyser() {
             if (_etat.value.enCours) return
+            if (!abonnement.autorise(FonctionReservee.GMAIL)) return
             _etat.update { it.copy(enCours = true, message = null) }
             viewModelScope.launch {
                 val resultat =

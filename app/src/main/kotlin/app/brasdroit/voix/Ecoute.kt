@@ -3,6 +3,8 @@ package app.brasdroit.voix
 import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
+import app.brasdroit.abonnement.AbonnementDepot
+import app.brasdroit.abonnement.FonctionReservee
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ class Ecoute
     constructor(
         @ApplicationContext private val contexte: Context,
         private val modele: ModeleVosk,
+        private val abonnement: AbonnementDepot,
     ) {
         private val portee = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private val _etat = MutableStateFlow(EtatEcoute.INACTIVE)
@@ -82,6 +85,8 @@ class Ecoute
             auTexte: (String) -> Unit,
         ) {
             if (_etat.value != EtatEcoute.INACTIVE && _etat.value != EtatEcoute.ERREUR) return
+            // Le micro est réservé aux abonnés (essai compris) ; sinon l'écran propose l'abonnement.
+            if (!abonnement.autorise(FonctionReservee.ASSISTANT)) return
             _occupePar.value = par
             morceaux.clear()
             _etat.value = EtatEcoute.CHARGEMENT

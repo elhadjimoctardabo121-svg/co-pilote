@@ -4,7 +4,7 @@ Assistant Android personnel, en français : il lit votre agenda, tient vos tâch
 parle, écoute, rappelle, relance, et montre l'essentiel dans un widget. Les décisions sont prises par des règles
 fixes sur le téléphone ; le modèle de langage, facultatif et local, ne sert qu'à comprendre et à formuler.
 
-Statut : **version 0.19.4, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
+Statut : **version 0.20.0, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
 Ce qui est vérifié et ce qui ne l'est pas : `docs/JOURNAL-MISE-A-JOUR.md` et `docs/FIABILITE.md`.
 
 ## Télécharger
@@ -28,6 +28,10 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
   traitées par des règles et une recherche dans l'agenda, les tâches et les notes.
 - **Gmail en lecture seule** (facultatif) : propositions de tâches et de rendez-vous, toujours à confirmer.
 - **Widget**, thèmes clair et sombre, mode secrétaire.
+- **Abonnement** : 30 jours d'essai, puis 790 FCFA le mois (2 370 les 3 mois, 7 900 l'année), payés par Wave ou
+  Orange Money ; code d'activation reçu par WhatsApp. L'assistant vocal, le modèle de langage, Gmail, le widget et le
+  mode secrétaire sont réservés aux abonnés ; données, agenda, tâches, notes et rappels restent libres.
+  Côté vendeur : `docs/ABONNEMENT.md`.
 
 ## Vie privée
 
