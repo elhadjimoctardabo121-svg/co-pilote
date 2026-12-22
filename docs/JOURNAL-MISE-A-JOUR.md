@@ -272,3 +272,4 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   format) ; trois boutons : « Parler » (ouvre CO-PILOTE et lance l'écoute), « + Événement » (ouvre la
   carte Ajouter un événement), « Concentration » (une heure, ou « Reprendre »).
 - 0.19.1 : widget bloqué sur « chargement » corrigé (règles R8 pour WorkManager, utilisé par le widget).
+- 0.19.2 : widget — la liste « Reste aujourd'hui » a sa propre colonne (Glance limite une colonne à 10 éléments).

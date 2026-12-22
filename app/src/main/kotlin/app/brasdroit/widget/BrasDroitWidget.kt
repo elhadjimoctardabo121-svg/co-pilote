@@ -193,8 +193,7 @@ class BrasDroitWidget : GlanceAppWidget() {
             Spacer(GlanceModifier.height(6.dp))
             Prochain(d, contexte)
             if (taille.height >= MOYEN.height) {
-                Spacer(GlanceModifier.height(8.dp))
-                Chiffres(d)
+                Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) { Chiffres(d) }
             }
             if (taille.height >= GRAND.height) Liste(d)
             Spacer(GlanceModifier.defaultWeight())
@@ -266,24 +265,26 @@ class BrasDroitWidget : GlanceAppWidget() {
 
     @androidx.compose.runtime.Composable
     private fun Liste(d: Donnees) {
+        // Glance : 10 éléments au plus par colonne ; la liste a donc sa propre colonne (4 lignes au plus).
         val c = d.couleurs
-        Spacer(GlanceModifier.height(8.dp))
-        Text(
-            "RESTE AUJOURD'HUI",
-            style = TextStyle(color = ColorProvider(c.etiquette), fontSize = 10.sp, fontWeight = FontWeight.Bold),
-        )
-        if (d.lignes.isEmpty()) {
+        Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) {
             Text(
-                "Rien d'autre de prévu.",
-                style = TextStyle(color = ColorProvider(c.texte), fontSize = 13.sp),
+                "RESTE AUJOURD'HUI",
+                style = TextStyle(color = ColorProvider(c.etiquette), fontSize = 10.sp, fontWeight = FontWeight.Bold),
             )
-        }
-        d.lignes.forEach {
-            Text(
-                "${it.heure}  ${if (it.tache) "☐ " else ""}${it.titre}",
-                style = TextStyle(color = ColorProvider(c.texte), fontSize = 13.sp),
-                maxLines = 1,
-            )
+            if (d.lignes.isEmpty()) {
+                Text(
+                    "Rien d'autre de prévu.",
+                    style = TextStyle(color = ColorProvider(c.texte), fontSize = 13.sp),
+                )
+            }
+            d.lignes.forEach {
+                Text(
+                    "${it.heure}  ${if (it.tache) "☐ " else ""}${it.titre}",
+                    style = TextStyle(color = ColorProvider(c.texte), fontSize = 13.sp),
+                    maxLines = 1,
+                )
+            }
         }
     }
 
