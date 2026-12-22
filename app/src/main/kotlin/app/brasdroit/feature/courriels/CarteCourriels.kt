@@ -15,6 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -34,8 +37,15 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
     val etat by viewModel.etat.collectAsStateWithLifecycle()
     val lanceur =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-            r.data?.let(viewModel::apresConnexion)
+            viewModel.apresConnexion(r.data)
         }
+    var avertir by remember { mutableStateOf(false) }
+    if (avertir) {
+        AvantGoogle(onContinuer = {
+            avertir = false
+            lanceur.launch(viewModel.intentionConnexion())
+        }, onAnnuler = { avertir = false })
+    }
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
             Text(
@@ -57,9 +67,9 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
                             "demande, pour proposer des tâches. Rien n'est créé sans votre accord.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    Button(onClick = { lanceur.launch(viewModel.intentionConnexion()) }) { Text("Connecter Gmail") }
+                    Button(onClick = { avertir = true }) { Text("Connecter Gmail") }
                 }
-                EtatGmail.CONNECTE -> Connecte(etat, viewModel) { lanceur.launch(viewModel.intentionConnexion()) }
+                EtatGmail.CONNECTE -> Connecte(etat, viewModel) { avertir = true }
             }
             etat.message?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
         }

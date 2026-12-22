@@ -299,3 +299,9 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   cocher « paiement vu dans Wave / Orange Money », générer, envoyer par WhatsApp, registre exportable. Clé privée
   dans `cle-abonnement.properties` (hors de git, à sauvegarder). Numéros dans `local.properties` :
   `abonnement.paiement` et `abonnement.whatsapp`. Voir `docs/ABONNEMENT.md`.
+- 0.20.1 : **Connexion Gmail guidée** (retours d'utilisateurs qui n'arrivaient pas à ajouter leur compte). Le
+  projet Google est « En production » mais non validé : Google affiche l'alerte « Google n'a pas validé cette
+  application », où beaucoup s'arrêtaient. Avant d'ouvrir Google, une fenêtre explique le chemin (Paramètres
+  avancés → Accéder à CO-PILOTE (non sécurisé) → Continuer). Après un échec, un message précis : onglet fermé
+  (alerte ou limite de 100 utilisateurs), accès refusé, ou échange final raté. Avant, fermer l'onglet Google ne
+  donnait aucun message.

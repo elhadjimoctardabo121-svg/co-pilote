@@ -15,6 +15,7 @@ import app.brasdroit.gmail.EtatGmail
 import app.brasdroit.gmail.GmailAcces
 import app.brasdroit.gmail.GmailClient
 import app.brasdroit.gmail.GmailRefuse
+import app.brasdroit.gmail.ResultatConnexion
 import app.brasdroit.reglages.ReglagesDepot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -57,12 +58,11 @@ class CourrielsViewModel
 
         fun intentionConnexion(): Intent = acces.intentionConnexion()
 
-        fun apresConnexion(retour: Intent) {
+        /** Retour du navigateur ; [retour] vide quand l'onglet Google a été fermé avant la fin. */
+        fun apresConnexion(retour: Intent?) {
             viewModelScope.launch {
-                val adresse = acces.terminerConnexion(retour)
-                _etat.update {
-                    it.copy(message = if (adresse != null) null else CONNEXION_ECHOUEE)
-                }
+                val resultat = retour?.let { acces.terminerConnexion(it) } ?: ResultatConnexion.ANNULEE
+                _etat.update { it.copy(message = MessagesConnexion.apres(resultat)) }
             }
         }
 
@@ -119,12 +119,3 @@ class CourrielsViewModel
             const val MAX_MEMOIRE = 500
         }
     }
-
-/**
- * Tant que l'application n'est pas validée par Google, seuls 100 nouveaux utilisateurs peuvent se connecter ; au-delà,
- * Google affiche lui-même un refus et l'application ne reçoit qu'un échec : on le dit clairement.
- */
-private const val CONNEXION_ECHOUEE =
-    "La connexion à Gmail n'a pas abouti. Si Google a affiché « Cette application a atteint sa limite " +
-        "d'utilisateurs », c'est la limite de 100 utilisateurs tant que CO-PILOTE n'est pas validé par Google : " +
-        "l'agenda, les tâches et les rappels fonctionnent sans Gmail."

@@ -94,13 +94,13 @@ class GmailAcces
          * Termine la connexion avec la réponse du navigateur et renvoie l'adresse du compte ajouté, ou `null` en
          * cas d'échec ou d'annulation. L'adresse vient de Gmail lui-même (profil), jamais d'une saisie.
          */
-        suspend fun terminerConnexion(retour: Intent): String? {
+        suspend fun terminerConnexion(retour: Intent): ResultatConnexion {
             val reponse = AuthorizationResponse.fromIntent(retour)
             val erreur = AuthorizationException.fromIntent(retour)
             val nouvel = AuthState(reponse, erreur)
             if (reponse == null) {
-                Log.w(TAG, "Connexion non terminée (code ${erreur?.code})")
-                return null
+                Log.w(TAG, "Connexion non terminée (code ${erreur?.code}, ${erreur?.error})")
+                return if (erreur?.error == "access_denied") ResultatConnexion.REFUSEE else ResultatConnexion.ANNULEE
             }
             val ok =
                 suspendCancellableCoroutine { suite ->
@@ -111,11 +111,11 @@ class GmailAcces
                 }
             if (!ok) {
                 Log.w(TAG, "Échange de jetons refusé")
-                return null
+                return ResultatConnexion.ECHANGE_ECHOUE
             }
             val adresse = nouvel.accessToken?.let { adresseDe(it) } ?: "compte ${etats.size + 1}"
             garder(adresse, nouvel)
-            return adresse
+            return ResultatConnexion.REUSSIE
         }
 
         /** Jeton d'accès valable (renouvelé au besoin) pour [compte], ou `null` si la connexion est perdue. */
@@ -211,3 +211,17 @@ class GmailAcces
             const val DELAI_MS = 15_000
         }
     }
+
+/** Issue d'une tentative de connexion à Gmail, pour dire à l'utilisateur quoi faire. */
+enum class ResultatConnexion {
+    REUSSIE,
+
+    /** Onglet Google fermé avant la fin : souvent arrêté sur l'alerte « application non validée ». */
+    ANNULEE,
+
+    /** Google a refusé (accès non accordé, ou limite de 100 utilisateurs atteinte). */
+    REFUSEE,
+
+    /** Google a accepté mais l'échange final a échoué (réseau). */
+    ECHANGE_ECHOUE,
+}
