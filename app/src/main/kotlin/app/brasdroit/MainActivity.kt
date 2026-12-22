@@ -4,9 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.brasdroit.domain.reglages.Apparence
 import app.brasdroit.langage.MoteurLocal
 import app.brasdroit.navigation.NavigationPrincipale
+import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.ui.theme.BrasDroitTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -21,11 +26,20 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var moteur: MoteurLocal
 
+    @Inject lateinit var reglages: ReglagesDepot
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            BrasDroitTheme {
+            val r by reglages.flux.collectAsStateWithLifecycle()
+            val sombre =
+                when (r.apparence) {
+                    Apparence.SOMBRE -> true
+                    Apparence.CLAIRE -> false
+                    Apparence.SYSTEME -> isSystemInDarkTheme()
+                }
+            BrasDroitTheme(sombre = sombre) {
                 NavigationPrincipale()
             }
         }

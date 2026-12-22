@@ -10,31 +10,38 @@ import androidx.compose.ui.unit.dp
 
 private fun c(valeur: Long) = Color(valeur)
 
+/** Modèle A, version claire : fond beige, cartes blanches, bleu nuit pour l'action, orangé foncé pour l'urgence. */
 private val SchemaClair =
     lightColorScheme(
         primary = c(Palette.BLEU_NUIT),
         onPrimary = c(Palette.BLANC),
-        primaryContainer = c(Palette.BEIGE_SOUTENU),
-        onPrimaryContainer = c(Palette.BLEU_NUIT),
-        secondary = c(Palette.BLEU_NUIT_2),
+        primaryContainer = c(Palette.BLEU_NUIT),
+        onPrimaryContainer = c(Palette.BLANC),
+        secondary = c(Palette.MARRON),
         onSecondary = c(Palette.BLANC),
         secondaryContainer = c(Palette.BEIGE_SOUTENU),
         onSecondaryContainer = c(Palette.BLEU_NUIT),
+        tertiary = c(Palette.ORANGE_URGENT_CLAIR),
+        onTertiary = c(Palette.BLANC),
         background = c(Palette.BEIGE_CLAIR),
         onBackground = c(Palette.BLEU_NUIT),
         surface = c(Palette.BLANC),
         onSurface = c(Palette.BLEU_NUIT),
         surfaceVariant = c(Palette.BEIGE_SOUTENU),
-        onSurfaceVariant = c(Palette.BLEU_NUIT),
-        outline = c(Palette.BLEU_NUIT_2),
+        onSurfaceVariant = c(Palette.TEXTE_DOUX_CLAIR),
+        outline = c(Palette.CONTOUR_CLAIR),
+        outlineVariant = c(Palette.BEIGE_SOUTENU),
+        inverseSurface = c(Palette.BLEU_NUIT),
+        inverseOnSurface = c(Palette.BLANC),
+        inversePrimary = c(Palette.BEIGE_CLAIR),
         // Cartes et barres blanches sur fond beige : on neutralise les gris-violet par défaut de Material 3.
         surfaceBright = c(Palette.BLANC),
         surfaceDim = c(Palette.BEIGE_SOUTENU),
         surfaceContainerLowest = c(Palette.BLANC),
         surfaceContainerLow = c(Palette.BLANC),
-        surfaceContainer = c(Palette.BLANC),
         surfaceContainerHigh = c(Palette.BLANC),
         surfaceContainerHighest = c(Palette.BLANC),
+        surfaceContainer = c(Palette.BLANC),
     )
 
 /** Modèle A : fond bleu nuit, cartes bleu nuit clair, beige pour l'action principale, orangé pour l'urgence. */
@@ -100,7 +107,7 @@ object Espaces {
 
 @Composable
 fun BrasDroitTheme(
-    // Modèle A (21/12/2026) : l'application est toujours en bleu nuit, quel que soit le réglage du téléphone.
+    // Modèle A : sombre par défaut ; Réglages → Apparence permet la version claire.
     sombre: Boolean = true,
     contenu: @Composable () -> Unit,
 ) {

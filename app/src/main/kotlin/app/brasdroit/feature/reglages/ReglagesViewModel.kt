@@ -36,6 +36,9 @@ class ReglagesViewModel
 
         fun avance(minutes: Int) = appliquer("Avance refusée.") { it.copy(avanceMinutes = minutes) }
 
+        fun apparence(a: app.brasdroit.domain.reglages.Apparence) =
+            appliquer("Réglage refusé.") { it.copy(apparence = a) }
+
         fun relances(actives: Boolean) = appliquer("Réglage refusé.") { it.copy(relances = actives) }
 
         fun relanceMinutes(minutes: Int) = appliquer("Intervalle refusé.") { it.copy(relanceMinutes = minutes) }

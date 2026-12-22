@@ -144,11 +144,26 @@ private fun groupes(
                 LigneReglage("Relances", if (r.relances) "toutes les 30 min" else "coupées") { CarteRelances(r, vm) },
                 LigneReglage("Mode secrétaire", "") { CarteModeSecretaire() },
             ),
-    ) + autresGroupes(v)
+    ) + autresGroupes(r, vm, v)
 
-/** Comptes, voix et téléphone, données. */
-private fun autresGroupes(v: ValeursReglages): List<Pair<String, List<LigneReglage>>> =
+/** Affichage, comptes, voix et téléphone, données. */
+private fun autresGroupes(
+    r: Reglages,
+    vm: ReglagesViewModel,
+    v: ValeursReglages,
+): List<Pair<String, List<LigneReglage>>> =
     listOf(
+        "Affichage" to
+            listOf(
+                LigneReglage("Apparence", r.apparence.libelle) {
+                    app.brasdroit.feature.commun.Pastilles(
+                        app.brasdroit.domain.reglages.Apparence.entries,
+                        r.apparence,
+                        { it.libelle },
+                        vm::apparence,
+                    )
+                },
+            ),
         "Comptes et agendas" to
             listOfNotNull(
                 LigneReglage("Comptes Google et agenda par défaut", "") { CarteAgendaGoogle() },

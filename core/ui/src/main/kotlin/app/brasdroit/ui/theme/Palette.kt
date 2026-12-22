@@ -17,6 +17,12 @@ object Palette {
     const val TEXTE_DOUX: Long = 0xFFC9D2DE
     const val ORANGE_URGENT: Long = 0xFFF2B66D
 
+    /** Thème clair du modèle A : étiquettes marron, texte secondaire, contours, orangé foncé pour l'urgence. */
+    const val MARRON: Long = 0xFF5A4A2E
+    const val TEXTE_DOUX_CLAIR: Long = 0xFF4A5566
+    const val CONTOUR_CLAIR: Long = 0xFFB9A47D
+    const val ORANGE_URGENT_CLAIR: Long = 0xFF9A4F00
+
     /** Proposition de rouge brique pour le seul niveau « critique » : en attente de validation. */
     const val CRITIQUE_PROPOSE: Long = 0xFFA63D2F
 
@@ -34,6 +40,12 @@ object Palette {
             Triple("sombre : carte / texte doux", BLEU_NUIT_2, TEXTE_DOUX),
             Triple("sombre : carte / urgent", BLEU_NUIT_2, ORANGE_URGENT),
             Triple("sombre : urgent / texte", ORANGE_URGENT, BLEU_NUIT),
+            Triple("clair : carte / étiquette", BLANC, MARRON),
+            Triple("clair : fond / étiquette", BEIGE_CLAIR, MARRON),
+            Triple("clair : carte / texte doux", BLANC, TEXTE_DOUX_CLAIR),
+            Triple("clair : carte / urgent", BLANC, ORANGE_URGENT_CLAIR),
+            Triple("clair : fond / urgent", BEIGE_CLAIR, ORANGE_URGENT_CLAIR),
+            Triple("clair : urgent / texte", ORANGE_URGENT_CLAIR, BLANC),
             Triple("critique proposé / blanc", CRITIQUE_PROPOSE, BLANC),
         )
 }

@@ -30,6 +30,8 @@ data class Reglages(
     /** Heures de silence la nuit : ni point de contrôle, ni relance, ni annonce d'e-mails. */
     val silenceDebut: LocalTime = LocalTime.of(22, 0),
     val silenceFin: LocalTime = LocalTime.of(6, 0),
+    /** Apparence de l'application : sombre (par défaut), claire, ou comme le téléphone. */
+    val apparence: Apparence = Apparence.SOMBRE,
 ) {
     init {
         require(avanceMinutes in AVANCE_MIN..AVANCE_MAX) { "L'avance va de $AVANCE_MIN à $AVANCE_MAX minutes." }
@@ -80,6 +82,7 @@ data class Reglages(
             add("finreunion=$finReunion")
             add("silence_debut=$silenceDebut")
             add("silence_fin=$silenceFin")
+            add("apparence=${apparence.name}")
             plages.forEach { add("plage=${nettoye(it.nom)}|${it.debut}|${it.fin}") }
         }.joinToString("\n")
 
@@ -116,6 +119,7 @@ data class Reglages(
                 finReunion = oui(valeur("finreunion"), defauts.finReunion),
                 silenceDebut = heureOu(valeur("silence_debut"), defauts.silenceDebut),
                 silenceFin = heureOu(valeur("silence_fin"), defauts.silenceFin),
+                apparence = Apparence.lire(valeur("apparence")),
                 courrielMinutes = entier(valeur("courriel"), COURRIEL_MIN..COURRIEL_MAX, 0) ?: defauts.courrielMinutes,
                 verificationHeures = entier(valeur("verification"), 0..VERIFICATION_MAX) ?: defauts.verificationHeures,
                 relanceMinutes =
@@ -158,5 +162,19 @@ data class Reglages(
             val fin = heure(morceaux[2]) ?: return null
             return if (debut == fin) null else PlageProtegee(morceaux[0], debut, fin)
         }
+    }
+}
+
+/** Sombre (bleu nuit, par défaut), claire (beige), ou comme le réglage du téléphone. */
+enum class Apparence(
+    val libelle: String,
+) {
+    SOMBRE("Sombre"),
+    CLAIRE("Claire"),
+    SYSTEME("Comme le téléphone"),
+    ;
+
+    companion object {
+        fun lire(texte: String?): Apparence = entries.firstOrNull { it.name == texte } ?: SOMBRE
     }
 }

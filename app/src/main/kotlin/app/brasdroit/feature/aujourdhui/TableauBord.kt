@@ -153,7 +153,7 @@ fun CarteProchainA(
                 "PROCHAIN RENDEZ-VOUS",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color(MARRON),
+                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
             )
             if (p == null) {
                 Text(
@@ -257,4 +257,3 @@ fun dureeCourte(d: Duration): String {
 private const val HEURE_MATIN = 5
 private const val HEURE_SOIR = 18
 private const val MINUTES_PAR_HEURE = 60
-private const val MARRON = 0xFF5A4A2E
