@@ -72,6 +72,16 @@ class CalendrierViewModel
         private val mois = MutableStateFlow(YearMonth.from(aujourdhui))
         private val jour = MutableStateFlow(aujourdhui)
         private val _message = MutableStateFlow<String?>(null)
+
+        // L'abonnement à l'agenda du téléphone attend l'autorisation : on se réabonne dès qu'elle est donnée.
+        private val autorisation = MutableStateFlow(agenda.autorise())
+
+        /** Après la fenêtre d'autorisation : relit l'agenda et lance une synchronisation. */
+        fun autorisationChangee() {
+            autorisation.value = agenda.autorise()
+            agenda.synchroniser()
+        }
+
         private val _journee = MutableStateFlow<String?>(null)
 
         /** Réponse du bouton « Ma journée » (déplacé ici depuis l'écran Aujourd'hui). */
@@ -98,7 +108,7 @@ class CalendrierViewModel
                 jour,
                 taches.actives(),
                 mois.flatMapLatest { notes.entre(it.atDay(1), it.atEndOfMonth()) },
-                agenda.changements().onStart { emit(Unit) },
+                autorisation.flatMapLatest { agenda.changements().onStart { emit(Unit) } },
             ) { m, j, actives, notesDuMois, _ ->
                 val echeances =
                     actives.mapNotNull { t ->
