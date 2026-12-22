@@ -259,3 +259,15 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   après chaque création ou modification. (La carte « Connecter vos agendas » et le bouton « Agendas » du
   Calendrier, ajoutés un moment, ont été retirés : l'agenda était déjà pris en charge.)
 - **Mode secrétaire** actif dès l'installation (activé une fois sur les téléphones déjà installés).
+
+# Version 0.19.0 — logo drapeau, thèmes clair et sombre, nouveau widget (22/12/2026)
+- **Logo** : le cadran de la montre est le drapeau du Sénégal (vert, jaune, rouge, étoile verte au
+  centre, aiguille bleu nuit) ; icônes, monochrome et image Play Store refaites. (Exception voulue à la
+  règle « pas de vert », limitée au logo.)
+- **Apparence** : Réglages → Affichage → Apparence : sombre (par défaut), claire, ou comme le téléphone.
+  Version claire du modèle A : fond beige, cartes blanches, bleu nuit pour l'action, orangé foncé pour
+  l'urgence ; contrastes vérifiés par test.
+- **Widget** (modèle A, suit l'apparence) : date ; ce qui est en cours ou vient ensuite (carte beige) ;
+  chiffres du jour (rendez-vous, tâches, urgentes, temps libre) ; ce qui reste aujourd'hui (grand
+  format) ; trois boutons : « Parler » (ouvre CO-PILOTE et lance l'écoute), « + Événement » (ouvre la
+  carte Ajouter un événement), « Concentration » (une heure, ou « Reprendre »).

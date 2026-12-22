@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +57,7 @@ import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.feature.courriels.CarteCourriels
 import app.brasdroit.feature.demarrage.AssistantAuPremierLancement
 import app.brasdroit.feature.demarrage.AssistantAutorisations
+import app.brasdroit.feature.enregistreur.CarteAjoutEvenement
 import app.brasdroit.feature.enregistreur.EnregistreurViewModel
 import app.brasdroit.feature.questions.CarteQuestions
 import app.brasdroit.ui.theme.Espaces
@@ -86,6 +89,8 @@ fun EcranAujourdhui(
 
     var detail by remember { mutableStateOf(false) }
     var cloche by remember { mutableStateOf(false) }
+    val liste = rememberLazyListState()
+    DemandeDuWidget(pont, liste)
     Box(modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l)) {
         val e = etat
         if (e == null) {
@@ -93,9 +98,12 @@ fun EcranAujourdhui(
         } else {
             val zone = viewModel.parametres.zone
             val points = pointsARegler(e, ecriture, pont.etat.modele)
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.m), modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(Espaces.m),
+                modifier = Modifier.fillMaxSize(),
+                state = liste,
+            ) {
                 item { EnTeteA(e) { cloche = true } }
-                // Toucher l'encadré ouvre la liste de tout ce qu'il faut pour que l'application fonctionne.
                 item { LigneARegler(points, detail) { detail = true } }
                 item { CarteProchainA(e, zone) }
                 item { Chiffres(chiffresDuJour(e, zone)) }
@@ -105,10 +113,7 @@ fun EcranAujourdhui(
                 item { CarteNotesDuJour() }
                 if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
                 item { CarteQuestions(onQuestion = pont.actions.onCommande) }
-                item {
-                    app.brasdroit.feature.enregistreur
-                        .CarteAjoutEvenement(pont.actions.onCommande)
-                }
+                item { CarteAjoutEvenement(pont.actions.onCommande) }
                 item { Spacer(Modifier.size(120.dp)) }
             }
             if (detail) {
@@ -580,4 +585,23 @@ private fun ReglagesNecessaires(
     onFermer: () -> Unit,
 ) {
     AssistantAutorisations(onFermer = onFermer, enPlus = { ReglagesDeLApplication(e, ecriture, pont, onAgenda) })
+}
+
+/** Le widget a demandé de parler (micro) ou d'ajouter un événement (on descend jusqu'à la carte). */
+@Composable
+private fun DemandeDuWidget(
+    pont: PontVocal,
+    liste: androidx.compose.foundation.lazy.LazyListState,
+    vm: app.brasdroit.widget.WidgetViewModel = hiltViewModel(),
+) {
+    val demande by vm.demande.collectAsStateWithLifecycle()
+    LaunchedEffect(demande) {
+        when (demande) {
+            app.brasdroit.widget.DemandesWidget.MICRO -> pont.surMicro()
+            app.brasdroit.widget.DemandesWidget.EVENEMENT ->
+                liste.animateScrollToItem((liste.layoutInfo.totalItemsCount - 2).coerceAtLeast(0))
+            else -> return@LaunchedEffect
+        }
+        vm.traitee()
+    }
 }

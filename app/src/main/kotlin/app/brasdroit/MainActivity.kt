@@ -1,5 +1,6 @@
 package app.brasdroit
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +14,7 @@ import app.brasdroit.langage.MoteurLocal
 import app.brasdroit.navigation.NavigationPrincipale
 import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.ui.theme.BrasDroitTheme
+import app.brasdroit.widget.DemandesWidget
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +30,12 @@ class MainActivity : ComponentActivity() {
 
     @Inject lateinit var reglages: ReglagesDepot
 
+    @Inject lateinit var demandes: DemandesWidget
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        demandes.recevoir(intent?.getStringExtra(DemandesWidget.CLE))
         setContent {
             val r by reglages.flux.collectAsStateWithLifecycle()
             val sombre =
@@ -43,6 +48,12 @@ class MainActivity : ComponentActivity() {
                 NavigationPrincipale()
             }
         }
+    }
+
+    /** Le widget rouvre l'application déjà ouverte : sa demande (parler, ajouter un événement) est transmise. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        demandes.recevoir(intent.getStringExtra(DemandesWidget.CLE))
     }
 
     override fun onStart() {

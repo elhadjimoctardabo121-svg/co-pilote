@@ -1,6 +1,8 @@
 package app.brasdroit.widget
 
 import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -12,24 +14,26 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
-import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -40,13 +44,17 @@ import app.brasdroit.domain.modes.Mode
 import app.brasdroit.domain.modes.Modes
 import app.brasdroit.domain.modes.VueRapide
 import app.brasdroit.domain.modes.Widget
+import app.brasdroit.domain.reglages.Apparence
 import app.brasdroit.modes.ModeDepot
 import app.brasdroit.rappels.PlanDuJour
+import app.brasdroit.reglages.ReglagesDepot
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -54,26 +62,66 @@ interface WidgetEntree {
     fun plans(): PlanDuJour
 
     fun modes(): ModeDepot
+
+    fun reglages(): ReglagesDepot
 }
 
 private val NUIT = Color(0xFF16263B)
-private val BLANC = Color(0xFFFFFFFF)
-private val BEIGE = Color(0xFFF3EBDD)
-private val BEIGE_FONCE = Color(0xFFE6D8BF)
-private val ENCRE = Color(0xFF0E1A2B)
+
+/** Couleurs du widget, selon l'apparence choisie dans l'application (sombre par défaut). */
+private class Couleurs(
+    val fond: Color,
+    val carte: Color,
+    val texte: Color,
+    val doux: Color,
+    val etiquette: Color,
+    val accent: Color,
+    val surAccent: Color,
+    val urgent: Color,
+)
+
+private val SOMBRE =
+    Couleurs(
+        fond = Color(0xFF0E1A2B),
+        carte = Color(0xFF16263B),
+        texte = Color(0xFFFFFFFF),
+        doux = Color(0xFFC9D2DE),
+        etiquette = Color(0xFFE6D8BF),
+        accent = Color(0xFFF3EBDD),
+        surAccent = Color(0xFF0E1A2B),
+        urgent = Color(0xFFF2B66D),
+    )
+
+private val CLAIRE =
+    Couleurs(
+        fond = Color(0xFFF3EBDD),
+        carte = Color(0xFFFFFFFF),
+        texte = Color(0xFF0E1A2B),
+        doux = Color(0xFF4A5566),
+        etiquette = Color(0xFF5A4A2E),
+        accent = Color(0xFF0E1A2B),
+        surAccent = Color(0xFFFFFFFF),
+        urgent = Color(0xFF9A4F00),
+    )
 
 /** Ce que le widget sait au moment de se dessiner. */
 private class Donnees(
+    val date: String,
     val vue: VueRapide?,
     val mode: Mode,
     val libelleMode: String,
     val lignes: List<LigneWidget>,
+    val chiffres: List<Pair<String, String>>,
+    val urgentes: Int,
+    val couleurs: Couleurs,
 )
 
-/** Widget d'accueil : ce qui est en cours ou à venir, la charge de la journée et le mode, en un coup d'œil. */
+/**
+ * Widget d'accueil (modèle A) : la date, ce qui est en cours ou vient ensuite, les chiffres du jour, ce qui reste,
+ * et trois gestes : parler à CO-PILOTE, ajouter un événement, une heure de concentration.
+ */
 class BrasDroitWidget : GlanceAppWidget() {
-    /** Deux présentations : le petit bandeau, et le grand widget qui ajoute la liste de ce qui reste aujourd'hui. */
-    override val sizeMode = SizeMode.Responsive(setOf(PETIT, GRAND))
+    override val sizeMode = SizeMode.Responsive(setOf(PETIT, MOYEN, GRAND))
 
     override suspend fun provideGlance(
         context: Context,
@@ -84,7 +132,7 @@ class BrasDroitWidget : GlanceAppWidget() {
         provideContent {
             val compteur by modes.rafraichissements.collectAsState()
             val donnees by produceState<Donnees?>(null, compteur) { value = charger(context) }
-            donnees?.let { Contenu(it) }
+            donnees?.let { Contenu(it, context) }
         }
     }
 
@@ -94,83 +142,220 @@ class BrasDroitWidget : GlanceAppWidget() {
         val zone = entree.plans().parametres.zone
         val actif = entree.modes().actif
         val mode = Modes.effectif(actif, maintenant)
-        val plan = runCatching { entree.plans().calculer(maintenant).plan }.getOrNull()
-        val vue = plan?.let { Widget.vue(it, maintenant, zone) }
-        val lignes = plan?.let { Widget.agenda(it, maintenant, zone, LIGNES_MAX) }.orEmpty()
-        return Donnees(vue, mode, Modes.libelle(mode, actif.jusqua.takeIf { mode != Mode.NORMAL }, zone), lignes)
+        val jour = runCatching { entree.plans().calculer(maintenant) }.getOrNull()
+        val plan = jour?.plan
+        val urgentes = jour?.taches?.count { it.importance >= IMPORTANCE_URGENTE } ?: 0
+        val libre = plan?.creneauxLibres?.filter { it.fin.isAfter(maintenant) }?.sumOf { it.minutes } ?: 0L
+        val chiffres =
+            listOf(
+                "${plan?.evenements?.count { !it.toutLaJournee } ?: 0}" to "rdv",
+                "${jour?.taches?.size ?: 0}" to "tâches",
+                "$urgentes" to "urgentes",
+                (if (libre >= MINUTES_HEURE) "${libre / MINUTES_HEURE} h" else "$libre min") to "libre",
+            )
+        return Donnees(
+            date =
+                maintenant
+                    .atZone(
+                        zone,
+                    ).format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH))
+                    .uppercase(Locale.FRENCH),
+            vue = plan?.let { Widget.vue(it, maintenant, zone) },
+            mode = mode,
+            libelleMode = Modes.libelle(mode, actif.jusqua.takeIf { mode != Mode.NORMAL }, zone),
+            lignes = plan?.let { Widget.agenda(it, maintenant, zone, LIGNES_MAX) }.orEmpty(),
+            chiffres = chiffres,
+            urgentes = urgentes,
+            couleurs = couleurs(contexte, entree.reglages().actuels.apparence),
+        )
     }
 
     @androidx.compose.runtime.Composable
-    private fun Liste(lignes: List<LigneWidget>) {
-        Spacer(GlanceModifier.height(8.dp))
-        Text("Reste aujourd'hui", style = TextStyle(color = ColorProvider(BEIGE_FONCE), fontSize = 12.sp))
-        if (lignes.isEmpty()) {
-            Text("Rien d'autre de prévu.", style = TextStyle(color = ColorProvider(BLANC), fontSize = 13.sp))
+    private fun Contenu(
+        d: Donnees,
+        contexte: Context,
+    ) {
+        val c = d.couleurs
+        val taille = LocalSize.current
+        Column(
+            modifier =
+                GlanceModifier
+                    .fillMaxSize()
+                    .background(
+                        ColorProvider(c.fond),
+                    ).cornerRadius(20.dp)
+                    .padding(12.dp),
+        ) {
+            Text(
+                d.date,
+                style = TextStyle(color = ColorProvider(c.etiquette), fontSize = 11.sp, fontWeight = FontWeight.Bold),
+            )
+            Spacer(GlanceModifier.height(6.dp))
+            Prochain(d, contexte)
+            if (taille.height >= MOYEN.height) {
+                Spacer(GlanceModifier.height(8.dp))
+                Chiffres(d)
+            }
+            if (taille.height >= GRAND.height) Liste(d)
+            Spacer(GlanceModifier.defaultWeight())
+            Gestes(d, contexte)
         }
-        lignes.forEach {
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Prochain(
+        d: Donnees,
+        contexte: Context,
+    ) {
+        val c = d.couleurs
+        Column(
+            modifier =
+                GlanceModifier
+                    .fillMaxWidth()
+                    .background(ColorProvider(c.accent))
+                    .cornerRadius(16.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .clickable(actionStartActivity(ouvrir(contexte, null))),
+        ) {
+            Text(
+                (d.vue?.etiquette ?: "CO-PILOTE").uppercase(Locale.FRENCH),
+                style = TextStyle(color = ColorProvider(c.surAccent), fontSize = 10.sp, fontWeight = FontWeight.Bold),
+            )
+            Text(
+                d.vue?.titre ?: "Ouvrez l'application",
+                style = TextStyle(color = ColorProvider(c.surAccent), fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                maxLines = 2,
+            )
+            d.vue?.heure?.takeIf { it.isNotBlank() }?.let {
+                Text(it, style = TextStyle(color = ColorProvider(c.surAccent), fontSize = 12.sp), maxLines = 1)
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Chiffres(d: Donnees) {
+        val c = d.couleurs
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            d.chiffres.forEachIndexed { i, (valeur, libelle) ->
+                val urgent = i == 2 && d.urgentes > 0
+                Column(
+                    modifier =
+                        GlanceModifier
+                            .defaultWeight()
+                            .background(
+                                ColorProvider(c.carte),
+                            ).cornerRadius(12.dp)
+                            .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        valeur,
+                        style =
+                            TextStyle(
+                                color = ColorProvider(if (urgent) c.urgent else c.texte),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                    )
+                    Text(libelle, style = TextStyle(color = ColorProvider(c.doux), fontSize = 10.sp))
+                }
+                if (i < d.chiffres.lastIndex) Spacer(GlanceModifier.width(4.dp))
+            }
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Liste(d: Donnees) {
+        val c = d.couleurs
+        Spacer(GlanceModifier.height(8.dp))
+        Text(
+            "RESTE AUJOURD'HUI",
+            style = TextStyle(color = ColorProvider(c.etiquette), fontSize = 10.sp, fontWeight = FontWeight.Bold),
+        )
+        if (d.lignes.isEmpty()) {
+            Text(
+                "Rien d'autre de prévu.",
+                style = TextStyle(color = ColorProvider(c.texte), fontSize = 13.sp),
+            )
+        }
+        d.lignes.forEach {
             Text(
                 "${it.heure}  ${if (it.tache) "☐ " else ""}${it.titre}",
-                style = TextStyle(color = ColorProvider(BLANC), fontSize = 13.sp),
+                style = TextStyle(color = ColorProvider(c.texte), fontSize = 13.sp),
                 maxLines = 1,
             )
         }
     }
 
     @androidx.compose.runtime.Composable
-    private fun Contenu(d: Donnees) {
-        Column(
+    private fun Gestes(
+        d: Donnees,
+        contexte: Context,
+    ) {
+        val c = d.couleurs
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Bouton("🎙 Parler", c.accent, c.surAccent, actionStartActivity(ouvrir(contexte, DemandesWidget.MICRO)))
+            Spacer(GlanceModifier.width(6.dp))
+            Bouton("+ Événement", c.carte, c.texte, actionStartActivity(ouvrir(contexte, DemandesWidget.EVENEMENT)))
+            Spacer(GlanceModifier.width(6.dp))
+            Bouton(
+                if (d.mode == Mode.NORMAL) "Concentration" else "Reprendre",
+                c.carte,
+                c.texte,
+                actionRunCallback<BasculerMode>(),
+            )
+        }
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun RowScope.Bouton(
+        texte: String,
+        fond: Color,
+        encre: Color,
+        action: androidx.glance.action.Action,
+    ) {
+        Text(
+            texte,
+            style = TextStyle(color = ColorProvider(encre), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
             modifier =
                 GlanceModifier
-                    .fillMaxSize()
-                    .background(ColorProvider(NUIT))
-                    .cornerRadius(16.dp)
-                    .padding(12.dp),
-        ) {
-            Column(modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity<MainActivity>())) {
-                Text(
-                    d.vue?.etiquette ?: "CO-PILOTE",
-                    style = TextStyle(color = ColorProvider(BEIGE_FONCE), fontSize = 12.sp),
-                )
-                Text(
-                    d.vue?.titre ?: "Ouvrez l'application",
-                    style = TextStyle(color = ColorProvider(BLANC), fontSize = 16.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 2,
-                )
-                d.vue?.let {
-                    Text(
-                        listOf(it.heure, it.charge).filter { s -> s.isNotBlank() }.joinToString(" · "),
-                        style = TextStyle(color = ColorProvider(BEIGE), fontSize = 13.sp),
-                        maxLines = 1,
-                    )
-                }
-            }
-            if (LocalSize.current.height >= GRAND.height) Liste(d.lignes)
-            Spacer(GlanceModifier.height(8.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    d.libelleMode,
-                    style = TextStyle(color = ColorProvider(BEIGE), fontSize = 12.sp),
-                    modifier = GlanceModifier.defaultWeight(),
-                    maxLines = 1,
-                )
-                Text(
-                    if (d.mode == Mode.NORMAL) "Concentration 1 h" else "Reprendre",
-                    style = TextStyle(color = ColorProvider(ENCRE), fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                    modifier =
-                        GlanceModifier
-                            .background(ColorProvider(BEIGE_FONCE))
-                            .cornerRadius(12.dp)
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .clickable(actionRunCallback<BasculerMode>()),
-                )
-            }
-        }
+                    .defaultWeight()
+                    .background(ColorProvider(fond))
+                    .cornerRadius(14.dp)
+                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                    .clickable(action),
+        )
     }
 }
 
+private fun ouvrir(
+    contexte: Context,
+    demande: String?,
+): Intent =
+    Intent(contexte, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        .also { if (demande != null) it.putExtra(DemandesWidget.CLE, demande) }
+
+private fun couleurs(
+    contexte: Context,
+    apparence: Apparence,
+): Couleurs =
+    when (apparence) {
+        Apparence.SOMBRE -> SOMBRE
+        Apparence.CLAIRE -> CLAIRE
+        Apparence.SYSTEME -> {
+            val nuit = contexte.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            if (nuit == Configuration.UI_MODE_NIGHT_YES) SOMBRE else CLAIRE
+        }
+    }
+
 private val PETIT = DpSize(250.dp, 110.dp)
-private val GRAND = DpSize(250.dp, 250.dp)
-private const val LIGNES_MAX = 5
+private val MOYEN = DpSize(250.dp, 180.dp)
+private val GRAND = DpSize(250.dp, 280.dp)
+private const val LIGNES_MAX = 4
+private const val IMPORTANCE_URGENTE = 4
+private const val MINUTES_HEURE = 60L
 
 /** Bouton du widget : bascule entre le mode normal et une heure de concentration. */
 class BasculerMode : ActionCallback {

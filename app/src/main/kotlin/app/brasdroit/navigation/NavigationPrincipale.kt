@@ -7,9 +7,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -36,7 +38,11 @@ private val ONGLETS =
 
 /** Agenda complet et E-mails arriveront dans les phases suivantes. */
 @Composable
-fun NavigationPrincipale() {
+fun NavigationPrincipale(
+    widget: app.brasdroit.widget.WidgetViewModel =
+        androidx.hilt.navigation.compose
+            .hiltViewModel(),
+) {
     val nav = rememberNavController()
     val routeCourante =
         nav
@@ -44,6 +50,16 @@ fun NavigationPrincipale() {
             .value
             ?.destination
             ?.route
+    // Demande du widget (parler, ajouter un événement) : elle se traite sur l'écran Aujourd'hui.
+    val demande by widget.demande.collectAsStateWithLifecycle()
+    LaunchedEffect(demande) {
+        if (demande != null && routeCourante != Routes.AUJOURDHUI) {
+            nav.navigate(Routes.AUJOURDHUI) {
+                popUpTo(Routes.AUJOURDHUI)
+                launchSingleTop = true
+            }
+        }
+    }
     Scaffold(
         bottomBar = {
             NavigationBar {
