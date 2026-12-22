@@ -45,7 +45,7 @@ fun GardienAbonnement(vm: AbonnementViewModel = hiltViewModel()) {
             title = { Text("Réservé aux abonnés") },
             text = {
                 Text(
-                    "${f.libelle} fait partie de l'abonnement CO-PILOTE (${Formule.MOIS.prix} par mois). " +
+                    "${f.libelle} : inclus dans l'abonnement CO-PILOTE (${Formule.MOIS.prix} par mois). " +
                         "Vos données, l'agenda, les tâches, les notes et les rappels restent accessibles.",
                 )
             },
