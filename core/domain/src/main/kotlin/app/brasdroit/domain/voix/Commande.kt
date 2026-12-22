@@ -168,6 +168,9 @@ enum class Periode(
     SEMAINE("cette semaine"),
     SEMAINE_PROCHAINE("la semaine prochaine"),
     MOIS("ce mois-ci"),
+    HIER("hier"),
+    SEMAINE_DERNIERE("la semaine dernière"),
+    MOIS_PROCHAIN("le mois prochain"),
     ;
 
     /** Premier jour compris et premier jour exclu. */
@@ -179,6 +182,9 @@ enum class Periode(
             SEMAINE -> lundi to lundi.plusDays(JOURS_PAR_SEMAINE)
             SEMAINE_PROCHAINE -> lundi.plusDays(JOURS_PAR_SEMAINE) to lundi.plusDays(2 * JOURS_PAR_SEMAINE)
             MOIS -> aujourdhui.withDayOfMonth(1) to aujourdhui.withDayOfMonth(1).plusMonths(1)
+            HIER -> aujourdhui.minusDays(1) to aujourdhui
+            SEMAINE_DERNIERE -> lundi.minusDays(JOURS_PAR_SEMAINE) to lundi
+            MOIS_PROCHAIN -> aujourdhui.withDayOfMonth(1).plusMonths(1) to aujourdhui.withDayOfMonth(1).plusMonths(2)
         }
     }
 

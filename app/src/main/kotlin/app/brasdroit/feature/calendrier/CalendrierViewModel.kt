@@ -44,7 +44,7 @@ data class EtatCalendrier(
     val mois: YearMonth,
     val jour: LocalDate,
     val aujourdhui: LocalDate,
-    /** Jours du mois ayant une tâche à échéance ou une note. */
+    /** Jours du mois ayant un événement, une tâche à échéance ou une note. */
     val marques: Set<LocalDate>,
     val evenements: List<Evenement>,
     val taches: List<Tache>,
@@ -118,6 +118,7 @@ class CalendrierViewModel
                             ?.let { it to t }
                     }
                 val evenements = withContext(Dispatchers.IO) { agenda.evenements(j, zone) }
+                val joursAgenda = withContext(Dispatchers.IO) { agenda.joursOccupes(m, zone) }
                 val debutDuJour = j.atStartOfDay(zone).toInstant()
                 val finDuJour = j.plusDays(1).atStartOfDay(zone).toInstant()
                 EtatCalendrier(
@@ -125,7 +126,7 @@ class CalendrierViewModel
                     jour = j,
                     aujourdhui = aujourdhui,
                     marques =
-                        (echeances.map { it.first } + notesDuMois.map { it.jour })
+                        (echeances.map { it.first } + notesDuMois.map { it.jour } + joursAgenda)
                             .filter {
                                 YearMonth.from(it) ==
                                     m

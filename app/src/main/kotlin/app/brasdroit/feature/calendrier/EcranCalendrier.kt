@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
@@ -263,7 +264,14 @@ private fun Jour(
                 color = encre,
                 fontWeight = if (date == e.aujourdhui) FontWeight.ExtraBold else FontWeight.Normal,
             )
-            Text(if (marque) "•" else " ", color = encre, style = MaterialTheme.typography.labelSmall)
+            // Point bien visible sous le numéro : il y a au moins un événement, une tâche ou une note ce jour-là.
+            Box(
+                Modifier
+                    .padding(top = 2.dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(if (marque) pointDuJour(choisi) else androidx.compose.ui.graphics.Color.Transparent),
+            )
         }
     }
 }
@@ -331,3 +339,7 @@ private fun LigneEvenement(
         }
     }
 }
+
+@Composable
+private fun pointDuJour(choisi: Boolean) =
+    if (choisi) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary

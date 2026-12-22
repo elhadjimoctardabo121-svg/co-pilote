@@ -278,3 +278,12 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   bouton stop étaient sans effet : la dictée ne s'arrêtait qu'au bout de 5 minutes. Désormais la carte affiche
   seule sa dictée, et tout bouton « Terminer » ou stop l'arrête et envoie le texte à la carte. Une même pause
   n'entraîne plus deux relances du moteur. « 10:00 » (forme écrite par Android) est compris comme 10 h.
+- 0.19.4 : **Calendrier** — les points sous les numéros de jour marquent aussi les événements de l'agenda
+  (Google Agenda compris, événements de plusieurs jours inclus), plus seulement les tâches et les notes ; point
+  rond de 6 dp, bien visible. **Banque des 2 100 questions** — bilan : 56 ont une règle précise, 2 044 passent
+  par la recherche dans l'agenda, les tâches et les notes. Cette recherche comprend désormais « hier », « la
+  semaine dernière » et « le mois prochain » ; le singulier et le pluriel se rejoignent aussi pour les mots
+  courts (« dons »/« don », « canaux »/« canal », « travaux »/« travail ») ; les sigles TD, TP, CV, RH… sont
+  gardés ; les verbes passe-partout (« respecter », « prévoir »…) pèsent moitié moins que le sujet. Une question
+  sans sujet (« qui dois-je rencontrer cette semaine ? ») liste tout ce qui est prévu sur la période. Un test
+  vérifie, pour chacune des 2 044 questions, qu'une note sur son sujet est retrouvée parmi 40 autres.

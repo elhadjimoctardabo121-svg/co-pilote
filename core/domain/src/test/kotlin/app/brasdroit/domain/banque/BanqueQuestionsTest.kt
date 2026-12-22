@@ -75,4 +75,71 @@ class BanqueQuestionsTest {
             } as QuestionOuverte
         assertEquals(Periode.SEMAINE, q.periode)
     }
+
+    private val ouvertes by lazy {
+        BanqueQuestions.toutes.mapNotNull { q ->
+            (runBlocking { Interprete.interpreter(q.question, null).commande } as? QuestionOuverte)?.let { q to it }
+        }
+    }
+
+    @Test
+    fun `chaque question dit son sujet ou sa periode`() {
+        val vides =
+            ouvertes.filter { (_, o) -> QuestionsOuvertes.motsSujet(o.mots).isEmpty() && o.periode == null }
+        assertTrue(vides.joinToString("\n") { it.first.question }, vides.isEmpty())
+    }
+
+    /**
+     * Pour chacune des questions traitées par la recherche générale : une note sur son sujet, écrite au singulier
+     * ou au pluriel, noyée parmi 40 autres, doit être retrouvée (sauf si une autre note partage plus de mots).
+     */
+    @Test
+    fun `chaque question retrouve ce qui a ete note sur son sujet`() {
+        val sujets = ouvertes.map { (_, o) -> QuestionsOuvertes.motsSujet(o.mots).ifEmpty { o.mots } }
+        val manquees =
+            ouvertes.withIndex().filter { (i, paire) ->
+                val (_, o) = paire
+                val cible = Trouvaille("note", "À voir : ${autreNombre(sujets[i].first())} avec Fatou Diop", null)
+                val autres =
+                    (1..40)
+                        .map { k -> sujets[(i + k * 37) % sujets.size] }
+                        .filter { it.first() != sujets[i].first() }
+                        .map { Trouvaille("note", it.joinToString(" "), null) }
+                val retenues = QuestionsOuvertes.meilleures(o.mots, autres + cible)
+                val mieux =
+                    retenues.isNotEmpty() &&
+                        QuestionsOuvertes.score(o.mots, retenues.first().texte) >
+                        QuestionsOuvertes.score(o.mots, cible.texte)
+                cible !in retenues && !mieux
+            }
+        assertTrue(manquees.joinToString("\n") { it.value.first.question }, manquees.isEmpty())
+        assertTrue(ouvertes.size > 2000)
+    }
+
+    @Test
+    fun `hier, la semaine derniere et le mois prochain sont compris`() {
+        fun periode(t: String) = (runBlocking { Interprete.interpreter(t, null).commande } as QuestionOuverte).periode
+        assertEquals(Periode.HIER, periode("Quelles notes de chantier ai-je prises hier ?"))
+        assertEquals(Periode.SEMAINE_DERNIERE, periode("Quels clients ai-je vus la semaine dernière ?"))
+        assertEquals(Periode.MOIS_PROCHAIN, periode("Quelles factures arrivent à échéance le mois prochain ?"))
+        val lundi = LocalDate.of(2026, 12, 21)
+        assertEquals(LocalDate.of(2026, 12, 14) to lundi, Periode.SEMAINE_DERNIERE.bornes(lundi.plusDays(2)))
+    }
+
+    @Test
+    fun `singulier et pluriel se rejoignent, sigles compris`() {
+        listOf("dons" to "don", "sols" to "sol", "canaux" to "canal", "travaux" to "travail", "reunions" to "reunion")
+            .forEach { (a, b) -> assertEquals(a, QuestionsOuvertes.racine(a), QuestionsOuvertes.racine(b)) }
+        assertTrue(QuestionsOuvertes.motsCles("quels td ou tp ont lieu").containsAll(listOf("td", "tp")))
+    }
+
+    private fun autreNombre(mot: String) =
+        when {
+            mot.length <= 3 -> mot
+            mot == "travaux" -> "travail"
+            mot.endsWith("aux") -> mot.dropLast(3) + "al"
+            mot.endsWith("ss") || mot.endsWith("ix") -> mot
+            mot.endsWith("s") || mot.endsWith("x") -> mot.dropLast(1)
+            else -> mot + "s"
+        }
 }

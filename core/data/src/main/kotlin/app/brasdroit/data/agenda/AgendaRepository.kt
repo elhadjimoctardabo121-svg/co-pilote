@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import javax.inject.Inject
@@ -88,6 +89,40 @@ class AgendaRepository
                 }
             }
             return (resultat + feries(date, zone, resultat)).sortedBy { it.debut }
+        }
+
+        /**
+         * Jours du [mois] qui ont au moins un événement (agendas du téléphone et événements de CO-PILOTE), pour les
+         * points de la grille du calendrier. Appel bloquant : à lancer hors du fil principal.
+         */
+        fun joursOccupes(
+            mois: YearMonth,
+            zone: ZoneId,
+        ): Set<LocalDate> {
+            val debut = mois.atDay(1).atStartOfDay(zone).toInstant()
+            val fin =
+                mois
+                    .plusMonths(1)
+                    .atDay(1)
+                    .atStartOfDay(zone)
+                    .toInstant()
+            val tous = locaux.entre(debut, fin).toMutableList()
+            if (autorise()) {
+                val uri =
+                    CalendarContract.Instances.CONTENT_URI
+                        .buildUpon()
+                        .also {
+                            ContentUris.appendId(it, debut.toEpochMilli())
+                            ContentUris.appendId(it, fin.toEpochMilli())
+                        }.build()
+                val masques = comptes.masques.value
+                contexte.contentResolver.query(uri, PROJECTION, null, null, null)?.use { c ->
+                    while (c.moveToNext()) {
+                        if (c.getLong(INDEX_AGENDA) !in masques) tous += lire(c, zone, emptyMap())
+                    }
+                }
+            }
+            return tous.flatMap { joursCouverts(it, zone) }.filter { YearMonth.from(it) == mois }.toSet()
         }
 
         /**
@@ -204,3 +239,23 @@ class AgendaRepository
             const val MS_PAR_MINUTE = 60_000L
         }
     }
+
+/** Les jours qu'un événement touche : un seul en général, plusieurs pour un congé ou un voyage. */
+private fun joursCouverts(
+    e: Evenement,
+    zone: ZoneId,
+): List<LocalDate> {
+    val premier = e.debut.atZone(zone).toLocalDate()
+    // La fin est exclue : un événement de 9 h à minuit, ou « toute la journée », ne marque pas le lendemain.
+    val dernier =
+        maxOf(
+            premier,
+            e.fin
+                .minusMillis(1)
+                .atZone(zone)
+                .toLocalDate(),
+        )
+    return generateSequence(premier) { it.plusDays(1) }.takeWhile { !it.isAfter(dernier) }.take(JOURS_MAX).toList()
+}
+
+private const val JOURS_MAX = 62

@@ -26,7 +26,8 @@ data class Trouvaille(
 object QuestionsOuvertes {
     private const val MAX_DITES = 4
     private const val LONGUEUR_RACINE = 6
-    private const val LONGUEUR_PLURIEL = 4
+    private const val LONGUEUR_PLURIEL = 3
+    private const val PLURIEL_AUX = 3
     private const val LONGUEUR_MIN = 3
 
     private val INTERROGATIFS =
@@ -42,6 +43,9 @@ object QuestionsOuvertes {
                 """\baujourd hui\b|\bce (?:matin|soir|midi)\b|\bcet apres midi\b|\bce jour\b""",
             ) to Periode.AUJOURDHUI,
             Regex("""\bdemain\b""") to Periode.DEMAIN,
+            Regex("""(?<!avant )\bhier\b""") to Periode.HIER,
+            Regex("""\bsemaine (?:derniere|passee)\b""") to Periode.SEMAINE_DERNIERE,
+            Regex("""\bmois prochain\b""") to Periode.MOIS_PROCHAIN,
             Regex("""\bsemaine prochaine\b""") to Periode.SEMAINE_PROCHAINE,
             Regex("""\bcette semaine\b""") to Periode.SEMAINE,
             Regex("""\bce mois\b""") to Periode.MOIS,
@@ -63,6 +67,27 @@ object QuestionsOuvertes {
                 "mettre noter note notes noter rappeler rappel rappels quelqu chose choses liste"
         ).split(' ').toSet()
 
+    /**
+     * Verbes et mots passe-partout (« respecter », « prévoir », « disponibles »…) : gardés, car ils aident quand
+     * rien d'autre ne correspond, mais ils pèsent moitié moins que les mots qui disent le sujet (« patients »,
+     * « factures », « vidange »). Liste tirée des 2 100 questions de la banque.
+     */
+    private val SECONDAIRES =
+        (
+            "respecter venir prevoir preparer arrivent arrive suivre payer renouveler rediger verifier surveiller " +
+                "consulter donner contacter attendent attend prendre utiliser remettre programmer programme " +
+                "programmees programmes manquent manque regler rencontrer commander vendre besoin lieu moments " +
+                "moment personnelles personnel personnels disponibles disponible nouveaux nouvelle nouvelles " +
+                "nouveau signales signale fixes fixe recus recu etat cas temps priorite urgence attente envoyer " +
+                "recevoir appeler organiser planifier gerer traiter faut necessaire necessaires important " +
+                "importants importante importantes principal principaux principales prochainement bientot"
+        ).split(' ').toSet()
+
+    private const val POIDS_SUJET = 2
+
+    /** Sigles de deux lettres qui disent le sujet (« TD », « TP », « CV », « RH »…) : gardés malgré leur taille. */
+    private val SIGLES = setOf("td", "tp", "cv", "rh", "ag", "ca", "pv", "bl", "ia", "tv")
+
     /** Lit une question ; `null` si la phrase n'en est pas une. */
     fun lire(
         texte: String,
@@ -78,23 +103,25 @@ object QuestionsOuvertes {
     fun motsCles(texte: String): List<String> =
         texte
             .split(' ')
-            .filter { it.length >= LONGUEUR_MIN && it !in VIDES && it.any(Char::isLetter) }
+            .filter { (it.length >= LONGUEUR_MIN || it in SIGLES) && it !in VIDES && it.any(Char::isLetter) }
             .distinct()
 
-    /** Racine grossière : sans le pluriel, six lettres au plus (« reunions » et « reunion » se rejoignent). */
+    /**
+     * Racine grossière : sans le pluriel, six lettres au plus (« reunions » et « reunion », « dons » et « don »,
+     * « canaux » et « canal » se rejoignent).
+     */
     fun racine(mot: String): String {
         val sing =
-            if (mot.length > LONGUEUR_PLURIEL &&
-                (mot.endsWith('s') || mot.endsWith('x'))
-            ) {
-                mot.dropLast(1)
-            } else {
-                mot
+            when {
+                mot == "travaux" -> "travail"
+                mot.length > LONGUEUR_PLURIEL && mot.endsWith("aux") -> mot.dropLast(PLURIEL_AUX) + "al"
+                mot.length > LONGUEUR_PLURIEL && (mot.endsWith('s') || mot.endsWith('x')) -> mot.dropLast(1)
+                else -> mot
             }
         return sing.take(LONGUEUR_RACINE)
     }
 
-    /** Nombre de mots de la question retrouvés dans le texte. */
+    /** Mots de la question retrouvés dans le texte : 2 points pour un mot du sujet, 1 pour un mot passe-partout. */
     fun score(
         mots: List<String>,
         texte: String,
@@ -105,14 +132,21 @@ object QuestionsOuvertes {
                 .split(' ')
                 .map(::racine)
                 .toSet()
-        return mots.count { racine(it) in racines }
+        return mots.filter { racine(it) in racines }.sumOf { if (it in SECONDAIRES) 1 else POIDS_SUJET }
     }
+
+    /** Les mots qui disent le sujet de la question (ni outils, ni passe-partout). */
+    fun motsSujet(mots: List<String>): List<String> = mots.filter { it !in SECONDAIRES }
 
     /** Les trouvailles qui partagent le plus de mots avec la question, dans l'ordre du temps. */
     fun meilleures(
         mots: List<String>,
         candidats: List<Trouvaille>,
     ): List<Trouvaille> {
+        // « Qui dois-je rencontrer cette semaine ? » ne dit pas de sujet : tout ce qui est prévu sur la période répond.
+        if (motsSujet(mots).isEmpty() && candidats.none { score(mots, it.texte) > 0 }) {
+            return candidats.sortedBy { it.jour ?: LocalDate.MAX }
+        }
         val notes = candidats.map { it to score(mots, it.texte) }.filter { it.second > 0 }
         val haut = notes.maxOfOrNull { it.second } ?: return emptyList()
         return notes.filter { it.second == haut }.map { it.first }.sortedBy { it.jour ?: LocalDate.MAX }
