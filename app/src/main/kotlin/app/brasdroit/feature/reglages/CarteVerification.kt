@@ -155,7 +155,7 @@ fun CarteCourrielsVocal(vm: VerificationViewModel = hiltViewModel()) {
                 "Toutes les 15 minutes, de votre début à votre fin de journée, l'application compte les e-mails " +
                     "Gmail non lus arrivés depuis la dernière fois et dit seulement " +
                     "« vous avez N nouveaux e-mails », " +
-                    "sans l'expéditeur, l'objet ni le texte. Demande l'accès aux notifications (carte E-mails).",
+                    "sans l'expéditeur, l'objet ni le texte. Demande qu'un compte Gmail soit connecté (carte E-mails).",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

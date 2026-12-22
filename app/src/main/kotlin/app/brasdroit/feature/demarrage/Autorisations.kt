@@ -25,8 +25,10 @@ data class EtatAutorisations(
     val notifications: Boolean,
     val alarmesExactes: Boolean,
     val batterie: Boolean,
+    /** Faux si l'utilisateur a mis CO-PILOTE en « Utilisation en arrière-plan : restreinte ». */
+    val arrierePlan: Boolean = true,
 ) {
-    val complet: Boolean get() = notifications && alarmesExactes && batterie
+    val complet: Boolean get() = notifications && alarmesExactes && batterie && arrierePlan
 
     /** Ce qui manque, en mots simples, pour le bandeau. */
     val manques: List<String>
@@ -35,6 +37,7 @@ data class EtatAutorisations(
                 if (!notifications) add("notifications coupées")
                 if (!alarmesExactes) add("alarmes à l'heure exacte refusées")
                 if (!batterie) add("économie de batterie active")
+                if (!arrierePlan) add("arrière-plan restreint")
             }
 
     companion object {
@@ -48,6 +51,9 @@ data class EtatAutorisations(
                     contexte
                         .getSystemService(PowerManager::class.java)
                         .isIgnoringBatteryOptimizations(contexte.packageName),
+                arrierePlan =
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+                        !contexte.getSystemService(android.app.ActivityManager::class.java).isBackgroundRestricted,
             )
 
         /** Android 13+ : l'autorisation se demande par la fenêtre d'Android tant qu'elle n'a pas été refusée. */

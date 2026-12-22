@@ -53,7 +53,7 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            SectionNotifications(viewModel)
+            if (app.brasdroit.BuildConfig.LECTURE_NOTIFICATIONS) SectionNotifications(viewModel)
             val notifications by viewModel.notifications.collectAsStateWithLifecycle()
             when (statut) {
                 EtatGmail.NON_CONFIGURE -> if (notifications) Analyse(etat, viewModel)

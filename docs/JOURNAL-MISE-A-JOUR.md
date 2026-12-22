@@ -324,3 +324,11 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   « Rappel d'essai » (un vrai rappel dans 1 minute). L'écran revient à chaque ouverture tant que notifications,
   alarmes exactes, batterie ou volume des alarmes manquent. Nouvelle autorisation déclarée : service au premier
   plan « lecture audio » (FOREGROUND_SERVICE_MEDIA_PLAYBACK).
+- 0.22.1 : **Installation débloquée et arrière-plan renforcé.** Google Play Protect bloquait l'installation hors
+  Play Store (« Appli bloquée pour protéger votre appareil ») à cause de l'accès aux notifications demandé depuis
+  0.21.0 : la lecture des e-mails par notifications est retirée (service non déclaré, code gardé), la connexion
+  Google guidée (0.20.1) revient pour Gmail (projet « En production », 100 utilisateurs au plus). Arrière-plan :
+  rappels de rendez-vous, tâches et notes programmés en réveil « horloge » (setAlarmClock, jamais retardé par la
+  veille) ; **veille permanente** (service au premier plan discret « CO-PILOTE veille sur vos rappels »), relancée à
+  l'ouverture, au redémarrage et à chaque alarme ; nouvelle ligne essentielle « Fonctionnement en arrière-plan »
+  (Batterie « Sans restriction ») ; consignes HiOS (démarrage auto, cadenas dans les récentes, Phone Master).

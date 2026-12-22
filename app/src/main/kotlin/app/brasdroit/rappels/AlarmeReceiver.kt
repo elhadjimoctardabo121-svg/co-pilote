@@ -65,6 +65,8 @@ class AlarmeReceiver : BroadcastReceiver() {
                 intent.getStringExtra(CLE).orEmpty(),
                 intent.getLongExtra(AVANCE, -1L).takeIf { it >= 0 },
             )
+        // Une alarme exacte autorise un service au premier plan : on relance la veille si Android l'avait arrêtée.
+        ServicePresence.demarrer(contexte)
         val resultat = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

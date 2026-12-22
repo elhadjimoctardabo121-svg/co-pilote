@@ -10,11 +10,14 @@ enum class Marque(
 ) {
     TRANSSION(
         "Tecno, Infinix ou itel",
-        "HiOS bloque les applications au redémarrage : activez CO-PILOTE dans « Démarrage automatique ».",
+        "HiOS ferme les applications en arrière-plan. 1) Activez CO-PILOTE dans « Démarrage automatique ». " +
+            "2) Dans les applications récentes, appuyez longuement sur CO-PILOTE et touchez le cadenas " +
+            "(« Verrouiller »). 3) Dans Phone Master (ou Gestion de l'alimentation), excluez CO-PILOTE du nettoyage.",
     ),
     XIAOMI(
         "Xiaomi, Redmi ou Poco",
-        "MIUI bloque les applications au redémarrage : activez CO-PILOTE dans « Démarrage automatique ».",
+        "MIUI ferme les applications en arrière-plan : activez CO-PILOTE dans « Démarrage automatique », " +
+            "puis verrouillez-le dans les applications récentes (cadenas).",
     ),
     SAMSUNG(
         "Samsung",

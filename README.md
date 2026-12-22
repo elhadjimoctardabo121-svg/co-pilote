@@ -4,7 +4,7 @@ Assistant Android personnel, en français : il lit votre agenda, tient vos tâch
 parle, écoute, rappelle, relance, et montre l'essentiel dans un widget. Les décisions sont prises par des règles
 fixes sur le téléphone ; le modèle de langage, facultatif et local, ne sert qu'à comprendre et à formuler.
 
-Statut : **version 0.21.0, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
+Statut : **version 0.22.1, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
 Ce qui est vérifié et ce qui ne l'est pas : `docs/JOURNAL-MISE-A-JOUR.md` et `docs/FIABILITE.md`.
 
 ## Télécharger
@@ -26,8 +26,7 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
   dictée longue (5 min, « Terminer ») ; toute modification demande confirmation.
 - **Questions** : environ 2 100 questions types (« qu'est-ce que j'ai la semaine prochaine sur le budget ? »)
   traitées par des règles et une recherche dans l'agenda, les tâches et les notes.
-- **E-mails** (facultatif) : lus depuis les notifications de l'application Gmail du téléphone (« Accès aux
-  notifications »), sans connexion Google ; propositions de tâches, toujours à confirmer.
+- **Gmail en lecture seule** (facultatif) : connexion Google guidée ; propositions de tâches, toujours à confirmer.
 - **Widget**, thèmes clair et sombre, mode secrétaire.
 - **Abonnement** : 30 jours d'essai, puis 790 FCFA le mois (2 370 les 3 mois, 7 900 l'année), payés par Wave ou
   Orange Money ; code d'activation reçu par WhatsApp. L'assistant vocal, le modèle de langage, Gmail, le widget et le
@@ -38,7 +37,7 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
 
 - Agenda, tâches et notes restent sur le téléphone : pas de compte CO-PILOTE, pas de serveur, pas de statistiques,
   pas de publicité. Rien n'est envoyé à une IA en ligne.
-- Accès réseau, seulement à votre demande :
+- Accès réseau, seulement à votre demande : Google (connexion et lecture de Gmail, si vous la branchez) et
   huggingface.co (téléchargement unique du modèle de langage, environ 1,1 Go, si vous le choisissez).
 - Aucun secret dans le code ni dans git : clés de signature, `local.properties`, modèles et `.env` sont exclus par `.gitignore`.
 - Politique de confidentialité : https://elhadjimoctardabo121-svg.github.io/co-pilote/confidentialite.html

@@ -9,14 +9,8 @@
 <li>Économie de batterie : l'application vous demande, par la fenêtre officielle d'Android, de la laisser fonctionner en arrière-plan, pour que les rappels sonnent même application fermée. Elle ne se réveille qu'aux heures de vos rappels.</li>
 <li>Micro : la reconnaissance vocale tourne sur l'appareil, avec un modèle que vous téléchargez ou importez. Rien n'est enregistré ni envoyé.</li>
 </ul>
-<h2>E-mails : notifications de Gmail (facultatif)</h2>
-<ul>
-<li>Depuis la version 0.21.0, CO-PILOTE lit les e-mails depuis les notifications de l'application Gmail du téléphone, si vous lui accordez l'« Accès aux notifications » d'Android. Aucune connexion à votre compte Google n'est demandée.</li>
-<li>Données lues : pour chaque notification de Gmail, l'expéditeur, l'objet et le début du message tels que Gmail les affiche. Elles servent à proposer des tâches (créées seulement si vous confirmez) et à annoncer le nombre de nouveaux e-mails. Elles sont gardées sur le téléphone au plus 14 jours (100 e-mails au plus).</li>
-<li>Android transmet à CO-PILOTE les notifications de toutes les applications : celles qui ne viennent pas de Gmail sont ignorées sur-le-champ, jamais lues ni gardées.</li>
-<li>Rien n'est envoyé hors du téléphone. Vous retirez l'accès à tout moment dans les réglages d'Android (Accès aux notifications).</li>
-</ul>
-<h2>Connexion Gmail (versions jusqu'à 0.20.1)</h2>
+<p>Les versions 0.21.x lisaient les e-mails depuis les notifications de Gmail ; cette lecture est retirée depuis la version 0.22.1 et plus aucune notification n'est lue.</p>
+<h2>Gmail (facultatif)</h2>
 <ul>
 <li>Accès demandé : lecture seule (<code>https://www.googleapis.com/auth/gmail.readonly</code>). Aucun e-mail n'est écrit, envoyé, supprimé ni modifié.</li>
 <li>Données lues : pour l'analyse, l'expéditeur, l'objet et le résumé fourni par Gmail des derniers e-mails, uniquement quand vous touchez « Analyser mes e-mails ». Pour l'annonce vocale (désactivée par défaut), seulement le nombre de messages non lus, jamais leur contenu.</li>

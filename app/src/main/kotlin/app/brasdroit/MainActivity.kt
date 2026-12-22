@@ -58,6 +58,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        app.brasdroit.rappels.ServicePresence
+            .demarrer(this)
         repos?.cancel()
         lifecycleScope.launch { moteur.prechauffer() }
     }

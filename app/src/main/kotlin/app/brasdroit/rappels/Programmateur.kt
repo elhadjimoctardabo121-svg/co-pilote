@@ -113,6 +113,14 @@ class Programmateur
         fun alarmesExactesPermises(): Boolean =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmes.canScheduleExactAlarms()
 
+        private fun ouvrirApplication(): PendingIntent =
+            PendingIntent.getActivity(
+                contexte,
+                0,
+                Intent(contexte, app.brasdroit.MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+
         private fun intention(cle: String): Intent =
             Intent(contexte, AlarmeReceiver::class.java).setAction(ACTION_PREFIXE + cle)
 
@@ -135,7 +143,10 @@ class Programmateur
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 )
             val quand = r.quand.toEpochMilli()
-            if (alarmesExactesPermises()) {
+            if (alarmesExactesPermises() && r.type in PRIORITAIRES) {
+                // Réveil « horloge » : la plus haute priorité d'Android, jamais retardé par la mise en veille.
+                alarmes.setAlarmClock(AlarmManager.AlarmClockInfo(quand, ouvrirApplication()), pending)
+            } else if (alarmesExactesPermises()) {
                 alarmes.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quand, pending)
             } else {
                 alarmes.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, quand, pending)
@@ -158,6 +169,10 @@ class Programmateur
 
         private companion object {
             const val CLES = "cles"
+
+            /** Rappels de rendez-vous, de tâches et de notes : réveil « horloge », jamais retardé. */
+            val PRIORITAIRES =
+                setOf(TypeRappel.ANTICIPE, TypeRappel.A_LHEURE, TypeRappel.NOTE, TypeRappel.RELANCE, TypeRappel.BRIEF)
             const val ESSAI_S = 60L
             const val PHRASE_ESSAI = "Ceci est un essai. C'est ainsi que CO-PILOTE vous dira vos rappels."
             const val ANNONCEES = "taches_annoncees"

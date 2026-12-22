@@ -160,6 +160,12 @@ private fun LignesEssentielles(
         "Pour que le téléphone ne retienne pas vos rappels quand CO-PILOTE est fermé.",
         etat.batterie,
     ) { ReglagesTelephone.batterie(contexte) }
+    LigneAutorisation(
+        "Fonctionnement en arrière-plan",
+        "Indispensable : sans lui, Android empêche CO-PILOTE de sonner et de parler quand il est fermé. " +
+            "Dans Infos de l'appli → Batterie, choisissez « Sans restriction ».",
+        etat.arrierePlan,
+    ) { ReglagesTelephone.fiche(contexte) }
     marque.demarrage?.let { LigneDemarrage(marque, it) }
     LignesVoix()
 }

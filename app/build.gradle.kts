@@ -16,8 +16,7 @@ val local =
             ?.inputStream()
             ?.use { load(it) }
     }
-// Connexion Google à Gmail (OAuth) : retirée par défaut (gradle.properties, sansGmail=true) depuis 0.21.0 ; les
-// e-mails passent par les notifications Gmail du téléphone. « -PsansGmail=false » la remet.
+// Connexion Google à Gmail (OAuth) : « -PsansGmail=true » la retire (gradle.properties : sansGmail=false depuis 0.22.1).
 val sansGmail: Boolean = project.findProperty("sansGmail")?.toString() == "true"
 val gmailClientId: String = if (sansGmail) "" else local.getProperty("gmail.clientId", "").trim()
 val gmailRedirectScheme: String =
@@ -46,14 +45,16 @@ android {
         applicationId = "app.brasdroit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "0.22.0"
+        versionCode = 31
+        versionName = "0.22.1"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
         buildConfigField("String", "RELAIS_AIDE", "\"$relaisAide\"")
         buildConfigField("String", "ABONNEMENT_PAIEMENT", "\"$abonnementPaiement\"")
         buildConfigField("String", "ABONNEMENT_WHATSAPP", "\"$abonnementWhatsapp\"")
+        // Lecture des e-mails par les notifications : retirée en 0.22.1 (service non déclaré, voir le manifeste).
+        buildConfigField("boolean", "LECTURE_NOTIFICATIONS", "false")
         manifestPlaceholders["appAuthRedirectScheme"] = gmailRedirectScheme
         // Moteur de langage local (llama.cpp) : téléphone réel (arm64) et émulateur (x86_64) seulement.
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
