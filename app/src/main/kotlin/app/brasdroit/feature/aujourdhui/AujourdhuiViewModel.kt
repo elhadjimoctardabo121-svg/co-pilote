@@ -153,6 +153,7 @@ class AujourdhuiViewModel
         }
 
         fun permissionChangee() {
+            agenda.synchroniser()
             autorise.value = agenda.autorise()
             val peutEcrire = ecritureAgenda.peutEcrire()
             ecritureAutorisee.value = peutEcrire

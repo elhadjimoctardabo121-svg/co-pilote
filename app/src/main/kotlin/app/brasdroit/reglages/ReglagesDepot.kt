@@ -40,7 +40,12 @@ class ReglagesDepot
                 if (_flux.value.avanceMinutes == ANCIENNE_AVANCE) modifier { it.copy(avanceMinutes = NOUVELLE_AVANCE) }
                 memoire.edit().putBoolean(RAPPEL_1H, true).apply()
             }
-            // 21/12/2026 : les e-mails sont analysés toutes les 15 min (30 min était l'ancien défaut, pas un choix).
+            // 22/12/2026 : mode secrétaire actif dès l'installation (une seule fois ; on peut le couper ensuite).
+            if (!memoire.getBoolean(SECRETAIRE, false)) {
+                modifier { it.copy(resume = true, finReunion = true) }
+                memoire.edit().putBoolean(SECRETAIRE, true).apply()
+            }
+            // 21/12/2026 : e-mails analysés toutes les 15 min (30 min était l'ancien défaut, pas un choix).
             if (!memoire.getBoolean(COURRIEL_15, false)) {
                 if (_flux.value.courrielMinutes ==
                     ANCIEN_COURRIEL
@@ -72,6 +77,7 @@ class ReglagesDepot
             const val ANCIENNE_AVANCE = 30
             const val NOUVELLE_AVANCE = 60
             const val COURRIEL_15 = "courriel_15"
+            const val SECRETAIRE = "secretaire_par_defaut"
             const val ANCIEN_COURRIEL = 30
             const val NOUVEAU_COURRIEL = 15
             const val ANCIEN_INTERVALLE = 4

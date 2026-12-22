@@ -38,6 +38,9 @@ class AgendaRepository
         private val rappels: RappelEvenementDao,
         private val comptes: ComptesAgenda,
     ) {
+        /** Demande une synchronisation des agendas (sans réseau, Android attend qu'il revienne). */
+        fun synchroniser() = SynchronisationAgendas.demander(contexte)
+
         fun autorise(): Boolean =
             contexte.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED
 

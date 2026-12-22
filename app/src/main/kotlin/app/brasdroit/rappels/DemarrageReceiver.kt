@@ -24,6 +24,7 @@ class DemarrageReceiver : BroadcastReceiver() {
         val resultat = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
+                SynchroAgenda.programmer(contexte)
                 programmateur.reprogrammer()
             } finally {
                 resultat.finish()

@@ -74,6 +74,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".rappels.SynchroReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".rappels.DemarrageReceiver"
             android:exported="true">
             <intent-filter>

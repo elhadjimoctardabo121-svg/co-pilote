@@ -24,9 +24,9 @@ data class Reglages(
     val verificationHeures: Int = 3,
     val courrielMinutes: Int = COURRIEL_DEFAUT,
     /** Notification fixe avec le prochain rendez-vous et les tâches du jour. */
-    val resume: Boolean = false,
+    val resume: Boolean = true,
     /** « Réunion terminée : une note ou une suite à donner ? » à la fin de chaque rendez-vous. */
-    val finReunion: Boolean = false,
+    val finReunion: Boolean = true,
     /** Heures de silence la nuit : ni point de contrôle, ni relance, ni annonce d'e-mails. */
     val silenceDebut: LocalTime = LocalTime.of(22, 0),
     val silenceFin: LocalTime = LocalTime.of(6, 0),

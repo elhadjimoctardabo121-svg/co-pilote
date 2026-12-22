@@ -152,7 +152,10 @@ private fun BoxScope.BoutonMicro(
                         }
                 },
     ) {
-        Icon(painterResource(R.drawable.ic_micro), contentDescription = null)
+        Icon(
+            painterResource(if (pont.etat.enEcoute) R.drawable.ic_arret else R.drawable.ic_micro),
+            contentDescription = null,
+        )
     }
 }
 
@@ -192,6 +195,7 @@ private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
                     viewModel.preparerModele(null, if (gros) ModeleVocal.GROS else ModeleVocal.PETIT)
                 },
                 onRepondre = viewModel::repondre,
+                onTerminer = viewModel::micro,
             ),
         surMicro = {
             if (aLeDroitMicro(contexte)) viewModel.micro() else lanceurMicro.launch(Manifest.permission.RECORD_AUDIO)
@@ -375,6 +379,7 @@ private class ActionsVocales(
     val onImporter: () -> Unit,
     val onTelecharger: (Boolean) -> Unit,
     val onRepondre: (Boolean) -> Unit,
+    val onTerminer: () -> Unit,
 )
 
 /**
@@ -399,6 +404,12 @@ private fun BulleReponse(
                 TextButton(onClick = actions.onSilence) { Text("✕ Fermer") }
             }
             EtatDuMicro(etat)
+            if (etat.enEcoute) {
+                Button(
+                    onClick = actions.onTerminer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Terminer l'enregistrement") }
+            }
             etat.reponse?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             etat.confirmation?.let { Confirmer(it, actions.onRepondre) }
         }
