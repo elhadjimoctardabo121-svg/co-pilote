@@ -271,3 +271,4 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   chiffres du jour (rendez-vous, tâches, urgentes, temps libre) ; ce qui reste aujourd'hui (grand
   format) ; trois boutons : « Parler » (ouvre CO-PILOTE et lance l'écoute), « + Événement » (ouvre la
   carte Ajouter un événement), « Concentration » (une heure, ou « Reprendre »).
+- 0.19.1 : widget bloqué sur « chargement » corrigé (règles R8 pour WorkManager, utilisé par le widget).
