@@ -255,7 +255,7 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   synchronisation immédiate ; de même après une modification faite dans le Calendrier.
 - **Fin de la dictée** : bouton « Terminer l'enregistrement » dans la bulle ; le micro devient un carré
   d'arrêt pendant l'écoute.
-- **Agendas** : synchronisés toutes les 15 minutes (dès l'installation et après redémarrage) ; carte
-  « Connecter vos agendas » dans le Calendrier si l'autorisation manque ; bouton « Agendas » (comptes
-  Google, agendas affichés, agenda par défaut).
+- **Agendas** : synchronisés toutes les 15 minutes (dès l'installation et après redémarrage), et aussitôt
+  après chaque création ou modification. (La carte « Connecter vos agendas » et le bouton « Agendas » du
+  Calendrier, ajoutés un moment, ont été retirés : l'agenda était déjà pris en charge.)
 - **Mode secrétaire** actif dès l'installation (activé une fois sur les téléphones déjà installés).

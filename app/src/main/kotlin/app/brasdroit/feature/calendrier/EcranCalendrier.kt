@@ -90,13 +90,6 @@ private fun ContenuCalendrier(
     val etat = e ?: return
     var formulaire by remember { mutableStateOf<Brouillon?>(null) }
     var ficheNote by remember { mutableStateOf(false) }
-    var comptes by remember { mutableStateOf(false) }
-    if (comptes) {
-        FenetreComptes {
-            comptes = false
-            vm.autorisationChangee()
-        }
-    }
     if (ficheNote) FicheNote(etat.jour, java.time.ZoneId.systemDefault(), vm::ajouterNote) { ficheNote = false }
     formulaire?.let { brouillon -> FormulaireActivite(brouillon, onFermer = { formulaire = null }) }
     Box(modifier = modifier.fillMaxSize()) {
@@ -104,8 +97,7 @@ private fun ContenuCalendrier(
             modifier = Modifier.fillMaxSize().padding(horizontal = Espaces.l),
             verticalArrangement = Arrangement.spacedBy(Espaces.m),
         ) {
-            item { EnTeteCalendrier(etat, vm::changerMois) { comptes = true } }
-            if (!etat.agendaAutorise) item { CarteAutoriserAgendas(vm::autorisationChangee) }
+            item { EnTeteCalendrier(etat, vm::changerMois) }
             item {
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
                     Column(Modifier.padding(Espaces.m)) {
@@ -281,7 +273,6 @@ private fun Jour(
 private fun EnTeteCalendrier(
     e: EtatCalendrier,
     onMois: (Long) -> Unit,
-    onComptes: () -> Unit,
 ) {
     val nom = e.mois.month.getDisplayName(TextStyle.FULL, Locale.FRENCH) + " " + e.mois.year
     Row(modifier = Modifier.fillMaxWidth().padding(top = Espaces.l), verticalAlignment = Alignment.CenterVertically) {
@@ -290,7 +281,6 @@ private fun EnTeteCalendrier(
                 .Etiquette(nom)
             Text("Calendrier", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
         }
-        OutlinedButton(onClick = onComptes, modifier = Modifier.padding(end = Espaces.s)) { Text("Agendas") }
         OutlinedButton(onClick = { onMois(-1) }) { Text("‹") }
         OutlinedButton(onClick = { onMois(1) }, modifier = Modifier.padding(start = Espaces.s)) { Text("›") }
     }
@@ -340,41 +330,4 @@ private fun LigneEvenement(
             Text(ev.titre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         }
     }
-}
-
-/** Sur une installation neuve : autoriser la lecture et l'ajout dans les agendas du téléphone (Google compris). */
-@Composable
-private fun CarteAutoriserAgendas(onChange: () -> Unit) {
-    val lanceur =
-        androidx.activity.compose.rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts
-                .RequestMultiplePermissions(),
-        ) { onChange() }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Column(modifier = Modifier.padding(Espaces.l), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
-            Text("Connecter vos agendas", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(
-                "Pour voir et synchroniser Google Agenda et les agendas du téléphone (toutes les 15 minutes), " +
-                    "autorisez CO-PILOTE à lire l'agenda et à y ajouter vos rendez-vous.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Button(onClick = {
-                lanceur.launch(
-                    arrayOf(android.Manifest.permission.READ_CALENDAR, android.Manifest.permission.WRITE_CALENDAR),
-                )
-            }) { Text("Autoriser les agendas") }
-        }
-    }
-}
-
-/** « Agendas » : les comptes Google du téléphone, les agendas à afficher, l'agenda par défaut. */
-@Composable
-private fun FenetreComptes(onFermer: () -> Unit) {
-    app.brasdroit.feature.reglages.FenetreReglage(
-        app.brasdroit.feature.reglages.LigneReglage("Agendas et comptes Google", "") {
-            app.brasdroit.feature.reglages
-                .CarteAgendaGoogle()
-        },
-        onFermer,
-    )
 }
