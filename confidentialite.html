@@ -1,11 +1,12 @@
 <!DOCTYPE html><html lang="fr"><head><title>Confidentialité – CO-PILOTE</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#0E1A2B;background:#F3EBDD}h1,h2{color:#0E1A2B}a{color:#0E1A2B}nav a{margin-right:1rem}</style></head><body><nav><a href="index.html">Accueil</a><a href="confidentialite.html">Confidentialité</a><a href="conditions.html">Conditions d'utilisation</a></nav>
 <h1>Politique de confidentialité de CO-PILOTE</h1>
-<p>Dernière mise à jour : 18 décembre 2026.</p>
+<p>Dernière mise à jour : 22 décembre 2026.</p>
 <h2>Principe</h2>
 <p>CO-PILOTE travaille sur votre téléphone. Vos tâches, notes, réglages et plans restent dans l'application. Il n'y a ni compte, ni publicité, ni statistiques, ni serveur de l'éditeur : aucune donnée n'est envoyée à l'éditeur ni à un tiers.</p>
 <h2>Données lues sur le téléphone</h2>
 <ul>
-<li>Agenda (autorisation de lecture du calendrier) : pour calculer le plan du jour et les rappels.</li>
+<li>Agenda (autorisation de lecture et d'écriture) : pour calculer le plan du jour et les rappels, pour ajouter les événements que vous créez à la voix, et pour déplacer ou supprimer un événement quand vous le demandez. Chaque déplacement ou suppression vous est d'abord lu ou affiché avec le titre et la date exacts, et n'est fait qu'après votre « oui ». Les séries répétées et les agendas en lecture seule ne sont jamais modifiés. La synchronisation avec Google Agenda est faite par votre téléphone, pas par l'application.</li>
+<li>Économie de batterie : l'application vous demande, par la fenêtre officielle d'Android, de la laisser fonctionner en arrière-plan, pour que les rappels sonnent même application fermée. Elle ne se réveille qu'aux heures de vos rappels.</li>
 <li>Micro : la reconnaissance vocale tourne sur l'appareil, avec un modèle que vous téléchargez ou importez. Rien n'est enregistré ni envoyé.</li>
 </ul>
 <h2>Gmail (facultatif)</h2>
@@ -21,10 +22,19 @@
 <ul>
 <li>Modèle vocal : si vous touchez « Télécharger le modèle vocal », l'application télécharge une fois le fichier public <code>vosk-model-small-fr-0.22.zip</code> depuis alphacephei.com (HTTPS), puis vérifie son empreinte. Aucune donnée vous concernant n'est envoyée.</li>
 <li>Gmail (version avec Gmail seulement, et seulement si vous l'activez) : accounts.google.com, oauth2.googleapis.com et gmail.googleapis.com.</li>
+<li>Aide par IA (commande « aide », seulement si le relais est configuré) : un relais CO-PILOTE (Cloudflare Workers) reçoit uniquement la question « Que sais-tu faire ? », la liste des fonctions de l'application et les thèmes de questions, plus un identifiant tiré au hasard à l'installation (pour limiter le nombre d'appels). Jamais votre agenda, vos tâches, vos notes ni vos e-mails. Le relais transmet à un modèle ouvert (Cloudflare Workers AI, à défaut Groq) ; la clé d'IA reste sur le relais. Sans réseau, l'aide est un texte fixe.</li>
+<li>Dictée : la voix est transcrite sur le téléphone, par la reconnaissance d'Android en mode « sur l'appareil uniquement » (pack français hors connexion fourni par Google) quand le téléphone la propose, sinon par Vosk, livré dans l'application. Le son n'est jamais enregistré ni envoyé.</li>
+<li>Agendas Google : synchronisés par Android avec les comptes ajoutés au téléphone ; CO-PILOTE ne contacte pas Google pour cela. L'analyse des dates dictées se fait sur le téléphone.</li>
 <li>Aucun autre serveur n'est contacté. Pas de publicité, pas de statistiques.</li>
 </ul>
+<h2>Abonnement</h2>
+<ul>
+<li>Sur le téléphone : un identifiant tiré au hasard à l'installation (par exemple K7F2-9QXM), la date de début de l'essai, la date de fin de l'abonnement et les numéros des codes déjà utilisés. L'application ne contacte aucun serveur pour l'abonnement : les codes sont vérifiés sur le téléphone.</li>
+<li>Demande de code : « Demander mon code » ouvre WhatsApp avec un message déjà écrit (formule, identifiant et, si vous la donnez, la référence du paiement), que vous envoyez vous-même. Il ne contient rien de votre agenda, de vos tâches, de vos notes ni de vos e-mails.</li>
+<li>Chez l'éditeur : pour sa comptabilité, l'éditeur garde un registre des codes donnés (date, identifiant, formule, prix, numéro WhatsApp et référence du paiement). Le paiement lui-même est traité par Wave ou Orange Money, selon leurs propres conditions.</li>
+</ul>
 <h2>Suppression</h2>
-<p>Désinstaller l'application efface toutes ses données locales.</p>
+<p>Réglages → Mes données → « Supprimer mes données » retire l'accès Gmail chez Google puis efface toutes les données locales de CO-PILOTE. Désinstaller l'application efface aussi toutes ses données locales. « Exporter mes données » produit un fichier que vous gardez où vous voulez.</p>
 <h2>Contact</h2>
 <p>Pour toute question : <a href="mailto:elhadjimoctardabo121@gmail.com">elhadjimoctardabo121@gmail.com</a>.</p>
 </body></html>
