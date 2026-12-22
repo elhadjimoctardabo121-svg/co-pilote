@@ -90,5 +90,16 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+        <!-- E-mails : lecture des notifications de l'application Gmail, après « Accès aux notifications » accordé
+             par l'utilisateur. Les notifications des autres applications sont ignorées, jamais gardées. -->
+        <service
+            android:name=".gmail.LecteurNotifications"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

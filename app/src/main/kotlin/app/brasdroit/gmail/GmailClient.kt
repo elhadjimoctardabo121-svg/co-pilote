@@ -23,15 +23,35 @@ class GmailClient
     @Inject
     constructor(
         private val acces: GmailAcces,
+        private val boite: BoiteNotifications,
     ) {
-        /** Les derniers e-mails de tous les comptes connectés. Les identifiants sont préfixés par le compte. */
-        suspend fun recents(): List<Courriel> = chaqueCompte { compte, jeton -> recentsDe(compte, jeton) }
+        /**
+         * Les derniers e-mails : ceux vus dans les notifications Gmail du téléphone, plus ceux des comptes connectés
+         * (version avec connexion Google). Les identifiants sont préfixés par la source.
+         */
+        suspend fun recents(): List<Courriel> =
+            boite.recents() + parComptes { compte, jeton -> recentsDe(compte, jeton) }
 
         /**
          * Identifiants des messages non lus de la boîte de réception, sans rien lire d'eux : ni expéditeur, ni objet,
          * ni texte. Sert seulement à dire « vous avez N nouveaux e-mails ».
          */
-        suspend fun nonLusIds(): List<String> = chaqueCompte { compte, jeton -> nonLusDe(compte, jeton) }
+        suspend fun nonLusIds(): List<String> =
+            boite.nonLusIds() + parComptes { compte, jeton -> nonLusDe(compte, jeton) }
+
+        /** Comptes connectés s'il y en a ; sans compte, rien, sauf si aucune source n'est disponible du tout. */
+        private suspend fun <T> parComptes(travail: suspend (String, String) -> List<T>): List<T> {
+            if (acces.comptes.value.isEmpty()) {
+                if (boite.autorise()) return emptyList()
+                throw GmailRefuse()
+            }
+            return try {
+                chaqueCompte(travail)
+            } catch (e: IOException) {
+                // Les notifications suffisent : un compte injoignable ne bloque pas la lecture.
+                if (boite.autorise()) emptyList() else throw e
+            }
+        }
 
         /** Un compte qui échoue n'empêche pas les autres ; on ne signale l'échec que si tous échouent. */
         private suspend fun <T> chaqueCompte(travail: suspend (String, String) -> List<T>): List<T> =

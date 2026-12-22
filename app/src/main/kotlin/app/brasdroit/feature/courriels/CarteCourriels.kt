@@ -53,14 +53,10 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
+            SectionNotifications(viewModel)
+            val notifications by viewModel.notifications.collectAsStateWithLifecycle()
             when (statut) {
-                EtatGmail.NON_CONFIGURE ->
-                    Text(
-                        "Facultatif et désactivé : l'application fonctionne très bien sans. " +
-                            "Pour proposer des tâches à partir de vos e-mails, il faudra créer un accès Google " +
-                            "(guide : docs/GMAIL.md). D'ici là, aucun e-mail n'est lu.",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                EtatGmail.NON_CONFIGURE -> if (notifications) Analyse(etat, viewModel)
                 EtatGmail.DECONNECTE -> {
                     Text(
                         "Je lis seulement l'expéditeur, l'objet et le début de vos 20 derniers e-mails, sur " +
@@ -68,6 +64,7 @@ fun CarteCourriels(viewModel: CourrielsViewModel = hiltViewModel()) {
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(onClick = { avertir = true }) { Text("Connecter Gmail") }
+                    if (notifications) Analyse(etat, viewModel)
                 }
                 EtatGmail.CONNECTE -> Connecte(etat, viewModel) { avertir = true }
             }
@@ -92,11 +89,18 @@ private fun Connecte(
             OutlinedButton(onClick = { vm.retirer(compte) }) { Text("Retirer") }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
-        Button(onClick = vm::analyser, enabled = !etat.enCours) {
-            Text(if (etat.enCours) "Analyse…" else "Analyser mes e-mails")
-        }
-        OutlinedButton(onClick = ajouterCompte) { Text("Ajouter un compte") }
+    OutlinedButton(onClick = ajouterCompte) { Text("Ajouter un compte") }
+    Analyse(etat, vm)
+}
+
+/** « Analyser mes e-mails » et les tâches proposées, quelle que soit la source (notifications ou compte). */
+@Composable
+private fun Analyse(
+    etat: EtatCourriels,
+    vm: CourrielsViewModel,
+) {
+    Button(onClick = vm::analyser, enabled = !etat.enCours) {
+        Text(if (etat.enCours) "Analyse…" else "Analyser mes e-mails")
     }
     if (etat.analyseFaite && etat.propositions.isEmpty()) {
         Text("Aucun e-mail ne demande d'action.", style = MaterialTheme.typography.bodyMedium)

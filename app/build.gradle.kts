@@ -16,7 +16,8 @@ val local =
             ?.inputStream()
             ?.use { load(it) }
     }
-// Version publique : « ./gradlew assembleRelease -PsansGmail=true » retire Gmail (aucune carte, aucun accès).
+// Connexion Google à Gmail (OAuth) : retirée par défaut (gradle.properties, sansGmail=true) depuis 0.21.0 ; les
+// e-mails passent par les notifications Gmail du téléphone. « -PsansGmail=false » la remet.
 val sansGmail: Boolean = project.findProperty("sansGmail")?.toString() == "true"
 val gmailClientId: String = if (sansGmail) "" else local.getProperty("gmail.clientId", "").trim()
 val gmailRedirectScheme: String =
@@ -45,8 +46,8 @@ android {
         applicationId = "app.brasdroit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
-        versionName = "0.20.1"
+        versionCode = 29
+        versionName = "0.21.0"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")

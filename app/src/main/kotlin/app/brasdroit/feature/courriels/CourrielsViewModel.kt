@@ -2,6 +2,9 @@ package app.brasdroit.feature.courriels
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.abonnement.AbonnementDepot
@@ -9,8 +12,10 @@ import app.brasdroit.abonnement.FonctionReservee
 import app.brasdroit.data.taches.NouvelleTache
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.courriel.AnalyseCourriel
+import app.brasdroit.domain.courriel.Courriel
 import app.brasdroit.domain.courriel.Proposition
 import app.brasdroit.domain.planning.Energie
+import app.brasdroit.gmail.BoiteNotifications
 import app.brasdroit.gmail.EtatGmail
 import app.brasdroit.gmail.GmailAcces
 import app.brasdroit.gmail.GmailClient
@@ -49,7 +54,37 @@ class CourrielsViewModel
         private val taches: TacheRepository,
         private val reglages: ReglagesDepot,
         private val abonnement: AbonnementDepot,
+        private val boite: BoiteNotifications,
     ) : ViewModel() {
+        private val _notifications = MutableStateFlow(boite.autorise())
+
+        /** Vrai si l'« Accès aux notifications » est accordé : les e-mails Gmail du téléphone sont lus. */
+        val notifications: StateFlow<Boolean> = _notifications
+
+        /** E-mails vus dans les notifications Gmail (14 derniers jours). */
+        val recus: StateFlow<List<Courriel>> = boite.recus
+
+        /** À rappeler au retour des réglages d'Android. */
+        fun verifierAcces() {
+            _notifications.value = boite.autorise()
+        }
+
+        /** Page d'Android où l'on accorde l'accès aux notifications (directement CO-PILOTE quand c'est possible). */
+        fun intentionAcces(): Intent =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                    .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, boite.composant().flattenToString())
+            } else {
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            }
+
+        /** « Infos de l'appli », d'où l'on autorise les paramètres restreints (APK installé hors Play Store). */
+        fun intentionInfos(): Intent =
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", boite.composant().packageName, null),
+            )
+
         private val traites = contexte.getSharedPreferences("courriels", Context.MODE_PRIVATE)
         private val _etat = MutableStateFlow(EtatCourriels())
         val etat: StateFlow<EtatCourriels> = _etat
@@ -86,7 +121,14 @@ class CourrielsViewModel
                         val zone = reglages.actuels.parametres().zone
                         EtatCourriels(AnalyseCourriel.analyser(courriels, maintenant, zone), analyseFaite = true)
                     } catch (_: GmailRefuse) {
-                        EtatCourriels(message = "Gmail a refusé l'accès : reconnectez-vous.")
+                        EtatCourriels(
+                            message =
+                                if (boite.autorise()) {
+                                    "Gmail a refusé l'accès : reconnectez-vous."
+                                } else {
+                                    "Autorisez d'abord l'accès aux notifications (bouton ci-dessus)."
+                                },
+                        )
                     } catch (_: IOException) {
                         EtatCourriels(message = "Gmail est injoignable (réseau ?). Rien n'a été modifié.")
                     }

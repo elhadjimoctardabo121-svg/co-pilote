@@ -152,10 +152,10 @@ fun CarteCourrielsVocal(vm: VerificationViewModel = hiltViewModel()) {
                 Switch(checked = minutes > 0, onCheckedChange = vm::activerCourriels)
             }
             Text(
-                "Toutes les 30 minutes, de votre début à votre fin de journée, l'application demande à Gmail combien " +
-                    "de messages non lus sont arrivés et dit seulement « vous avez N nouveaux e-mails ». Elle ne lit " +
-                    "ni l'expéditeur, ni l'objet, ni le texte. Demande que Gmail soit connecté (carte E-mails). " +
-                    "C'est la seule lecture de Gmail faite sans votre geste.",
+                "Toutes les 15 minutes, de votre début à votre fin de journée, l'application compte les e-mails " +
+                    "Gmail non lus arrivés depuis la dernière fois et dit seulement " +
+                    "« vous avez N nouveaux e-mails », " +
+                    "sans l'expéditeur, l'objet ni le texte. Demande l'accès aux notifications (carte E-mails).",
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

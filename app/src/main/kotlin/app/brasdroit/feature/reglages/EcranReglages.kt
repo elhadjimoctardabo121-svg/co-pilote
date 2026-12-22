@@ -183,13 +183,10 @@ private fun autresGroupes(
         "Comptes et agendas" to
             listOfNotNull(
                 LigneReglage("Comptes Google et agenda par défaut", "") { CarteAgendaGoogle() },
-                if (BuildConfig.GMAIL_DISPONIBLE) {
-                    LigneReglage(
-                        "Lecture des e-mails (Gmail)",
-                        "",
-                    ) { CarteCourrielsVocal() }
-                } else {
-                    null
+                LigneReglage("Lecture des e-mails (Gmail)", "") {
+                    app.brasdroit.feature.courriels
+                        .CarteCourriels()
+                    CarteCourrielsVocal()
                 },
             ),
         "Voix et téléphone" to

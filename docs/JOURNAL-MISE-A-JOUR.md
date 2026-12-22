@@ -305,3 +305,13 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   avancés → Accéder à CO-PILOTE (non sécurisé) → Continuer). Après un échec, un message précis : onglet fermé
   (alerte ou limite de 100 utilisateurs), accès refusé, ou échange final raté. Avant, fermer l'onglet Google ne
   donnait aucun message.
+- 0.21.0 : **E-mails par les notifications Gmail** (choix du 22/12/2026, après des utilisateurs bloqués par
+  l'alerte « application non validée » de Google). CO-PILOTE lit, sur le téléphone, les notifications de
+  l'application Gmail (expéditeur, objet, début du message) une fois l'« Accès aux notifications » accordé :
+  plus aucun compte à ajouter, tous les comptes de l'application Gmail sont couverts, aucune limite de Google.
+  Seuls les e-mails qui s'affichent en notification sont vus (pas l'historique). Les notifications des autres
+  applications sont ignorées. Gardés 14 jours, 100 au plus, dans le téléphone. Analyse, annonces « N nouveaux
+  e-mails », point de contrôle et question vocale utilisent cette source. La connexion Google (OAuth) n'est plus
+  construite par défaut (`sansGmail=true` dans gradle.properties ; `-PsansGmail=false` la remet) ; son code est
+  gardé. APK installé hors Play Store : Android peut demander « Autoriser les paramètres restreints » (expliqué
+  dans la carte E-mails).

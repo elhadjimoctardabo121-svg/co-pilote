@@ -48,7 +48,6 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.brasdroit.BuildConfig
 import app.brasdroit.R
 import app.brasdroit.domain.planning.NiveauCharge
 import app.brasdroit.domain.planning.Phrases
@@ -110,7 +109,7 @@ fun EcranAujourdhui(
                 items(e.lignes) { LigneJourneeVue(it, zone, it.titre == e.prochain?.titre) }
                 item { InfosJournee(e) }
                 item { CarteNotesDuJour() }
-                if (BuildConfig.GMAIL_DISPONIBLE) item { CarteCourriels() }
+                item { CarteCourriels() }
                 item { CarteQuestions(onQuestion = pont.actions.onCommande) }
                 item { CarteAjoutEvenement(pont.actions.onCommande) }
                 item { Spacer(Modifier.size(120.dp)) }
