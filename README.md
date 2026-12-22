@@ -1,38 +1,42 @@
-# CO-PILOTE (anciennement « Bras droit »)
+# CO-PILOTE
 
-Assistant Android personnel, en français : il lit votre agenda, tient vos tâches, planifie la journée, parle,
-écoute, rappelle, relance, et montre l'essentiel dans un widget. Local, privé, gratuit, open source.
+Assistant Android personnel, en français : il lit votre agenda, tient vos tâches et vos notes, planifie la journée,
+parle, écoute, rappelle, relance, et montre l'essentiel dans un widget. Les décisions sont prises par des règles
+fixes sur le téléphone ; le modèle de langage, facultatif et local, ne sert qu'à comprendre et à formuler.
 
-Statut : **version 0.14.0, en développement**. Tout fonctionne sur l'émulateur ; le test sur le vrai téléphone
-(TECNO CAMON 40 PRO, 4 Go) reste à faire. Voir `docs/FIABILITE.md` pour ce qui est vérifié et ce qui ne l'est pas.
+Statut : **version 0.19.4, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
+Ce qui est vérifié et ce qui ne l'est pas : `docs/JOURNAL-MISE-A-JOUR.md` et `docs/FIABILITE.md`.
+
+## Télécharger
+
+L'APK signé (Android 8 ou plus) est dans les [versions publiées](https://github.com/elhadjimoctardabo121-svg/co-pilote/releases).
+Sur le téléphone, autorisez l'installation depuis le navigateur ou le gestionnaire de fichiers, puis ouvrez le fichier.
+Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
 
 ## Ce que fait l'application
 
-| Fonction | État |
-|---|---|
-| Écran « Aujourd'hui » : agenda du téléphone + tâches placées dans les créneaux libres, charge de la journée | fait |
-| Tâches : ajout, fait, report à demain ; score de priorité et planificateur par règles (pas d'IA) | fait |
-| Voix : l'assistant parle (synthèse vocale Android) | fait |
-| Voix : il écoute (Vosk, hors ligne) ; toute commande qui modifie des données demande confirmation | fait, accent non testé |
-| Brief à 10:00, bilan à 20:00, rappels avant et à l'heure | fait |
-| Relances des tâches importantes non faites (4 par jour au plus) | fait |
-| Réglages : heures, avance des rappels, journée de travail, plages protégées, relances | fait |
-| Modes Concentration et Repos, widget d'accueil | fait |
-| Gmail en lecture seule (propositions de tâches, confirmation obligatoire) | fait, **connexion complète non testée** |
-| IA locale (llama.cpp) pour comprendre le langage libre | moteur compilé (llama.cpp), import du modèle dans Réglages ; essayé sur émulateur avec un petit modèle (qualité médiocre) ; **facultatif, inactif sans fichier** |
-| Export JSON, bilan chiffré, tâches non placées | fait (0.12.0) |
-| Onglet Calendrier, notes vocales datées, voix mains libres | fait (0.14.0), dictée non testée à la voix |
-| APK de diffusion signé | prêt à construire (clé à créer par vous), voir ci-dessous ; essayé sur émulateur signé avec une clé jetable |
-| Finition visuelle (police, rouge brique) | non fait : attend vos choix |
-
-L'ordre est toujours le même : le **planificateur déterministe** décide, l'IA ne fera que parler.
+- **Aujourd'hui** : agenda du téléphone (tous les comptes Google présents sur l'appareil), tâches et notes du jour,
+  charge de la journée, carte « Ajouter un événement » à la voix ou au clavier (l'application pose les questions
+  qui manquent, puis écrit dans l'agenda).
+- **Calendrier** : mois avec un point sous chaque jour occupé, détail du jour, « Ajouter ce jour-là ».
+- **Tâches** : filtres par période, importantes, faites, reportées.
+- **Rappels** : rendez-vous et tâches à heure fixe 1 h avant puis toutes les 30 min ; tâches importantes 2 h, 1 h 30,
+  1 h et 30 min avant ; notes à l'heure choisie. Les rappels sont reprogrammés seuls après un redémarrage.
+- **Voix** : reconnaissance d'Android sur l'appareil, avec Vosk (hors ligne, livré dans l'APK) en secours ;
+  dictée longue (5 min, « Terminer ») ; toute modification demande confirmation.
+- **Questions** : environ 2 100 questions types (« qu'est-ce que j'ai la semaine prochaine sur le budget ? »)
+  traitées par des règles et une recherche dans l'agenda, les tâches et les notes.
+- **Gmail en lecture seule** (facultatif) : propositions de tâches et de rendez-vous, toujours à confirmer.
+- **Widget**, thèmes clair et sombre, mode secrétaire.
 
 ## Vie privée
 
-- Tout reste sur le téléphone. Pas de compte, pas de serveur, pas de statistiques, pas de publicité.
-- Le **seul** accès réseau est la lecture de Gmail, et seulement si vous le configurez et la lancez vous-même.
-  Sans cela l'application ne contacte aucun serveur. La liste des permissions est dans `docs/FIABILITE.md`.
+- Agenda, tâches et notes restent sur le téléphone : pas de compte CO-PILOTE, pas de serveur, pas de statistiques,
+  pas de publicité. Rien n'est envoyé à une IA en ligne.
+- Accès réseau, seulement à votre demande : Google (connexion et lecture de Gmail, si vous la branchez) et
+  huggingface.co (téléchargement unique du modèle de langage, environ 1,1 Go, si vous le choisissez).
 - Aucun secret dans le code ni dans git : clés de signature, `local.properties`, modèles et `.env` sont exclus par `.gitignore`.
+- Politique de confidentialité : https://elhadjimoctardabo121-svg.github.io/co-pilote/confidentialite.html
 
 ## Prérequis (Windows)
 
@@ -70,9 +74,9 @@ premier appui sur le bouton micro.
 ## Premiers réglages à faire
 
 1. Onglet **Réglages** : saisir vos **plages protégées** (prière, repas, famille, sommeil). Rien n'est prérempli.
-2. Pour la voix d'écoute : importer le modèle Vosk, voir `docs/GUIDE_MODELES.md`.
+2. Pour compiler vous-même : placer le modèle Vosk français dans `app/src/main/assets/vosk/` (voir `docs/JOURNAL-MISE-A-JOUR.md`).
 3. Pour Gmail : voir `docs/GMAIL.md` (identifiant OAuth dans `local.properties`).
-4. Ajouter le widget : appui long sur l'écran d'accueil, Widgets, Bras droit.
+4. Ajouter le widget : appui long sur l'écran d'accueil, Widgets, CO-PILOTE.
 5. Données de démonstration (émulateur seulement) : `demo\jour-type.ps1` crée un agenda fictif et des tâches.
 
 ## Documentation
