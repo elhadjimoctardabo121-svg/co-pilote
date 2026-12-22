@@ -76,6 +76,8 @@ class EcouteAndroid(
      * sur le TECNO) : on attend un court instant et, s'il le faut, on recrée le moteur.
      */
     private fun relancer(recreer: Boolean) {
+        // Le moteur peut signaler une même pause deux fois (résultat vide puis « aucune parole ») : une seule relance.
+        principal.removeCallbacksAndMessages(null)
         principal.postDelayed({
             if (!continuer()) return@postDelayed livrer()
             if ((recreer || reco == null) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

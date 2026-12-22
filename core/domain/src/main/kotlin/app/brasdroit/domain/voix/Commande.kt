@@ -424,9 +424,20 @@ object AnalyseurCommande {
     /** Une lettre ou un chiffre de base en minuscule, sinon une espace : la longueur ne change jamais. */
     internal fun aplatir(texte: String): String =
         buildString(texte.length) {
-            for (c in texte) {
+            texte.forEachIndexed { i, c ->
                 val base = Normalizer.normalize(c.toString(), Normalizer.Form.NFD).first().lowercaseChar()
-                append(if (base in 'a'..'z' || base in '0'..'9') base else ' ')
+                // « 10:00 » (écrit ainsi par la reconnaissance d'Android) devient « 10h00 », même longueur.
+                val heure =
+                    c == ':' && texte.getOrNull(i - 1)?.isDigit() == true && texte.getOrNull(i + 1)?.isDigit() == true
+                append(
+                    if (heure) {
+                        'h'
+                    } else if (base in 'a'..'z' || base in '0'..'9') {
+                        base
+                    } else {
+                        ' '
+                    },
+                )
             }
         }
 

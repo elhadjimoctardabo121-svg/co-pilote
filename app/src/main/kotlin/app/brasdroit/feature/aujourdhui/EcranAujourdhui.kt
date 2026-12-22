@@ -183,6 +183,7 @@ private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
     val etatModele by viewModel.etatModele.collectAsStateWithLifecycle()
     val confirmation by viewModel.confirmation.collectAsStateWithLifecycle()
     val progression by viewModel.progressionModele.collectAsStateWithLifecycle()
+    val occupe by viewModel.occupePar.collectAsStateWithLifecycle()
     val contexte = LocalContext.current
     val lanceurMicro =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { accorde ->
@@ -193,7 +194,17 @@ private fun rememberPontVocal(viewModel: AujourdhuiViewModel): PontVocal {
             if (uri != null) viewModel.preparerModele(uri)
         }
     return PontVocal(
-        etat = EtatVocal(reponse, etatVoix, etatEcoute, partiel, etatModele, progression, confirmation),
+        etat =
+            EtatVocal(
+                reponse,
+                etatVoix,
+                etatEcoute,
+                partiel,
+                etatModele,
+                progression,
+                confirmation,
+                parCarte = occupe == Ecoute.ENREGISTREUR,
+            ),
         actions =
             ActionsVocales(
                 onCommande = viewModel::commander,
@@ -377,8 +388,13 @@ private class EtatVocal(
     val modele: EtatModele,
     val progression: Int,
     val confirmation: Commande?,
+    /** Vrai quand c'est la carte « Ajouter un événement » qui écoute : elle affiche elle-même la dictée. */
+    val parCarte: Boolean = false,
 ) {
     val enEcoute get() = ecoute != EtatEcoute.INACTIVE && ecoute != EtatEcoute.ERREUR
+
+    /** La bulle ne montre que l'écoute du micro principal ; sinon elle masquerait la carte et son « Terminer ». */
+    val ecouteBulle get() = enEcoute && !parCarte
 }
 
 private class ActionsVocales(
@@ -400,7 +416,7 @@ private fun BulleReponse(
     actions: ActionsVocales,
     modifier: Modifier,
 ) {
-    if (etat.reponse == null && !etat.enEcoute && etat.confirmation == null) return
+    if (etat.reponse == null && !etat.ecouteBulle && etat.confirmation == null) return
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -411,8 +427,8 @@ private fun BulleReponse(
                 Etiquette("CO-PILOTE", Modifier.weight(1f))
                 TextButton(onClick = actions.onSilence) { Text("✕ Fermer") }
             }
-            EtatDuMicro(etat)
-            if (etat.enEcoute) {
+            if (etat.ecouteBulle) EtatDuMicro(etat)
+            if (etat.ecouteBulle) {
                 Button(
                     onClick = actions.onTerminer,
                     modifier = Modifier.fillMaxWidth(),

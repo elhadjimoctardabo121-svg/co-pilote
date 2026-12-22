@@ -200,10 +200,13 @@ class AujourdhuiViewModel
             viewModelScope.launch { if (source == null) modele.telecharger(choix) else modele.importer(source) }
         }
 
+        /** Qui écoute : le micro de l'assistant ou la carte « Ajouter un événement ». */
+        val occupePar = ecoute.occupePar
+
         /** Appui sur le micro : écoute une phrase, ou interrompt l'écoute en cours. */
         fun micro() {
-            // L'enregistreur d'événements écoute : le micro de l'assistant attend (bouton grisé), il ne le coupe pas.
-            if (ecoute.occupePar.value == Ecoute.ENREGISTREUR) return
+            // Quel que soit celui qui écoute (micro ou carte « Ajouter un événement »), ce bouton termine la dictée :
+            // le texte va à celui qui l'a demandée.
             if (etatEcoute.value != EtatEcoute.INACTIVE && etatEcoute.value != EtatEcoute.ERREUR) {
                 ecoute.terminer()
                 return

@@ -273,3 +273,8 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   carte Ajouter un événement), « Concentration » (une heure, ou « Reprendre »).
 - 0.19.1 : widget bloqué sur « chargement » corrigé (règles R8 pour WorkManager, utilisé par le widget).
 - 0.19.2 : widget — la liste « Reste aujourd'hui » a sa propre colonne (Glance limite une colonne à 10 éléments).
+- 0.19.3 : « Ajouter un événement » à la voix réparé (constaté sur le TECNO). Quand la carte dictait, la bulle
+  du micro s'ouvrait par-dessus et cachait son bouton « Terminer » ; et « Terminer l'enregistrement » comme le
+  bouton stop étaient sans effet : la dictée ne s'arrêtait qu'au bout de 5 minutes. Désormais la carte affiche
+  seule sa dictée, et tout bouton « Terminer » ou stop l'arrête et envoie le texte à la carte. Une même pause
+  n'entraîne plus deux relances du moteur. « 10:00 » (forme écrite par Android) est compris comme 10 h.
