@@ -34,18 +34,28 @@ class EcouteAndroid(
     private var finMs = 0L
     private var finir = false
     private var entendu = false
+    private var dureeMs = 0L
+    private var lanceMs = 0L
+
+    /**
+     * Crée le moteur d'avance (ouverture de l'application) : se lier au service de reconnaissance prend un moment,
+     * pendant lequel les premiers mots étaient perdus. Le moteur est ensuite gardé d'une dictée à l'autre.
+     */
+    fun preparer() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || reco != null) return
+        reco = SpeechRecognizer.createOnDeviceSpeechRecognizer(contexte).also { it.setRecognitionListener(ecouteur) }
+    }
 
     fun demarrer(dureeMaxMs: Long) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return retours.surIndisponible()
         morceaux.clear()
         finir = false
         entendu = false
+        dureeMs = dureeMaxMs
         finMs = SystemClock.elapsedRealtime() + dureeMaxMs
-        reco =
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(contexte).also {
-                it.setRecognitionListener(ecouteur)
-                it.startListening(intention())
-            }
+        lanceMs = SystemClock.elapsedRealtime()
+        preparer()
+        reco?.startListening(intention())
     }
 
     /** « Terminer » : le moteur rend la dernière phrase (onResults), puis tout le texte est livré. */
@@ -55,12 +65,16 @@ class EcouteAndroid(
         r.stopListening()
     }
 
+    /** Arrête l'écoute en gardant le moteur prêt pour la prochaine dictée. */
     fun arreter() {
         principal.removeCallbacksAndMessages(null)
-        reco?.let {
-            it.cancel()
-            it.destroy()
-        }
+        reco?.cancel()
+    }
+
+    /** Application quittée : le moteur est rendu ; il sera recréé à la prochaine ouverture. */
+    fun liberer() {
+        arreter()
+        reco?.destroy()
         reco = null
     }
 
@@ -100,10 +114,40 @@ class EcouteAndroid(
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, SILENCE_MS)
             .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, SILENCE_MS)
+            .also {
+                // Android 13+ : une seule session pour toute la dictée, découpée en segments aux pauses, au lieu
+                // d'arrêter et relancer le moteur à chaque pause (des mots se perdaient pendant la relance).
+                // Un moteur qui ne connaît pas ce mode l'ignore : on retombe sur les relances.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    it
+                        .putExtra(
+                            RecognizerIntent.EXTRA_SEGMENTED_SESSION,
+                            RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
+                        ).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, dureeMs)
+                }
+            }
 
     private val ecouteur =
         object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) = retours.surPret()
+            override fun onReadyForSpeech(params: Bundle?) {
+                if (lanceMs > 0) Log.i(JOURNAL, "Micro prêt en ${SystemClock.elapsedRealtime() - lanceMs} ms")
+                lanceMs = 0
+                retours.surPret()
+            }
+
+            override fun onSegmentResults(segment: Bundle) {
+                val phrase = premier(segment)
+                if (phrase.isNotBlank()) {
+                    entendu = true
+                    morceaux.append(phrase).append(' ')
+                    retours.surPartiel(morceaux.toString().trim())
+                }
+            }
+
+            override fun onEndOfSegmentedSession() {
+                Log.i(JOURNAL, "Session segmentée terminée")
+                livrer()
+            }
 
             override fun onPartialResults(resultats: Bundle?) {
                 val partiel = premier(resultats)

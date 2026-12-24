@@ -36,29 +36,33 @@ object Insistance {
     private const val IMPORTANCE_SEUIL = 4
     private const val IMPORTANCE_SEUIL_ECHEANCE = 3
     private const val HORIZON_HEURES = 36L
-    private const val FENETRE_ECHEANCE_HEURES = 24L
     private const val JOURS_A_ESSAYER = 1L
     private const val PREFIXE = "relance"
     private const val ELEMENTS_CLE = 6
 
     /**
-     * Tâches qui méritent une relance : sans heure fixée, ou dont l'échéance est passée, et importantes (ou moyennes
-     * à échéance proche). Une tâche à heure fixe n'est jamais relancée avant son heure : ses propres rappels
-     * (1 h avant, puis toutes les 30 min) suffisent (règle du 21/12/2026).
+     * Tâches qui méritent une relance : sans date, ou dont l'échéance est passée, ou datées sans heure le jour même ;
+     * et importantes (ou moyennes à échéance proche). Une tâche à heure fixe n'est jamais relancée avant son heure :
+     * ses propres rappels suffisent ; une tâche datée n'est jamais relancée les jours d'avant (règle du 24/12/2026).
      */
     fun concernees(
         taches: List<Tache>,
-        maintenant: Instant,
+        moment: Instant,
+        zone: ZoneId,
     ): List<Tache> {
-        val limite = maintenant.plus(Duration.ofHours(FENETRE_ECHEANCE_HEURES))
+        val jour = moment.atZone(zone).toLocalDate()
         return taches
             .filter { t ->
-                !t.faite &&
-                    (t.echeance == null || t.rappelMinutes == null || t.echeance.isBefore(maintenant)) &&
-                    (
-                        t.importance >= IMPORTANCE_SEUIL ||
-                            (t.importance >= IMPORTANCE_SEUIL_ECHEANCE && t.echeance?.isBefore(limite) == true)
-                    )
+                val e = t.echeance
+                when {
+                    t.faite -> false
+                    e == null -> t.importance >= IMPORTANCE_SEUIL
+                    t.importance < IMPORTANCE_SEUIL_ECHEANCE -> false
+                    // Le jour du calendrier, pas 24 h glissantes : à 20 h, une tâche de demain ne dit rien.
+                    e.atZone(zone).toLocalDate().isAfter(jour) -> false
+                    t.rappelMinutes == Rappels.AUCUN_RAPPEL -> false
+                    else -> t.rappelMinutes == null || e.isBefore(moment)
+                }
             }.sortedWith(
                 compareBy<Tache> { it.echeance ?: Instant.MAX }.thenByDescending { it.importance }.thenBy { it.creeLe },
             )
@@ -116,7 +120,6 @@ object Insistance {
         evenements: List<Evenement>,
         regle: RegleRelances,
     ): List<Rappel> {
-        if (concernees(taches, maintenant).isEmpty()) return emptyList()
         val limite = maintenant.plus(Duration.ofHours(HORIZON_HEURES))
         val aujourdhui = maintenant.atZone(zone).toLocalDate()
         return (0L..JOURS_A_ESSAYER)
@@ -130,6 +133,8 @@ object Insistance {
                     Rappel(quand, TypeRappel.RELANCE, "Relance", cle(jour, i + 1, creneaux.size))
                 }
             }.filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
+            // Chaque créneau est jugé à SON heure : celui de ce soir ne sonne pas pour une tâche de demain.
+            .filter { concernees(taches, it.quand, zone).isNotEmpty() }
     }
 
     private fun cle(
@@ -155,7 +160,7 @@ object Insistance {
         zone: ZoneId,
     ): String? {
         val (rang, total) = lireCle(cle) ?: return null
-        val aRelancer = concernees(taches, maintenant)
+        val aRelancer = concernees(taches, maintenant, zone)
         val premiere = aRelancer.firstOrNull() ?: return null
         val autres = aRelancer.size - 1
         val corps =

@@ -21,7 +21,7 @@ data class Tache(
     /** Identifiants des tâches à terminer avant celle-ci. Un identifiant inconnu est ignoré. */
     val dependDe: Set<Long> = emptySet(),
     val faite: Boolean = false,
-    /** Rappel demandé à voix haute, en minutes avant l'échéance ; 0 : à l'heure juste ; `null` : aucun. */
+    /** Rappel choisi, en minutes avant l'échéance ; 0 : à l'heure ; -1 : aucun ; `null` : tâche sans heure. */
     val rappelMinutes: Int? = null,
     /** Place choisie à la main dans la liste ; `null` : pas encore rangée. */
     val ordre: Long? = null,

@@ -95,13 +95,28 @@ class InsistanceTest {
                 tache(4, 3, echeance = h(15)),
                 tache(5, 5, faite = true),
             )
-        assertEquals(listOf(4L, 2L), Insistance.concernees(taches, h(11)).map { it.id })
+        assertEquals(listOf(4L, 2L), Insistance.concernees(taches, h(11), zone).map { it.id })
     }
 
     @Test
     fun `la plus pressante passe en premier`() {
         val taches = listOf(tache(1, 5), tache(2, 4, echeance = h(14)))
-        assertEquals(2L, Insistance.concernees(taches, h(11)).first().id)
+        assertEquals(2L, Insistance.concernees(taches, h(11), zone).first().id)
+    }
+
+    @Test
+    fun `une tache datee sans heure ne sonne jamais la veille au soir`() {
+        // Cas réel du 24/12/2026 : à 13 h, tâche de demain 18 h (heure par défaut, aucune heure choisie).
+        val demain =
+            jour
+                .plusDays(1)
+                .atTime(18, 0)
+                .atZone(zone)
+                .toInstant()
+        val r = Insistance.prochaines(h(13), zone, listOf(tache(1, 3, echeance = demain)), emptyList(), regle)
+        assertTrue(r.isNotEmpty())
+        assertTrue(r.all { it.quand.atZone(zone).toLocalDate() == jour.plusDays(1) })
+        assertNull(Insistance.phrase("relance-2026-12-21-4-4", listOf(tache(1, 3, echeance = demain)), h(20), zone))
     }
 
     @Test

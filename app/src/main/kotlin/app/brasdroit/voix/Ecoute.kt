@@ -1,6 +1,5 @@
 package app.brasdroit.voix
 
-import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
 import app.brasdroit.abonnement.AbonnementDepot
@@ -63,7 +62,10 @@ class Ecoute
             EcouteAndroid(
                 contexte,
                 RetoursEcoute(
-                    surPret = { _etat.value = EtatEcoute.ECOUTE },
+                    surPret = {
+                        _etat.value = EtatEcoute.ECOUTE
+                        signal.pret()
+                    },
                     surPartiel = { _partiel.value = it },
                     surFin = { texte ->
                         val destinataire = auTexteCourant
@@ -124,6 +126,23 @@ class Ecoute
             }
         }
 
+        /** À l'ouverture de l'application : moteur prêt d'avance (Android) ou modèle chargé (Vosk). */
+        fun preparer() {
+            if (!androidRefuse && EcouteAndroid.disponible(contexte)) {
+                android.preparer()
+            } else {
+                portee.launch { chargerModele() }
+            }
+        }
+
+        /** Application quittée : le moteur d'Android est rendu. */
+        fun liberer() {
+            arreter()
+            android.liberer()
+        }
+
+        private val signal by lazy { SignalMicro(contexte) }
+
         fun arreter() {
             android.arreter()
             moteurAndroid = false
@@ -144,30 +163,13 @@ class Ecoute
 
         private suspend fun chargerModele(): Model? {
             charge?.let { return it }
-            if (!memoireSuffisante()) return null
+            if (!memoireSuffisante(contexte, modele.octetsModele)) return null
             return try {
                 withContext(Dispatchers.IO) { Model(modele.dossier.absolutePath) }.also { charge = it }
             } catch (e: IOException) {
                 Log.w("Ecoute", "Modèle illisible : ${e.message}")
                 null
             }
-        }
-
-        /**
-         * Android ferme sans prévenir une application qui dépasse la mémoire libre : on vérifie avant de charger.
-         * Le modèle occupe en mémoire environ une fois et demie sa taille sur disque.
-         */
-        private fun memoireSuffisante(): Boolean {
-            val info = ActivityManager.MemoryInfo()
-            contexte.getSystemService(ActivityManager::class.java).getMemoryInfo(info)
-            val besoin = (modele.octetsModele * FACTEUR_MEMOIRE).toLong()
-            if (besoin > info.availMem) {
-                Log.w(
-                    "Ecoute",
-                    "Mémoire insuffisante : ${besoin shr MEGA} Mo nécessaires, ${info.availMem shr MEGA} Mo libres",
-                )
-            }
-            return besoin <= info.availMem
         }
 
         /**
@@ -244,7 +246,5 @@ class Ecoute
             private const val DUREE_MAX_MS = 300_000
             private const val SEUIL_PHRASE = 0.65
             private const val SEUIL_MOT_ISOLE = 0.9
-            private const val FACTEUR_MEMOIRE = 1.5
-            private const val MEGA = 20
         }
     }

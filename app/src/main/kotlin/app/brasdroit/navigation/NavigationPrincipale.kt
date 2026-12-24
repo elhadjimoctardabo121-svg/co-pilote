@@ -33,6 +33,7 @@ private val ONGLETS =
         Onglet(Routes.AUJOURDHUI, "Aujourd'hui", R.drawable.ic_aujourdhui),
         Onglet(Routes.CALENDRIER, "Calendrier", R.drawable.ic_calendrier),
         Onglet(Routes.TACHES, "Tâches", R.drawable.ic_taches),
+        Onglet(Routes.NOTES, "Notes", R.drawable.ic_notes),
         Onglet(Routes.REGLAGES, "Réglages", R.drawable.ic_reglages),
     )
 
@@ -90,6 +91,10 @@ fun NavigationPrincipale(
             }
             composable(Routes.CALENDRIER) { EcranCalendrier(Modifier.padding(interieur)) }
             composable(Routes.TACHES) { EcranTaches(Modifier.padding(interieur)) }
+            composable(Routes.NOTES) {
+                app.brasdroit.feature.notes
+                    .EcranNotes(Modifier.padding(interieur))
+            }
             composable(Routes.REGLAGES) { EcranReglages(Modifier.padding(interieur)) }
         }
     }

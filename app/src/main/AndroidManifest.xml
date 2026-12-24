@@ -9,6 +9,8 @@
 
     <!-- Micro : demandé au premier appui sur le bouton micro. Le son est traité sur le téléphone, jamais envoyé. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Vibration brève quand le micro est prêt à écouter. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!-- Rappels : notifications, alarmes à l'heure exacte (brief 10:00, bilan 20:00, 30 min avant) et reprise au démarrage. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

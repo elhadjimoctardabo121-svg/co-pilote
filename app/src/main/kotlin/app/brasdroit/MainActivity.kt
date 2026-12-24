@@ -28,6 +28,8 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var moteur: MoteurLocal
 
+    @Inject lateinit var ecoute: app.brasdroit.voix.Ecoute
+
     @Inject lateinit var reglages: ReglagesDepot
 
     @Inject lateinit var demandes: DemandesWidget
@@ -61,6 +63,7 @@ class MainActivity : ComponentActivity() {
         app.brasdroit.rappels.ServicePresence
             .demarrer(this)
         repos?.cancel()
+        ecoute.preparer()
         lifecycleScope.launch { moteur.prechauffer() }
     }
 
@@ -70,6 +73,7 @@ class MainActivity : ComponentActivity() {
      */
     override fun onStop() {
         super.onStop()
+        ecoute.liberer()
         repos =
             portee.launch {
                 delay(REPOS_MS)

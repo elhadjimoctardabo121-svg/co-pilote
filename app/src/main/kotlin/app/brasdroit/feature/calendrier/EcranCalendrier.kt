@@ -26,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,13 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.brasdroit.domain.notes.Note
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Phrases
 import app.brasdroit.domain.voix.Brouillon
-import app.brasdroit.domain.voix.Commande
-import app.brasdroit.domain.voix.Confirmation
-import app.brasdroit.domain.voix.Evenements
 import app.brasdroit.feature.activite.FormulaireActivite
 import app.brasdroit.feature.commun.BandeauAnnuler
 import app.brasdroit.ui.theme.Espaces
@@ -61,7 +56,7 @@ import java.util.Locale
 
 private const val JOURS_SEMAINE = 7
 
-/** Onglet Calendrier : un mois, le détail du jour choisi (agenda, tâches, notes) et la dictée d'une note. */
+/** Onglet Calendrier : un mois et le détail du jour choisi (agenda, tâches). Les notes ont leur onglet. */
 @Composable
 fun EcranCalendrier(
     modifier: Modifier = Modifier,
@@ -90,8 +85,6 @@ private fun ContenuCalendrier(
     val e by vm.etat.collectAsStateWithLifecycle()
     val etat = e ?: return
     var formulaire by remember { mutableStateOf<Brouillon?>(null) }
-    var ficheNote by remember { mutableStateOf(false) }
-    if (ficheNote) FicheNote(etat.jour, java.time.ZoneId.systemDefault(), vm::ajouterNote) { ficheNote = false }
     formulaire?.let { brouillon -> FormulaireActivite(brouillon, onFermer = { formulaire = null }) }
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
@@ -115,13 +108,7 @@ private fun ContenuCalendrier(
             item { Section("Tâches du jour") }
             if (etat.taches.isEmpty()) item { Vide("Aucune tâche à échéance ce jour.") }
             items(etat.taches.size) { Text("• ${etat.taches[it].titre}", style = MaterialTheme.typography.bodyLarge) }
-            item { TitreNotes(etat.notes.size) { ficheNote = true } }
-            if (etat.notes.isEmpty()) {
-                item {
-                    Vide("Aucune note. Touchez « + Nouvelle note » ou dites : « note vocale pour demain … ».")
-                }
-            }
-            items(etat.notes.size) { LigneNote(etat.notes[it], etat.jour, vm::supprimer, vm::creerEvenement) }
+            if (etat.notes.isNotEmpty()) item { Vide("${etat.notes.size} note(s) ce jour : voir l'onglet Notes.") }
             item { Spacer(Modifier.height(96.dp)) }
         }
         Button(
@@ -137,63 +124,11 @@ private fun ContenuCalendrier(
 }
 
 @Composable
-private fun TitreNotes(
-    nombre: Int,
-    onNouvelle: () -> Unit,
-) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        app.brasdroit.feature.aujourdhui
-            .Etiquette("Notes · $nombre", Modifier.weight(1f))
-        OutlinedButton(onClick = onNouvelle) { Text("+ Nouvelle note") }
-    }
-}
-
-@Composable
 private fun Section(titre: String) =
     Text(titre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun Vide(texte: String) = Text(texte, style = MaterialTheme.typography.bodyMedium)
-
-@Composable
-private fun LigneNote(
-    note: Note,
-    jour: LocalDate,
-    onSupprimer: (Long) -> Unit,
-    onCreer: (Commande.AjouterEvenement) -> Unit,
-) {
-    val evenement = Evenements.depuisNote(note.texte, jour)
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(Espaces.m), verticalArrangement = Arrangement.spacedBy(Espaces.s)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espaces.s),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        note.texte,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (note.importante) FontWeight.Bold else FontWeight.Normal,
-                    )
-                    note.rappel?.let {
-                        Text(
-                            "rappel ${Phrases.heure(it, java.time.ZoneId.systemDefault())}" +
-                                if (note.importante) " · importante" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                TextButton(onClick = { onSupprimer(note.id) }) { Text("Supprimer") }
-            }
-            if (evenement != null) {
-                Button(onClick = { onCreer(evenement) }) {
-                    Text("Créer l'événement à ${Confirmation.heureDite(evenement.heure)}")
-                }
-            }
-        }
-    }
-}
 
 private fun titreJour(jour: LocalDate): String =
     jour.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.FRENCH).replaceFirstChar { it.uppercase() } +

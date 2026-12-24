@@ -76,6 +76,10 @@ object Rappels {
     private const val PAS_MINUTES = 30L
     private const val IMPORTANTE = 4
     private const val AVANCE_IMPORTANTE = 120
+    private const val AVANCE_NORMALE = 60
+
+    /** « Non » choisi pour une tâche qui a une heure : elle ne sonne jamais, ni avant, ni à l'heure, ni après. */
+    const val AUCUN_RAPPEL = -1
 
     /** Dite à voix haute puis affichée : une question, jamais une écoute en arrière-plan. */
     const val VERIFICATION =
@@ -106,7 +110,9 @@ object Rappels {
             }
         val placees =
             // Tâche sans heure, placée par le planificateur : 30 min avant puis à l'heure, et elle glisse (relance).
-            placements.flatMap {
+            // Règle du 24/12/2026 : une tâche dont l'utilisateur a fixé l'heure (donc son rappel) n'a QUE ses propres
+            // rappels ; une tâche datée sans heure n'est annoncée que le jour même. Jamais les jours d'avant.
+            placements.filter { sansRappelPropre(it.tache, it.creneau.debut, zone) }.flatMap {
                 echeances(
                     "tache",
                     it.tache.id,
@@ -214,6 +220,17 @@ object Rappels {
         return avants + heure
     }
 
+    /** Vrai si la tâche n'a pas de rappel réglé à respecter : sans heure, et due ce jour-là au plus tard. */
+    fun sansRappelPropre(
+        t: Tache,
+        moment: Instant,
+        zone: ZoneId,
+    ): Boolean {
+        if (t.rappelMinutes != null) return false
+        val echeance = t.echeance ?: return true
+        return !echeance.atZone(zone).toLocalDate().isAfter(moment.atZone(zone).toLocalDate())
+    }
+
     /** Une note rappelée une seule fois, à l'heure choisie en l'enregistrant. */
     private fun rappelDeNote(n: NoteARappeler): List<Rappel> =
         listOf(Rappel(n.quand, TypeRappel.NOTE, n.texte, "note-${n.id}-${n.quand.epochSecond}"))
@@ -221,18 +238,22 @@ object Rappels {
     /** Une tâche dont l'utilisateur a demandé un rappel : il sonne avant l'échéance et à l'heure juste. */
     private fun rappelsDeTache(t: Tache): List<Rappel> {
         val echeance = t.echeance ?: return emptyList()
-        val choisi = t.rappelMinutes ?: return emptyList()
+        val choisi = t.rappelMinutes?.takeIf { it >= 0 } ?: return emptyList()
         return echeances("tache-due", t.id, t.titre, echeance, Horaires(), avanceDeTache(t.importance, choisi))
     }
 
     /**
-     * Règle du 21/12/2026 : une tâche importante (priorité haute ou urgente) est rappelée dès 2 h avant, puis
-     * 1 h 30, 1 h et 30 min avant, puis à l'heure ; les autres à partir de l'avance choisie (1 h par défaut).
+     * Règle du 24/12/2026 : l'avance choisie par l'utilisateur est respectée telle quelle, puis toutes les 30 min
+     * jusqu'à l'heure. (Une tâche importante propose 2 h par défaut à sa création, voir [avanceParDefaut].)
      */
+    @Suppress("UNUSED_PARAMETER")
     fun avanceDeTache(
         importance: Int,
         choisi: Int,
-    ): Int = if (choisi > 0 && importance >= IMPORTANTE) maxOf(choisi, AVANCE_IMPORTANTE) else choisi
+    ): Int = choisi
+
+    /** Avance proposée à la création quand l'utilisateur n'en choisit pas : 2 h si importante, sinon 1 h. */
+    fun avanceParDefaut(importance: Int): Int = if (importance >= IMPORTANTE) AVANCE_IMPORTANTE else AVANCE_NORMALE
 
     /** Phrase des rappels d'événement. Brief et bilan sont composés à la sonnerie, avec le plan du moment. */
     fun phrase(

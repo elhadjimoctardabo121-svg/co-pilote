@@ -260,7 +260,8 @@ private fun quand(
             app.brasdroit.domain.rappels.Rappels
                 .avanceDeTache(t.importance, it)
         }
-            ?: return "$jour · relance toutes les 30 min jusqu'à « fait »"
+            ?: return "$jour · sans heure : annoncée le jour même seulement"
+    if (r < 0) return "$jour · sans rappel"
     val heures =
         generateSequence(r.toLong()) { it - PAS }
             .takeWhile { it > 0 }

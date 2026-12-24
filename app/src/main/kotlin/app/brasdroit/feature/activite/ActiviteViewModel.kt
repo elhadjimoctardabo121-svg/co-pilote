@@ -139,7 +139,12 @@ class ActiviteViewModel
                     dureeMinutes = b.dureeMinutes ?: DUREE_TACHE,
                     importance = b.importance ?: IMPORTANCE_NORMALE,
                     energie = energie,
-                    rappelMinutes = b.rappelMinutes ?: b.heure?.let { RAPPEL_DEFAUT },
+                    rappelMinutes =
+                        b.rappelMinutes
+                            ?: b.heure?.let {
+                                app.brasdroit.domain.rappels.Rappels
+                                    .avanceParDefaut(b.importance ?: IMPORTANCE_NORMALE)
+                            },
                 ),
                 Instant.now(),
             )
@@ -151,7 +156,6 @@ class ActiviteViewModel
             const val DUREE_RDV = 60
             const val DUREE_TACHE = 30
             const val IMPORTANCE_NORMALE = 3
-            const val RAPPEL_DEFAUT = 60
             val FIN_DE_JOURNEE: LocalTime = LocalTime.of(18, 0)
         }
     }

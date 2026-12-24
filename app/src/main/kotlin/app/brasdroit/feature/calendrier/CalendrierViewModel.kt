@@ -4,20 +4,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.data.agenda.AgendaEcriture
 import app.brasdroit.data.agenda.AgendaRepository
-import app.brasdroit.data.agenda.Destination
 import app.brasdroit.data.notes.NoteRepository
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.notes.Note
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Tache
 import app.brasdroit.domain.voix.Commande
-import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.rappels.PlanDuJour
 import app.brasdroit.rappels.Programmateur
 import app.brasdroit.voix.ContexteVocal
 import app.brasdroit.voix.Ecoute
 import app.brasdroit.voix.EtatEcoute
-import app.brasdroit.voix.EtatModele
 import app.brasdroit.voix.ExecuteurCommande
 import app.brasdroit.voix.ModeleVosk
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -152,59 +149,6 @@ class CalendrierViewModel
             val nouveau = mois.value.plusMonths(delta)
             mois.value = nouveau
             jour.value = nouveau.atDay(minOf(jour.value.dayOfMonth, nouveau.lengthOfMonth()))
-        }
-
-        /** Fait d'une note qui contient une heure un rendez-vous de son jour (après le oui de l'utilisateur). */
-        fun creerEvenement(c: Commande.AjouterEvenement) {
-            val jourVise = c.date ?: jour.value
-            val debut = jourVise.atTime(c.heure).atZone(zone).toInstant()
-            val fin = debut.plusSeconds((c.dureeMinutes ?: DUREE_DEFAUT) * SECONDES_PAR_MINUTE)
-            viewModelScope.launch {
-                val ou = ecriture.creer(c.titre, debut, fin, c.lieu, c.rappelMinutes, zone, Instant.now())
-                val dans =
-                    when (ou) {
-                        Destination.GOOGLE_AGENDA -> " (dans Google Agenda)"
-                        Destination.AGENDA_TELEPHONE -> " (dans l'agenda du téléphone)"
-                        Destination.CO_PILOTE -> " (dans CO-PILOTE seulement : autorisez l'écriture de l'agenda)"
-                    }
-                _message.value = "Événement créé : ${c.titre}, le $jourVise à ${Confirmation.heureDite(c.heure)}$dans."
-            }
-        }
-
-        fun supprimer(id: Long) {
-            viewModelScope.launch { notes.supprimer(id) }
-        }
-
-        /** Note saisie dans la fiche « Nouvelle note » : rappelée une seule fois, à l'heure choisie. */
-        fun ajouterNote(n: NouvelleNote) {
-            viewModelScope.launch {
-                notes.ajouter(n.texte.trim(), n.jour, Instant.now(), n.rappel, n.importante)
-                programmateur.reprogrammer()
-                _message.value = "Note ajoutée."
-            }
-        }
-
-        /** Une phrase dictée devient une note du jour choisi ; rien n'est enregistré si la voix n'est pas prête. */
-        fun dicter() {
-            if (modele.etat.value != EtatModele.PRET) {
-                _message.value = "La voix n'est pas activée : importez d'abord le modèle vocal (écran Aujourd'hui)."
-                return
-            }
-            if (ecoute.etat.value != EtatEcoute.INACTIVE && ecoute.etat.value != EtatEcoute.ERREUR) {
-                ecoute.terminer()
-                return
-            }
-            val cible = jour.value
-            _message.value = null
-            ecoute.demarrer { texte ->
-                viewModelScope.launch {
-                    val propre = texte.trim().replaceFirstChar { it.uppercase() }
-                    if (propre.isNotEmpty()) {
-                        notes.ajouter(propre, cible, Instant.now())
-                        _message.value = "Note ajoutée : $propre"
-                    }
-                }
-            }
         }
 
         private companion object {

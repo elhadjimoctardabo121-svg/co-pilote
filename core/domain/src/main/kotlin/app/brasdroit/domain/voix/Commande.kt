@@ -1,5 +1,6 @@
 package app.brasdroit.domain.voix
 
+import app.brasdroit.domain.rappels.Rappels
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.Instant
@@ -51,12 +52,15 @@ sealed interface Commande {
         /** Un délai dit (« dans 2 heures ») : l'échéance est alors maintenant plus ce délai. */
         val dansMinutes: Int? = null,
     ) : Commande {
-        /** Rappel retenu : celui demandé, sinon 1 h avant puis toutes les 30 min dès qu'une heure est dite. */
-        val rappelRetenu: Int? get() = rappelMinutes ?: heure?.let { RAPPEL_PAR_DEFAUT }
-
-        companion object {
-            const val RAPPEL_PAR_DEFAUT = 60
-        }
+        /** Rappel demandé ; sinon 1 h avant l'heure dite (2 h si importante) ; « dans 20 min » : à l'heure. */
+        val rappelRetenu: Int?
+            get() =
+                when {
+                    rappelMinutes != null -> rappelMinutes
+                    dansMinutes != null -> 0
+                    heure != null -> Rappels.avanceParDefaut(importance ?: 0)
+                    else -> null
+                }
     }
 
     /** « Annule la réunion de jeudi » : le rendez-vous est cherché dans l'agenda avant toute confirmation. */

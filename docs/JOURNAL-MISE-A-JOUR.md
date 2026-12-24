@@ -332,3 +332,17 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   veille) ; **veille permanente** (service au premier plan discret « CO-PILOTE veille sur vos rappels »), relancée à
   l'ouverture, au redémarrage et à chaque alarme ; nouvelle ligne essentielle « Fonctionnement en arrière-plan »
   (Batterie « Sans restriction ») ; consignes HiOS (démarrage auto, cadenas dans les récentes, Phone Master).
+- 0.23.0 (24/12/2026) : **Réglages de rappel respectés à la lettre.** Une tâche avec date et heure n'a plus que ses
+  propres rappels (avance choisie, puis toutes les 30 min jusqu'à l'heure) : le planificateur, qui la plaçait dans un
+  créneau libre des jours d'avant, déclenchait des annonces non demandées. Une tâche datée sans heure n'est annoncée
+  que le jour même ; une tâche sans date garde la règle des 30 minutes. L'avance choisie n'est plus relevée à 2 h pour
+  une tâche importante : 2 h restent proposées par défaut si rien n'est choisi. Mêmes règles pour les relances.
+  Constaté sur le TECNO avec une vraie tâche : « le jour même » suivait 24 h glissantes, une tâche de demain sonnait
+  la veille à 20 h ; la règle suit maintenant le jour du calendrier, créneau par créneau.
+  Fiche tâche : rappel au choix 2 h, 1 h 30, 1 h, 30 min avant, à l'heure ou « Non » (qui ne sonne plus jamais ;
+  avant, « Non » sonnait quand même) ; modifier une tâche ne change plus son rappel. Dicté « dans 20 minutes » : à l'heure.
+  **Micro** : moteur de reconnaissance préparé à l'ouverture et gardé d'une dictée à l'autre (avant, il était recréé à
+  chaque appui et les premiers mots se perdaient) ; Android 13+ : une seule session segmentée pour toute la dictée au
+  lieu d'une relance à chaque pause ; bip bref et vibration quand le micro écoute vraiment ; Vosk chargé à l'ouverture.
+  **Onglet Notes** (à côté de Tâches) : création, notes à venir et passées, suppression, note → rendez-vous. Le
+  Calendrier ne crée plus de notes ; ses points signalent toujours les jours qui en ont.

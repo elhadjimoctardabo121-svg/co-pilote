@@ -28,6 +28,7 @@ import androidx.compose.ui.window.DialogProperties
 import app.brasdroit.data.taches.ChangementTache
 import app.brasdroit.domain.planning.Energie
 import app.brasdroit.domain.planning.Tache
+import app.brasdroit.domain.rappels.Rappels
 import app.brasdroit.domain.voix.Confirmation
 import app.brasdroit.domain.voix.ReponsesAgenda
 import app.brasdroit.feature.activite.ChoixDate
@@ -50,15 +51,19 @@ private enum class Echeance(
     SANS("Sans date"),
 }
 
-/** Le rappel choisi en enregistrant la tâche (règle du 21/12/2026). */
-private enum class ChoixRappel(
-    val libelle: String,
-    val minutes: Int?,
-) {
-    SERIE("1 h avant, puis toutes les 30 min", 60),
-    HEURE("À l'heure", 0),
-    NON("Non", null),
-}
+/** Quand le rappel commence, en minutes avant l'heure ; ensuite toutes les 30 min jusqu'à l'heure. */
+private val RAPPELS = listOf(120, 90, 60, 30, 0, Rappels.AUCUN_RAPPEL)
+
+private fun rappelDit(minutes: Int): String =
+    when {
+        minutes < 0 -> "Non"
+        minutes == 0 -> "À l'heure"
+        minutes % HEURE == 0 -> "${minutes / HEURE} h avant"
+        minutes > HEURE -> "${minutes / HEURE} h ${minutes % HEURE} avant"
+        else -> "$minutes min avant"
+    }
+
+private const val HEURE = 60
 
 private val PRIORITES = listOf(2 to "Faible", 3 to "Normale", 4 to "Haute", 5 to "Urgente")
 private val DUREES = listOf(15, 30, 45, 60, 90, 120)
@@ -77,9 +82,13 @@ private class SaisieTache(
     var date by mutableStateOf(actuelle?.toLocalDate())
     var heure by mutableStateOf(actuelle?.toLocalTime()?.takeIf { tache?.rappelMinutes != null })
     var duree by mutableStateOf(tache?.dureeMinutes ?: DUREES[1])
-    var rappel by mutableStateOf(
-        ChoixRappel.entries.firstOrNull { it.minutes == tache?.rappelMinutes } ?: ChoixRappel.SERIE,
-    )
+
+    /** Choix explicite ; sinon l'avance proposée suit la priorité (2 h si haute ou urgente, 1 h sinon). */
+    var rappelChoisi by mutableStateOf(tache?.rappelMinutes)
+    val rappel: Int get() = rappelChoisi ?: Rappels.avanceParDefaut(priorite)
+
+    /** Un réglage venu d'ailleurs (« 15 min avant », dicté) reste proposé : modifier la tâche ne le perd pas. */
+    val rappels = (RAPPELS + listOfNotNull(tache?.rappelMinutes)).distinct().sortedDescending()
     var priorite by mutableStateOf(tache?.importance?.coerceAtLeast(2) ?: NORMALE)
     var energie by mutableStateOf(tache?.energie ?: Energie.MOYENNE)
 
@@ -102,11 +111,11 @@ private class SaisieTache(
             }
     }
 
-    /** Sans heure : pas de rappel à l'heure, la tâche est relancée toutes les 30 min jusqu'à « fait ». */
+    /** Sans heure : pas de réglage de rappel, la tâche est annoncée le jour même. */
     fun changement(): ChangementTache {
         val h = heure
         val quand = date?.atTime(h ?: LocalTime.of(HEURE_SANS_PRECISION, 0))?.atZone(zone)?.toInstant()
-        return ChangementTache(titre.trim(), quand, priorite, energie, duree, if (h == null) null else rappel.minutes)
+        return ChangementTache(titre.trim(), quand, priorite, energie, duree, if (h == null) null else rappel)
     }
 }
 
@@ -189,7 +198,7 @@ private fun ChampsQuand(s: SaisieTache) {
     ) {
         SectionFiche(
             "Me la rappeler",
-        ) { Pastilles(ChoixRappel.entries, s.rappel, { it.libelle }) { s.rappel = it } }
+        ) { Pastilles(s.rappels, s.rappel, ::rappelDit) { s.rappelChoisi = it } }
     }
 }
 
