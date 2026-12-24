@@ -360,3 +360,4 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   la recherche rapide passe maintenant en premier, le modèle ne sert que s'il n'y a rien à chercher. « Je cherche… »
   s'affiche pendant l'attente. Test des 2 100 questions avec le modèle installé (avant : sans).
   Apparence claire : l'heure et les icônes du haut de l'écran redeviennent lisibles (elles étaient blanches sur beige).
+  Réglages : le choix touché est surligné tout de suite (avant, l'ancien restait surligné jusqu'à la fermeture de la page).

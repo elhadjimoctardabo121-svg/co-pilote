@@ -58,8 +58,10 @@ fun EcranReglages(
 ) {
     val r by viewModel.reglages.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
-    var ouverte by remember { mutableStateOf<LigneReglage?>(null) }
-    val etats = valeursReglages()
+    // On retient le nom de la page, pas son contenu : elle est relue à chaque changement. Sinon le bouton surligné
+    // restait l'ancien choix jusqu'à la fermeture de la page.
+    var ouverte by remember { mutableStateOf<String?>(null) }
+    val pages = groupes(r, viewModel, valeursReglages())
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = Espaces.l),
         verticalArrangement = Arrangement.spacedBy(Espaces.l),
@@ -73,13 +75,13 @@ fun EcranReglages(
         }
         message?.let { item { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) } }
         item { BandeauRappelsPrets() }
-        groupes(r, viewModel, etats).forEach { (nom, lignes) ->
-            item(key = nom) { GroupeReglages(nom, lignes) { ouverte = it } }
+        pages.forEach { (nom, lignes) ->
+            item(key = nom) { GroupeReglages(nom, lignes) { ouverte = it.titre } }
         }
         item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
         item { Spacer(Modifier.height(Espaces.xl)) }
     }
-    ouverte?.let { FenetreReglage(it) { ouverte = null } }
+    pages.flatMap { it.second }.firstOrNull { it.titre == ouverte }?.let { FenetreReglage(it) { ouverte = null } }
 }
 
 /** Valeurs affichées à droite des lignes, lues dans les autres écrans. */

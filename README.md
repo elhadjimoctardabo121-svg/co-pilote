@@ -4,7 +4,7 @@ Assistant Android personnel, en français : il lit votre agenda, tient vos tâch
 parle, écoute, rappelle, relance, et montre l'essentiel dans un widget. Les décisions sont prises par des règles
 fixes sur le téléphone ; le modèle de langage, facultatif et local, ne sert qu'à comprendre et à formuler.
 
-Statut : **version 0.22.1, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
+Statut : **version 0.23.1, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
 Ce qui est vérifié et ce qui ne l'est pas : `docs/JOURNAL-MISE-A-JOUR.md` et `docs/FIABILITE.md`.
 
 ## Télécharger
