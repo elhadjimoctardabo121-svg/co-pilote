@@ -210,7 +210,12 @@ class EcouteAndroid(
         }
 
     private fun premier(resultats: Bundle?): String =
-        resultats?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+        // Les segments d'une session continue arrivent avec une espace en tête : sans trim, le texte en a deux.
+        resultats
+            ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+            ?.firstOrNull()
+            ?.trim()
+            .orEmpty()
 
     companion object {
         private const val JOURNAL = "EcouteAndroid"

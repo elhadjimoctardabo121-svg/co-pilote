@@ -343,6 +343,6 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   avant, « Non » sonnait quand même) ; modifier une tâche ne change plus son rappel. Dicté « dans 20 minutes » : à l'heure.
   **Micro** : moteur de reconnaissance préparé à l'ouverture et gardé d'une dictée à l'autre (avant, il était recréé à
   chaque appui et les premiers mots se perdaient) ; Android 13+ : une seule session segmentée pour toute la dictée au
-  lieu d'une relance à chaque pause ; bip bref et vibration quand le micro écoute vraiment ; Vosk chargé à l'ouverture.
+  lieu d'une relance à chaque pause (vérifié sur le TECNO : micro prêt en 0,17 s, aucun mot perdu) ; bip bref et vibration quand le micro écoute vraiment ; Vosk chargé à l'ouverture.
   **Onglet Notes** (à côté de Tâches) : création, notes à venir et passées, suppression, note → rendez-vous. Le
   Calendrier ne crée plus de notes ; ses points signalent toujours les jours qui en ont.
