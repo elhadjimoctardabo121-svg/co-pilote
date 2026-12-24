@@ -118,6 +118,7 @@ class Ecoute
                     service = s
                     s.startListening(ecouteur(auTexte), DUREE_MAX_MS)
                     _etat.value = EtatEcoute.ECOUTE
+                    signal.pret()
                 } catch (e: IOException) {
                     Log.w("Ecoute", "Micro indisponible : ${e.message}")
                     _etat.value = EtatEcoute.ERREUR

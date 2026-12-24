@@ -35,6 +35,9 @@ class EcouteAndroid(
     private var finir = false
     private var entendu = false
     private var dureeMs = 0L
+
+    /** Phrase en cours, pas encore rendue comme définitive. */
+    private var partiel = ""
     private var lanceMs = 0L
 
     /**
@@ -51,11 +54,14 @@ class EcouteAndroid(
         morceaux.clear()
         finir = false
         entendu = false
+        partiel = ""
         dureeMs = dureeMaxMs
         finMs = SystemClock.elapsedRealtime() + dureeMaxMs
         lanceMs = SystemClock.elapsedRealtime()
         preparer()
         reco?.startListening(intention())
+        // Une session continue ne s'arrête pas seule à la durée maximale.
+        principal.postDelayed(::terminer, dureeMaxMs)
     }
 
     /** « Terminer » : le moteur rend la dernière phrase (onResults), puis tout le texte est livré. */
@@ -63,6 +69,11 @@ class EcouteAndroid(
         finir = true
         val r = reco ?: return livrer()
         r.stopListening()
+        // Si le moteur ne rend rien, on livre ce qui a été entendu plutôt que d'attendre sans fin.
+        principal.postDelayed({
+            if (partiel.isNotBlank()) morceaux.append(partiel)
+            livrer()
+        }, ATTENTE_FIN_MS)
     }
 
     /** Arrête l'écoute en gardant le moteur prêt pour la prochaine dictée. */
@@ -123,20 +134,23 @@ class EcouteAndroid(
                         .putExtra(
                             RecognizerIntent.EXTRA_SEGMENTED_SESSION,
                             RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS,
-                        ).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, dureeMs)
+                        ).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, dureeMs.toInt())
                 }
             }
 
     private val ecouteur =
         object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
-                if (lanceMs > 0) Log.i(JOURNAL, "Micro prêt en ${SystemClock.elapsedRealtime() - lanceMs} ms")
+                // Une seule fois par dictée : une relance après une pause ne doit pas biper de nouveau.
+                if (lanceMs == 0L) return
+                Log.i(JOURNAL, "Micro prêt en ${SystemClock.elapsedRealtime() - lanceMs} ms")
                 lanceMs = 0
                 retours.surPret()
             }
 
             override fun onSegmentResults(segment: Bundle) {
                 val phrase = premier(segment)
+                partiel = ""
                 if (phrase.isNotBlank()) {
                     entendu = true
                     morceaux.append(phrase).append(' ')
@@ -145,17 +159,18 @@ class EcouteAndroid(
             }
 
             override fun onEndOfSegmentedSession() {
-                Log.i(JOURNAL, "Session segmentée terminée")
-                livrer()
+                Log.i(JOURNAL, "Session continue terminée")
+                if (continuer()) relancer(recreer = false) else livrer()
             }
 
             override fun onPartialResults(resultats: Bundle?) {
-                val partiel = premier(resultats)
+                partiel = premier(resultats)
                 retours.surPartiel(listOf(morceaux.toString(), partiel).joinToString(" ").trim())
             }
 
             override fun onResults(resultats: Bundle?) {
                 val phrase = premier(resultats)
+                partiel = ""
                 if (phrase.isNotBlank()) {
                     entendu = true
                     morceaux.append(phrase).append(' ')
@@ -200,7 +215,10 @@ class EcouteAndroid(
     companion object {
         private const val JOURNAL = "EcouteAndroid"
         private const val LANGUE = "fr-FR"
-        private const val SILENCE_MS = 2_500L
+
+        /** Durées en Int : le moteur ignore un Long, et avec lui la session continue (constaté le 24/12/2026). */
+        private const val SILENCE_MS = 2_500
+        private const val ATTENTE_FIN_MS = 3_000L
         private const val ERREUR_LANGUE_NON_PRISE = 12
         private const val ERREUR_LANGUE_INDISPONIBLE = 13
         private const val ERREUR_SERVEUR = 4
