@@ -217,7 +217,7 @@ class AujourdhuiViewModel
             }
             if (etatModele.value != EtatModele.PRET) {
                 _reponse.value =
-                    "La voix n'est pas activée : importez d'abord le modèle vocal avec le bouton plus haut sur cet écran."
+                    "La voix se prépare encore : réessayez dans un instant."
                 return
             }
             voix.silence()

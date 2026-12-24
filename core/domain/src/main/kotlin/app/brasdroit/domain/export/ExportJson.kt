@@ -35,7 +35,7 @@ object ExportJson {
         val liste = if (lignes.isEmpty()) "[]" else "[\n" + lignes.joinToString(",\n") + "\n  ]"
         return listOf(
             "{",
-            """  "application": "Bras droit",""",
+            """  "application": "CO-PILOTE",""",
             """  "versionFormat": $VERSION_FORMAT,""",
             """  "exporteLe": ${texte(exporteLe.toString())},""",
             """  "categories": [${categories.joinToString(", ") { texte(it) }}],""",

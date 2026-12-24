@@ -34,7 +34,7 @@ class ExportJsonTest {
     @Test
     fun `une tache complete`() {
         val json = ExportJson.construire(t0, listOf("Enseignement"), listOf(tache()), "brief|10:00")
-        contient(json, """"application": "Bras droit"""")
+        contient(json, """"application": "CO-PILOTE"""")
         contient(json, """"exporteLe": "2026-12-18T10:00:00Z"""")
         contient(json, """"categories": ["Enseignement"]""")
         contient(json, """"titre": "Corriger les copies"""")

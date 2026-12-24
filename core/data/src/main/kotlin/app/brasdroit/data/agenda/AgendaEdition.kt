@@ -128,7 +128,10 @@ class AgendaEdition
             withContext(Dispatchers.IO) {
                 try {
                     val uri = ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, serieId)
-                    contexte.contentResolver.insert(uri, ContentValues().apply(valeurs))?.let(ContentUris::parseId)
+                    contexte.contentResolver
+                        .insert(uri, ContentValues().apply(valeurs))
+                        ?.let(ContentUris::parseId)
+                        ?.also { SynchronisationAgendas.demander() }
                 } catch (e: SecurityException) {
                     Log.w(JOURNAL, "exception refusée : ${e.message}")
                     null
@@ -144,7 +147,8 @@ class AgendaEdition
         ): Boolean =
             withContext(Dispatchers.IO) {
                 try {
-                    action()
+                    // Suppression, modification ou « Annuler » : Google Agenda est mis à jour tout de suite.
+                    action().also { if (it) SynchronisationAgendas.demander() }
                 } catch (e: SecurityException) {
                     Log.w(JOURNAL, "$quoi refusée : ${e.message}")
                     false

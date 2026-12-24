@@ -68,7 +68,7 @@ class AgendaModification
             action: () -> Int,
         ): Boolean =
             try {
-                action() == 1
+                (action() == 1).also { if (it) SynchronisationAgendas.demander() }
             } catch (e: SecurityException) {
                 Log.w("AgendaModification", "$quoi refusé : ${e.message}")
                 false

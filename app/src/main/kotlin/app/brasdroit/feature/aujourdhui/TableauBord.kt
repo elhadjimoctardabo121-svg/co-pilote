@@ -158,6 +158,7 @@ fun CarteProchainA(
 ) {
     val p = e.prochain
     Card(
+        modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
         shape = RoundedCornerShape(22.dp),
     ) {

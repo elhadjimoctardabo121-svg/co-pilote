@@ -157,7 +157,9 @@ private fun groupes(
                     "Silence la nuit",
                     "${heure(r.silenceDebut)} – ${heure(r.silenceFin)}",
                 ) { CarteVerification() },
-                LigneReglage("Relances", if (r.relances) "toutes les 30 min" else "coupées") { CarteRelances(r, vm) },
+                LigneReglage("Relances", if (r.relances) "toutes les ${duree(r.relanceMinutes)}" else "coupées") {
+                    CarteRelances(r, vm)
+                },
                 LigneReglage("Mode secrétaire", "") { CarteModeSecretaire() },
             ),
     ) + autresGroupes(r, vm, v)
@@ -455,3 +457,11 @@ private fun DialogueNouvellePlage(
         dismissButton = { TextButton(onClick = onFermer) { Text("Annuler") } },
     )
 }
+
+/** « 30 min », « 2 h », « 1 h 30 ». */
+private fun duree(minutes: Int): String =
+    when {
+        minutes < MINUTES_PAR_HEURE -> "$minutes min"
+        minutes % MINUTES_PAR_HEURE == 0 -> "${minutes / MINUTES_PAR_HEURE} h"
+        else -> "${minutes / MINUTES_PAR_HEURE} h ${minutes % MINUTES_PAR_HEURE}"
+    }

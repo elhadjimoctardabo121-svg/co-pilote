@@ -58,7 +58,7 @@ class ActiviteViewModel
             auBrouillon: (Brouillon) -> Unit,
         ) {
             if (modele.etat.value != EtatModele.PRET) {
-                _message.value = "La voix n'est pas activée : importez d'abord le modèle vocal (écran Aujourd'hui)."
+                _message.value = "La voix se prépare encore : réessayez dans un instant."
                 return
             }
             if (ecoute.etat.value != EtatEcoute.INACTIVE && ecoute.etat.value != EtatEcoute.ERREUR) {

@@ -40,7 +40,7 @@ class AgendaRepository
         private val comptes: ComptesAgenda,
     ) {
         /** Demande une synchronisation des agendas (sans réseau, Android attend qu'il revienne). */
-        fun synchroniser() = SynchronisationAgendas.demander(contexte)
+        fun synchroniser() = SynchronisationAgendas.demander()
 
         fun autorise(): Boolean =
             contexte.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED

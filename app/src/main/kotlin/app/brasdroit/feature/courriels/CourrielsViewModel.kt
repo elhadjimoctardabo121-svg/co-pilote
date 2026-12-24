@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.brasdroit.BuildConfig
 import app.brasdroit.abonnement.AbonnementDepot
 import app.brasdroit.abonnement.FonctionReservee
 import app.brasdroit.data.taches.NouvelleTache
@@ -123,10 +124,10 @@ class CourrielsViewModel
                     } catch (_: GmailRefuse) {
                         EtatCourriels(
                             message =
-                                if (boite.autorise()) {
-                                    "Gmail a refusé l'accès : reconnectez-vous."
-                                } else {
+                                if (BuildConfig.LECTURE_NOTIFICATIONS && !boite.autorise()) {
                                     "Autorisez d'abord l'accès aux notifications (bouton ci-dessus)."
+                                } else {
+                                    "Gmail a refusé l'accès : touchez « Retirer », puis reconnectez votre compte."
                                 },
                         )
                     } catch (_: IOException) {

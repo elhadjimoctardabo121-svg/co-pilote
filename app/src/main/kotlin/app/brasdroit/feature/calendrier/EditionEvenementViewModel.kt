@@ -93,7 +93,7 @@ class EditionEvenementViewModel
 
         fun supprimer(tous: Boolean) {
             val e = _ouvert.value ?: return
-            agir(e, "« ${e.ev.titre} » supprimé.") {
+            agir(e, "« ${e.ev.titre} » supprimé" + if (e.local) "." else ", Google Agenda se met à jour.") {
                 when {
                     e.local -> op.supprimerLocal(e.ev)
                     e.repetitif && !tous -> op.supprimerOccurrence(e.ev, calcul.origine(e.ev))

@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Lecture des agendas du téléphone ; l'écriture sert seulement à y AJOUTER les événements créés à la voix
-         (jamais modifier ni supprimer). Demandées depuis l'écran « Aujourd'hui », avec explication. -->
+    <!-- Lecture des agendas du téléphone ; écriture pour ajouter, déplacer ou supprimer un rendez-vous, toujours à la
+         demande de l'utilisateur. Demandées à la mise en route, avec explication. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
@@ -32,6 +32,25 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- Veille permanente : garde CO-PILOTE en vie pour que les rappels sonnent à l'heure (HiOS, MIUI…). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!--
+        Android 11+ cache les autres applications à celles qui ne les déclarent pas. Sans ces lignes, Android ignorait
+        sans rien dire nos demandes de synchronisation de Google Agenda (constaté le 24/12/2026 : 87 demandes, 0 suivie),
+        et le moteur de voix ou de dictée peut rester invisible sur certains téléphones.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.content.SyncAdapter" />
+        </intent>
+        <package android:name="com.google.android.calendar" />
+        <package android:name="com.google.android.syncadapters.calendar" />
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:name=".BrasDroitApp"

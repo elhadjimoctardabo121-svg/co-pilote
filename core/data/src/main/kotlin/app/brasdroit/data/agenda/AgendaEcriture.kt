@@ -237,6 +237,7 @@ class AgendaEcriture
                 contexte.contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, rappel)
                 rappels.enregistrer(RappelEvenementEntite(eventId, rappelMinutes))
             }
+            SynchronisationAgendas.demander()
             return true
         }
 

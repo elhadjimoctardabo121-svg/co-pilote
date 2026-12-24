@@ -7,17 +7,18 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import app.brasdroit.data.agenda.SynchronisationAgendas
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
- * Synchronisation des agendas toutes les 15 minutes (21/12/2026) : CO-PILOTE demande à Android de synchroniser
- * les agendas de tous les comptes du téléphone (Google compris). Android ne la fait qu'avec du réseau ; sans
- * réseau, elle attend. Aucune donnée ne passe par CO-PILOTE.
+ * Vérification des agendas toutes les 15 minutes (21/12/2026) : s'il reste un changement à envoyer, ou une fois
+ * par heure, CO-PILOTE demande à Android de synchroniser les agendas de tous les comptes du téléphone. Android ne
+ * le fait qu'avec du réseau ; sans réseau, la demande attend. Aucune donnée ne passe par CO-PILOTE.
  */
 object SynchroAgenda {
     private const val QUINZE_MINUTES = AlarmManager.INTERVAL_FIFTEEN_MINUTES
-
-    /** Demande une synchronisation maintenant (tous les comptes qui ont un agenda). */
-    fun demander(contexte: Context) = SynchronisationAgendas.demander(contexte)
 
     /** Programme la synchronisation toutes les 15 minutes ; reprogrammée au démarrage du téléphone. */
     fun programmer(contexte: Context) {
@@ -38,10 +39,19 @@ object SynchroAgenda {
     }
 }
 
-/** Réveil des 15 minutes : demande la synchronisation des agendas. */
+/** Réveil des 15 minutes : synchronise s'il y a quelque chose à envoyer (agenda lu hors du fil principal). */
 class SynchroReceiver : BroadcastReceiver() {
     override fun onReceive(
         contexte: Context,
         intent: Intent,
-    ) = SynchroAgenda.demander(contexte)
+    ) {
+        val resultat = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                SynchronisationAgendas.demanderSiUtile(contexte)
+            } finally {
+                resultat.finish()
+            }
+        }
+    }
 }

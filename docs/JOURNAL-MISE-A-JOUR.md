@@ -346,3 +346,12 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   lieu d'une relance à chaque pause (vérifié sur le TECNO : micro prêt en 0,17 s, aucun mot perdu) ; bip bref et vibration quand le micro écoute vraiment ; Vosk chargé à l'ouverture.
   **Onglet Notes** (à côté de Tâches) : création, notes à venir et passées, suppression, note → rendez-vous. Le
   Calendrier ne crée plus de notes ; ses points signalent toujours les jours qui en ont.
+- 0.23.1 (24/12/2026) : **Suppression dans Google Agenda.** Android ignorait sans rien dire toutes les demandes de
+  synchronisation de CO-PILOTE (87 sur le TECNO, aucune suivie) : depuis Android 11, une application doit déclarer
+  celles avec lesquelles elle travaille. Déclarations ajoutées (Google Agenda, moteurs de voix et de dictée). Essai
+  réel : les demandes passent, mais Android limite Google Agenda à 75 synchronisations par heure, et une demande vise
+  tous les comptes. Une seule demande part donc après chaque changement, et la vérification des 15 minutes n'appelle
+  Google que s'il reste un changement à envoyer, ou une fois par heure. Hors réseau, le changement part au retour du
+  réseau. Textes corrigés : refus de Gmail, voix en préparation, intervalle réel des relances, nom dans l'export.
+  Tests automatiques de l'agenda (13, agenda Android simulé avec Mockito) et du manifeste (4) : l'ancien défaut, remis
+  volontairement, les fait échouer.

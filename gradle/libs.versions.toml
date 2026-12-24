@@ -11,6 +11,7 @@ navCompose = "2.10.2"
 lifecycle = "2.11.1"
 coroutines = "1.11.0"
 junit = "4.13.2"
+mockito = "5.25.0"
 vosk = "0.3.75"
 appauth = "0.11.1"
 glance = "1.2.0"
@@ -37,6 +38,7 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
 junit = { module = "junit:junit", version.ref = "junit" }
+mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 # Test seulement : l'application utilise org.json fourni par Android.
