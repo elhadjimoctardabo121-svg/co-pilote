@@ -70,6 +70,7 @@ data class EtatAujourdhui(
 )
 
 private const val PERIODE_HORLOGE_MS = 60_000L
+private const val JE_CHERCHE = "Je cherche…"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -156,7 +157,9 @@ class AujourdhuiViewModel
         }
 
         fun permissionChangee() {
-            agenda.synchroniser()
+            // À chaque ouverture : tout synchroniser à chaque fois épuisait le quota de Google Agenda.
+            val nouvelle = !autorise.value && agenda.autorise()
+            if (nouvelle) agenda.synchroniser() else viewModelScope.launch { agenda.synchroniserSiUtile() }
             autorise.value = agenda.autorise()
             val peutEcrire = ecritureAgenda.peutEcrire()
             ecritureAutorisee.value = peutEcrire
@@ -174,6 +177,8 @@ class AujourdhuiViewModel
             val e = etat.value ?: return
             if (!abonnement.autorise(FonctionReservee.ASSISTANT)) return
             viewModelScope.launch {
+                // Remplacé aussitôt par la réponse ; reste affiché si le modèle de langage doit réfléchir.
+                _reponse.value = JE_CHERCHE
                 val comprise = executeur.comprendre(texte)
                 val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
                 // Un changement d'agenda trouvé est toujours confirmé, même tapé au clavier.
@@ -235,6 +240,7 @@ class AujourdhuiViewModel
                 }
                 return
             }
+            _reponse.value = JE_CHERCHE
             val comprise = executeur.comprendre(texte)
             val commande =
                 etat.value?.let { e ->
@@ -276,7 +282,11 @@ class AujourdhuiViewModel
 
         private suspend fun appliquer(commande: Commande) {
             _confirmation.value = null
-            val e = etat.value ?: return
+            val e = etat.value
+            if (e == null) {
+                _reponse.value = null
+                return
+            }
             val ctx = ContexteVocal(e.plan, e.taches, Instant.now(), parametres.zone)
             _reponse.value = executeur.executer(commande, ctx)
         }

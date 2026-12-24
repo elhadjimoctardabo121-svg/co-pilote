@@ -355,3 +355,8 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   réseau. Textes corrigés : refus de Gmail, voix en préparation, intervalle réel des relances, nom dans l'export.
   Tests automatiques de l'agenda (13, agenda Android simulé avec Mockito) et du manifeste (4) : l'ancien défaut, remis
   volontairement, les fait échouer.
+  Ouvrir l'application ne demande plus une synchronisation complète à chaque fois (quota). **Questions** : avec le modèle
+  de langage installé, une question ouverte partait vers lui (21 s sur le TECNO, 7 jours seulement, « je ne sais pas ») ;
+  la recherche rapide passe maintenant en premier, le modèle ne sert que s'il n'y a rien à chercher. « Je cherche… »
+  s'affiche pendant l'attente. Test des 2 100 questions avec le modèle installé (avant : sans).
+  Apparence claire : l'heure et les icônes du haut de l'écran redeviennent lisibles (elles étaient blanches sur beige).

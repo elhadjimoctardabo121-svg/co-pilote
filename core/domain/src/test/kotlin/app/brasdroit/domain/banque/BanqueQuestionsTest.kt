@@ -1,6 +1,7 @@
 package app.brasdroit.domain.banque
 
 import app.brasdroit.domain.langage.Interprete
+import app.brasdroit.domain.langage.ModeleLangage
 import app.brasdroit.domain.voix.Commande
 import app.brasdroit.domain.voix.Periode
 import app.brasdroit.domain.voix.QuestionOuverte
@@ -33,6 +34,26 @@ class BanqueQuestionsTest {
                 .map { it to runBlocking { Interprete.interpreter(it.question, null).commande } }
                 .filter { (_, c) -> c !is Commande.Question && c !in lecture }
         assertTrue(autres.joinToString("\n") { "${it.first.id} ${it.second} ${it.first.question}" }, autres.isEmpty())
+    }
+
+    @Test
+    fun `avec le modele de langage installe, aucune question de la banque ne l'attend`() {
+        val appelees = mutableListOf<String>()
+        val modele =
+            object : ModeleLangage {
+                override val disponible = true
+
+                override suspend fun completer(
+                    invite: String,
+                    grammaire: String,
+                ): String? = null.also { appelees += invite }
+            }
+        val lentes =
+            BanqueQuestions.toutes.filter { q ->
+                runBlocking { Interprete.interpreter(q.question, modele).commande } is Commande.Libre
+            }
+        assertTrue(lentes.joinToString("\n") { it.question }, lentes.isEmpty())
+        assertTrue(appelees.isEmpty())
     }
 
     @Test

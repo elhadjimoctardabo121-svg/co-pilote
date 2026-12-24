@@ -181,6 +181,18 @@ class AgendaTest {
     }
 
     @Test
+    fun `ouvrir vingt fois l'application ne fait pas vingt demandes`() =
+        runBlocking {
+            t.enAttente(0)
+            val depot = AgendaRepository(t.contexte, t.depotLocal, t.rappels, mock(ComptesAgenda::class.java))
+            repeat(20) {
+                depot.synchroniserSiUtile()
+                t.heure += 60_000
+            }
+            assertEquals(1, t.demandes)
+        }
+
+    @Test
     fun `une journee ordinaire reste loin du quota d'Android`() {
         t.enAttente(0)
         repeat(4) {

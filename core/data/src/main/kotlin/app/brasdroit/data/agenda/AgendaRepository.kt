@@ -13,11 +13,13 @@ import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.JoursFeries
 import app.brasdroit.domain.voix.AnalyseurCommande
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -41,6 +43,10 @@ class AgendaRepository
     ) {
         /** Demande une synchronisation des agendas (sans réseau, Android attend qu'il revienne). */
         fun synchroniser() = SynchronisationAgendas.demander()
+
+        /** À l'ouverture de l'application : seulement s'il reste un changement à envoyer, ou une fois par heure. */
+        suspend fun synchroniserSiUtile() =
+            withContext(Dispatchers.IO) { SynchronisationAgendas.demanderSiUtile(contexte) }
 
         fun autorise(): Boolean =
             contexte.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED

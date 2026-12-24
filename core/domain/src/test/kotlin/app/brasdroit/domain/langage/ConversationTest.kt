@@ -52,11 +52,20 @@ class ConversationTest {
     }
 
     @Test
-    fun `une question va au modele sans traduction en commande`() =
+    fun `meme avec le modele, une question qui a un sujet se cherche tout de suite`() =
         runBlocking {
             val faux = Faux()
             val r = Interprete.interpreter("qui est le directeur de l'hôpital", faux)
-            assertEquals(Commande.Libre("qui est le directeur de l'hôpital"), r.commande)
+            assertEquals(QuestionOuverte(listOf("directeur", "hopital"), null), r.commande)
+            assertEquals(0, faux.appels)
+        }
+
+    @Test
+    fun `une question sans sujet a chercher va au modele, sans traduction en commande`() =
+        runBlocking {
+            val faux = Faux()
+            val r = Interprete.interpreter("pourquoi ?", faux)
+            assertEquals(Commande.Libre("pourquoi ?"), r.commande)
             assertEquals(0, faux.appels)
         }
 

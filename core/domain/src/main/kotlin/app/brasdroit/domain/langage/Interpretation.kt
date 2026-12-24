@@ -41,18 +41,24 @@ object Interprete {
     ): Interpretation {
         val regles = AnalyseurCommande.analyser(texte)
         if (regles !is Commande.Inconnue) return Interpretation(regles, Source.REGLES)
-        // Sans modèle (ou s'il ne sait pas), une question n'est jamais laissée sans réponse : on cherche ses mots.
+        // Une question qui a un sujet ou une période se cherche dans l'agenda, les tâches et les notes : immédiat, et
+        // sur des mois. Le modèle, lent (21 s constatées le 24/12/2026) et limité à 7 jours, ne sert que s'il n'y a
+        // rien à chercher.
         val ouverte = QuestionsOuvertes.lire(AnalyseurCommande.normaliser(texte), texte)
         val repli = ouverte?.let { Interpretation(it, Source.REGLES) } ?: Interpretation(regles, Source.AUCUNE)
         if (modele == null || !modele.disponible || texte.isBlank()) return repli
+        val cherchable = ouverte != null && (ouverte.mots.isNotEmpty() || ouverte.periode != null)
+        return if (cherchable) repli else consulter(texte, modele) ?: repli
+    }
+
+    /** Ce que le modèle comprend de [texte], ou `null` s'il ne sait pas. */
+    private suspend fun consulter(
+        texte: String,
+        modele: ModeleLangage,
+    ): Interpretation? {
         if (Conversation.estQuestion(texte)) return Interpretation(Commande.Libre(texte), Source.MODELE)
-        val sortie = modele.completer(Invite.construire(texte), Invite.GRAMMAIRE)
-        val lue = if (sortie == null) regles else Invite.lire(sortie, texte)
-        return if (lue is Commande.Inconnue) {
-            repli
-        } else {
-            Interpretation(lue, Source.MODELE)
-        }
+        val lue = modele.completer(Invite.construire(texte), Invite.GRAMMAIRE)?.let { Invite.lire(it, texte) }
+        return lue?.takeIf { it !is Commande.Inconnue }?.let { Interpretation(it, Source.MODELE) }
     }
 }
 

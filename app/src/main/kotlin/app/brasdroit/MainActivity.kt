@@ -1,11 +1,14 @@
 package app.brasdroit
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -46,6 +49,13 @@ class MainActivity : ComponentActivity() {
                     Apparence.CLAIRE -> false
                     Apparence.SYSTEME -> isSystemInDarkTheme()
                 }
+            // L'heure et les icônes du haut suivent l'apparence choisie dans CO-PILOTE, pas celle du téléphone : sinon
+            // elles sont blanches sur fond beige, donc illisibles.
+            DisposableEffect(sombre) {
+                val barres = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { sombre }
+                enableEdgeToEdge(statusBarStyle = barres, navigationBarStyle = barres)
+                onDispose {}
+            }
             BrasDroitTheme(sombre = sombre) {
                 NavigationPrincipale()
             }
