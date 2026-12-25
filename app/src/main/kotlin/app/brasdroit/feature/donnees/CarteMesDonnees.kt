@@ -72,8 +72,9 @@ private fun Explication(onFermer: () -> Unit) {
                     "Si vous confiez une tâche à une personne : son texte, sa date et votre nom partent chiffrés. " +
                         "Seuls vos deux téléphones peuvent les lire. Un serveur (Supabase, à Paris) garde " +
                         "l'enveloppe fermée jusqu'à sa réception, 30 jours au plus. Il voit qu'une enveloppe " +
-                        "passe, et quand, avec l'adresse internet du téléphone, comme tout site. Jamais vos " +
-                        "autres tâches, vos notes ni votre agenda.",
+                        "passe, et quand, avec l'adresse internet du téléphone, comme tout site. Pour vous prévenir " +
+                        "vite, Google transmet un signal vide, sans la tâche ni les noms. Jamais vos autres " +
+                        "tâches, vos notes ni votre agenda.",
                 )
                 Bloc(
                     "Personne d'autre",

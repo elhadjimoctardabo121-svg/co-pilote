@@ -63,6 +63,13 @@ class ManifesteTest {
     fun `le partage de taches passe et repond en arriere-plan`() =
         exige("receiver", ".partage.PassageReceiver", ".partage.ReponsePartageReceiver")
 
+    @Test
+    fun `la sonnette recoit les signaux et n'appelle pas Google d'elle-meme`() {
+        exige("service", ".partage.ServiceSonnette")
+        exige("action", "com.google.firebase.MESSAGING_EVENT")
+        exige("meta-data", "firebase_messaging_auto_init_enabled")
+    }
+
     /** Google Play Protect bloque l'installation hors Play Store d'une application qui demande l'un de ces accès. */
     @Test
     fun `rien ne demande un acces que Play Protect bloque`() {

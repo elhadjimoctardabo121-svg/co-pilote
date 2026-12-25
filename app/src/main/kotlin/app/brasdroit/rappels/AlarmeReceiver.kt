@@ -82,7 +82,6 @@ class AlarmeReceiver : BroadcastReceiver() {
                     val boutons = tacheDe(rappel.cle)?.let { ActionRappelReceiver.pour(contexte, it, id) }.orEmpty()
                     val notifiee = Notifications.afficher(contexte, id, titreDe(rappel), phrase, boutons)
                     if (!notifiee) Log.w("AlarmeReceiver", "Notification refusée : autorisation absente")
-                    programmateur.noterAnnonce(rappel.cle)
                     // La fin d'un rendez-vous ne se dit pas : on peut être encore en salle. Elle s'affiche seulement.
                     val parler = politique.parler && rappel.type != TypeRappel.FIN
                     val voixDite = if (parler) dire(contexte, phrase) else "non dite"

@@ -1,4 +1,5 @@
 [versions]
+firebaseMessaging = "26.0.3"
 agp = "9.5.3"
 kotlin = "2.5.0"
 ksp = "2.3.16"
@@ -40,6 +41,7 @@ vosk-android = { module = "com.alphacephei:vosk-android", version.ref = "vosk" }
 junit = { module = "junit:junit", version.ref = "junit" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
 appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 # Test seulement : l'application utilise org.json fourni par Android.
 org-json = { module = "org.json:json", version.ref = "orgJson" }

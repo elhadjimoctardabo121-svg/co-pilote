@@ -364,9 +364,14 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
 - 0.24.0 et 0.24.1 (25/12/2026, non publiées) : **Partage de tâches à distance.** Carte « Mes personnes » en haut de Tâches ;
   code envoyé une fois par WhatsApp, sans date d'expiration (demande de l'utilisateur) ; « Confier », « Accepter » ou « Refuser » (aussi depuis la notification) ;
   « Fait », changement d'heure et annulation transmis tout seuls. Serveur Supabase gratuit « co-pilote-partage »
-  (`serveur/partage.sql`), enveloppes chiffrées de téléphone à téléphone. Passage chaque minute (demande de l'utilisateur), à
+  (`serveur/partage.sql`), enveloppes chiffrées de téléphone à téléphone. Réception par une sonnette (Firebase, signal vide ; demande de l'utilisateur : 1 minute au plus,
+  plus de 120 téléphones sans payer), avec une vérification de secours toutes les 30 minutes, à
   l'ouverture et peu après chaque changement, seulement s'il y a au moins une personne. Base 7 → 8 : trois tables
   neuves, rien d'existant n'est touché (test de migration). Textes « Où vont mes données ? » corrigés. Détails, limites
   et choix : `docs/PARTAGE.md`. L'export des données contient les personnes liées, sans leurs clés. Échange complet essayé à
   l'écran sur émulateur avec le vrai serveur (code, notification, accepter, changement d'heure, fait, retrait). Reste à faire avant publication : essai entre deux vrais téléphones, page de
   confidentialité en ligne.
+  **Tâches sans heure** (défaut trouvé au diagnostic du 25/12) : le rappel suivait la place de la tâche dans le plan du
+  jour ; chaque recalcul la repoussait derrière les autres, et une tâche sans date d'importance normale ne sonnait jamais,
+  alors que l'écran annonce « toutes les 30 min ». Chaque tâche sans heure a maintenant son propre rythme de 30 minutes
+  depuis sa création (règle du 19/12), dans la journée réglée, hors rendez-vous et plages protégées (`SansHeure.kt`).

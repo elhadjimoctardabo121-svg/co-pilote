@@ -1,8 +1,6 @@
 package app.brasdroit.domain.rappels
 
-import app.brasdroit.domain.planning.Creneau
 import app.brasdroit.domain.planning.Evenement
-import app.brasdroit.domain.planning.Placement
 import app.brasdroit.domain.planning.Tache
 import app.brasdroit.domain.voix.AnalyseurCommande
 import app.brasdroit.domain.voix.Commande
@@ -73,20 +71,11 @@ class RappelsTest {
     }
 
     @Test
-    fun `une tache placee est rappelee comme un evenement`() {
-        val t = Tache(7, "Corriger les copies", "Travail", 60, 3, h(5))
-        val p = Placement(t, Creneau(h(16), h(17)), "raison")
-        val r = Rappels.prochains(h(6), zone, emptyList(), listOf(p))
-        assertEquals(listOf(h(15, 30), h(16)), r.filter { it.titre == "Corriger les copies" }.map { it.quand })
-    }
-
-    @Test
     fun `une tache a heure fixee n'a que ses propres rappels, jamais les jours d'avant`() {
-        // Le 28 à 10 h, urgente, rappel 2 h avant : placée aujourd'hui par le planificateur, elle ne doit rien sonner.
+        // Le 28 à 10 h, urgente, rappel 2 h avant : le 21, elle ne doit rien sonner.
         val le28 = LocalDate.of(2026, 12, 28)
         val t = Tache(9, "Dossier", "Travail", 30, 5, h(5), echeance = h(10, j = le28), rappelMinutes = 120)
-        val p = Placement(t, Creneau(h(16), h(16, 30)), "raison")
-        val r = Rappels.prochains(h(6), zone, emptyList(), listOf(p), taches = listOf(t))
+        val r = Rappels.prochains(h(6), zone, emptyList(), emptyList(), taches = listOf(t))
         assertEquals(emptyList<Instant>(), r.filter { it.titre == "Dossier" }.map { it.quand })
         // La veille, ils sont déjà programmés, mais rien ne sonne avant 8 h le 28 (2 h avant).
         val veille = Rappels.prochains(h(9, j = le28.minusDays(1)), zone, emptyList(), emptyList(), taches = listOf(t))
@@ -108,8 +97,7 @@ class RappelsTest {
                 assertEquals(h(18), q.last { it.titre == "Dossier" }.quand)
             }
             val non = Tache(9, "Dossier", "Travail", 30, importance, h(5), echeance = h(18), rappelMinutes = -1)
-            val place = Placement(non, Creneau(h(9), h(9, 30)), "raison")
-            val q = Rappels.prochains(h(6), zone, emptyList(), listOf(place), taches = listOf(non))
+            val q = Rappels.prochains(h(6), zone, emptyList(), emptyList(), taches = listOf(non))
             assertTrue(q.none { it.titre == "Dossier" })
             assertTrue(Insistance.concernees(listOf(non), h(12), zone).isEmpty())
             assertTrue(Insistance.concernees(listOf(non), h(20), zone).isEmpty())
@@ -121,19 +109,6 @@ class RappelsTest {
         fun rappel(phrase: String) = (AnalyseurCommande.analyser(phrase) as Commande.AjouterTache).rappelRetenu
         assertEquals(0, rappel("rappelle-moi dans 2 heures de relancer le client"))
         assertEquals(null, rappel("ajoute ranger le bureau"))
-    }
-
-    @Test
-    fun `une tache datee sans heure n'est annoncee que le jour meme`() {
-        val demain = jour.plusDays(1)
-        val t = Tache(8, "Courrier", "Travail", 30, 3, h(5), echeance = h(23, 59, j = demain))
-        val aujourdhui = Placement(t, Creneau(h(16), h(16, 30)), "raison")
-        val leJour = Placement(t, Creneau(h(9, j = demain), h(9, 30, j = demain)), "raison")
-        val r = Rappels.prochains(h(6), zone, emptyList(), listOf(aujourdhui, leJour))
-        assertEquals(
-            listOf(h(8, 30, j = demain), h(9, j = demain)),
-            r.filter { it.titre == "Courrier" }.map { it.quand },
-        )
     }
 
     @Test

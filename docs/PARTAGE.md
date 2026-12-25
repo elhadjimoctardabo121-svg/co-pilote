@@ -38,6 +38,22 @@ Limite connue : la clé publique se trouve dans l'application, donc quelqu'un de
 Limites de l'offre gratuite : 500 Mo de base, 5 Go de trafic par mois, mise en pause après une semaine sans aucune
 activité. Pour changer de serveur, écrire une autre version de `Facteur` (domaine) ; rien d'autre ne change.
 
+## La sonnette
+
+Pour ne pas demander chaque minute, le téléphone est prévenu par Firebase Cloud Messaging (gratuit) :
+
+1. Une enveloppe est déposée ; la base appelle la fonction `sonner` (`serveur/sonner/index.ts`).
+2. La fonction envoie un signal vide au téléphone qui attend. Google ne reçoit ni la tâche, ni les noms.
+3. Le téléphone relève son courrier. Par sécurité, il vérifie aussi de lui-même toutes les 30 minutes ; chaque minute
+   s'il n'a pas les services Google, si le serveur n'a pas répondu ou si du courrier attend de partir.
+
+Mesuré le 25/12/2026 (émulateur Android 14, vrai serveur, application arrêtée) : 1,8 s écran allumé, 3,7 s en veille
+profonde (Doze forcé). Sans sonnette, passages constatés toutes les 62 secondes. Pas encore mesuré sur un vrai TECNO.
+
+Mise en place : `serveur/sonnette.sql` ; la fonction `sonner`, sans vérification de JWT (elle ne fait rien d'autre que
+sonner une fois une enveloppe déjà déposée) ; le secret `FIREBASE_COMPTE` (compte de service Firebase), seulement dans
+Supabase ; `google-services.json` à la racine du projet, hors de git (identifiants publics de l'application).
+
 ## Le chiffrement
 
 - Code : 128 bits au hasard et un contrôle de recopie. Il chiffre seulement les deux présentations, puis il est oublié.

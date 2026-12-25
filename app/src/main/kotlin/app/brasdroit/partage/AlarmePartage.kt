@@ -15,15 +15,17 @@ import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 /**
- * Le réveil qui fait passer le facteur, chaque minute (demande de l'utilisateur). Il est exact : un réveil ordinaire
- * serait retardé de plusieurs minutes. Android en accorde 72 par heure en veille : 60 passages y tiennent.
+ * Le réveil qui fait passer le facteur : chaque minute (demande de l'utilisateur), ou toutes les 30 minutes par
+ * sécurité quand la sonnette est branchée. Il est exact : un réveil ordinaire serait retardé de plusieurs minutes.
  */
 object AlarmePartage {
     private const val UNE_MINUTE = 60_000L
+    private const val TRENTE_MINUTES = 30 * UNE_MINUTE
 
     fun programmer(
         contexte: Context,
         utile: Boolean,
+        tranquille: Boolean,
     ) {
         val alarmes = contexte.getSystemService(AlarmManager::class.java)
         val intention =
@@ -34,7 +36,7 @@ object AlarmePartage {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         if (utile) {
-            val quand = SystemClock.elapsedRealtime() + UNE_MINUTE
+            val quand = SystemClock.elapsedRealtime() + if (tranquille) TRENTE_MINUTES else UNE_MINUTE
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmes.canScheduleExactAlarms()) {
                 alarmes.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, quand, intention)
             } else {

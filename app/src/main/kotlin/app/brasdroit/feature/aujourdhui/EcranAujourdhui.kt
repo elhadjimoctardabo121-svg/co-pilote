@@ -123,7 +123,7 @@ fun EcranAujourdhui(
             if (cloche) {
                 ListeSimple(
                     "Prochains rappels",
-                    prochainsRappels(e, zone, viewModel.horaires),
+                    prochainsRappels(e, zone, viewModel.reglagesActuels),
                 ) { cloche = false }
             }
         }

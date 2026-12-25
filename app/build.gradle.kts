@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -43,6 +44,33 @@ require(partageCle.isEmpty() || partageCle.startsWith("sb_publishable_")) {
     "partage.cle doit être la clé publique (sb_publishable_…), jamais une clé secrète."
 }
 
+// Sonnette du partage (Firebase) : lue dans google-services.json, à la racine et hors de git. Absent : pas de sonnette,
+// le téléphone vérifie chaque minute. Ce fichier ne contient que des identifiants publics ; un compte de service, qui
+// est une vraie clé secrète, arrête la construction.
+val sonnette: Map<String, String> =
+    rootProject
+        .file("google-services.json")
+        .takeIf { it.exists() }
+        ?.let { fichier ->
+            val texte = fichier.readText()
+            require(
+                "private_key" !in texte,
+            ) { "google-services.json contient une clé secrète : ce n'est pas le bon fichier." }
+            val racine = JsonSlurper().parseText(texte) as Map<*, *>
+            val projet = racine["project_info"] as Map<*, *>
+            val client =
+                (racine["client"] as List<*>).map { it as Map<*, *> }.first {
+                    val info = (it["client_info"] as Map<*, *>)["android_client_info"] as? Map<*, *>
+                    info?.get("package_name") == "app.brasdroit"
+                }
+            mapOf(
+                "PROJET" to projet["project_id"].toString(),
+                "EXPEDITEUR" to projet["project_number"].toString(),
+                "APPLICATION" to (client["client_info"] as Map<*, *>)["mobilesdk_app_id"].toString(),
+                "CLE" to ((client["api_key"] as List<*>).first() as Map<*, *>)["current_key"].toString(),
+            )
+        }.orEmpty()
+
 android {
     namespace = "app.brasdroit"
     compileSdk {
@@ -61,6 +89,9 @@ android {
         buildConfigField("String", "RELAIS_AIDE", "\"$relaisAide\"")
         buildConfigField("String", "PARTAGE_URL", "\"$partageUrl\"")
         buildConfigField("String", "PARTAGE_CLE", "\"$partageCle\"")
+        listOf("PROJET", "EXPEDITEUR", "APPLICATION", "CLE").forEach {
+            buildConfigField("String", "SONNETTE_$it", "\"${sonnette[it].orEmpty()}\"")
+        }
         buildConfigField("String", "ABONNEMENT_PAIEMENT", "\"$abonnementPaiement\"")
         buildConfigField("String", "ABONNEMENT_WHATSAPP", "\"$abonnementWhatsapp\"")
         // Lecture des e-mails par les notifications : retirée en 0.22.1 (service non déclaré, voir le manifeste).
@@ -138,6 +169,7 @@ dependencies {
 
     implementation(libs.vosk.android)
     implementation(libs.appauth)
+    implementation(libs.firebase.messaging)
     implementation(libs.glance.appwidget)
 
     implementation(libs.hilt.android)

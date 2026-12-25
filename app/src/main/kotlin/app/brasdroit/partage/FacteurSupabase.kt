@@ -59,6 +59,14 @@ class FacteurSupabase(
         appeler("effacer", JSONObject().put("p_cles", JSONArray(cles)).put("p_ids", JSONArray(ids)))?.code ==
             HttpURLConnection.HTTP_OK
 
+    /** Dit au serveur quel téléphone prévenir pour ces boîtes, et pour elles seules (voir serveur/sonnette.sql). */
+    suspend fun brancher(
+        cles: List<String>,
+        jeton: String,
+    ): Boolean =
+        appeler("brancher", JSONObject().put("p_cles", JSONArray(cles)).put("p_jeton", jeton))?.code ==
+            HttpURLConnection.HTTP_OK
+
     /** `null` : serveur injoignable. */
     private suspend fun appeler(
         operation: String,

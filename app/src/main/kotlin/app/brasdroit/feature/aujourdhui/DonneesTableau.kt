@@ -1,8 +1,9 @@
 package app.brasdroit.feature.aujourdhui
 
 import app.brasdroit.domain.planning.Phrases
-import app.brasdroit.domain.rappels.Horaires
 import app.brasdroit.domain.rappels.Rappels
+import app.brasdroit.domain.rappels.SansHeure
+import app.brasdroit.domain.reglages.Reglages
 import java.time.Duration
 import java.time.ZoneId
 
@@ -42,9 +43,15 @@ fun chiffresDuJour(
 fun prochainsRappels(
     e: EtatAujourdhui,
     zone: ZoneId,
-    horaires: Horaires,
+    reglages: Reglages,
 ): List<String> =
     Rappels
-        .prochains(e.maintenant, zone, e.plan.evenements, e.plan.placements, horaires, e.taches)
-        .take(RAPPELS_MONTRES)
+        .prochains(
+            e.maintenant,
+            zone,
+            e.plan.evenements,
+            SansHeure.prochains(e.maintenant, zone, e.taches, e.plan.evenements, reglages.regleRelances()),
+            reglages.horaires(),
+            e.taches,
+        ).take(RAPPELS_MONTRES)
         .map { "${Phrases.heure(it.quand, zone)}  ${it.titre}" }

@@ -24,7 +24,10 @@ object ModulePartage {
 
     @Provides
     @Singleton
-    fun facteur(): Facteur = FacteurSupabase(BuildConfig.PARTAGE_URL, BuildConfig.PARTAGE_CLE)
+    fun facteurSupabase(): FacteurSupabase = FacteurSupabase(BuildConfig.PARTAGE_URL, BuildConfig.PARTAGE_CLE)
+
+    @Provides
+    fun facteur(supabase: FacteurSupabase): Facteur = supabase
 
     @Provides
     fun liaisons(atelier: Atelier): Liaisons = Liaisons(atelier)

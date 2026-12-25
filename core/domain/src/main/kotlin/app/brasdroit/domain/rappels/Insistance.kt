@@ -86,12 +86,18 @@ object Insistance {
         ) { it.plus(pas) }
             .takeWhile { it.isBefore(fin) }
             .filter { autorise(it.atZone(zone).toLocalTime(), regle) }
-            .filter { t -> evenements.none { !it.toutLaJournee && !t.isBefore(it.debut) && t.isBefore(it.fin) } }
+            .filter { libre(it, evenements) }
             .take(MAX_PAR_JOUR)
             .toList()
     }
 
-    private fun autorise(
+    /** Vrai si aucun rendez-vous (hors « toute la journée ») n'est en cours à cet instant. */
+    internal fun libre(
+        quand: Instant,
+        evenements: List<Evenement>,
+    ): Boolean = evenements.none { !it.toutLaJournee && !quand.isBefore(it.debut) && quand.isBefore(it.fin) }
+
+    internal fun autorise(
         heure: LocalTime,
         regle: RegleRelances,
     ): Boolean =

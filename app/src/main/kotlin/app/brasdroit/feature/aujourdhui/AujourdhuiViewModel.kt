@@ -92,7 +92,7 @@ class AujourdhuiViewModel
         val parametres: Parametres get() = reglages.actuels.parametres()
 
         /** Heures et avances de rappel en vigueur (pour la cloche : prochains rappels). */
-        val horaires get() = reglages.actuels.horaires()
+        val reglagesActuels get() = reglages.actuels
         private val autorise = MutableStateFlow(agenda.autorise())
 
         /** Vrai si CO-PILOTE peut ajouter des événements à l'agenda du téléphone (donc à Google Agenda). */

@@ -41,7 +41,7 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
   Seule exception : une tâche que vous confiez à une personne. Elle passe chiffrée par un serveur qui ne peut pas la
   lire (Supabase, Paris), et y est effacée dès sa réception, 30 jours au plus. Rien n'est envoyé à une IA en ligne.
 - Accès réseau, seulement à votre demande : Google (connexion et lecture de Gmail, si vous la branchez), le serveur de
-  partage (si vous ajoutez une personne) et
+  partage et Firebase, de Google, qui envoie au téléphone un signal vide (si vous ajoutez une personne), et
   huggingface.co (téléchargement unique du modèle de langage, environ 1,1 Go, si vous le choisissez).
 - Aucun secret dans le code ni dans git : clés de signature, `local.properties`, modèles et `.env` sont exclus par `.gitignore`.
 - Politique de confidentialité : https://elhadjimoctardabo121-svg.github.io/co-pilote/confidentialite.html

@@ -2,7 +2,6 @@ package app.brasdroit.domain.rappels
 
 import app.brasdroit.domain.planning.Evenement
 import app.brasdroit.domain.planning.Phrases
-import app.brasdroit.domain.planning.Placement
 import app.brasdroit.domain.planning.Tache
 import app.brasdroit.domain.voix.Brief
 import java.time.Duration
@@ -69,7 +68,7 @@ data class NoteARappeler(
     val quand: Instant,
 )
 
-/** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda et les tâches placées en produisent. */
+/** Calcul pur des prochains rappels. Rien n'est inventé : seuls l'agenda, les tâches et les notes en produisent. */
 object Rappels {
     private const val HORIZON_HEURES = 36L
     private const val JOURS_A_ESSAYER = 2L
@@ -89,7 +88,8 @@ object Rappels {
         maintenant: Instant,
         zone: ZoneId,
         evenements: List<Evenement>,
-        placements: List<Placement>,
+        /** Rappels des tâches sans heure, calculés par [SansHeure]. */
+        sansHeure: List<Rappel>,
         horaires: Horaires = Horaires(),
         taches: List<Tache> = emptyList(),
         notes: List<NoteARappeler> = emptyList(),
@@ -108,23 +108,9 @@ object Rappels {
                         !it.toutLaJournee
                     }.map { Rappel(it.fin, TypeRappel.FIN, it.titre, "fin-${it.id}-${it.fin.epochSecond}") }
             }
-        val placees =
-            // Tâche sans heure, placée par le planificateur : 30 min avant puis à l'heure, et elle glisse (relance).
-            // Règle du 24/12/2026 : une tâche dont l'utilisateur a fixé l'heure (donc son rappel) n'a QUE ses propres
-            // rappels ; une tâche datée sans heure n'est annoncée que le jour même. Jamais les jours d'avant.
-            placements.filter { sansRappelPropre(it.tache, it.creneau.debut, zone) }.flatMap {
-                echeances(
-                    "tache",
-                    it.tache.id,
-                    it.tache.titre,
-                    it.creneau.debut,
-                    horaires,
-                    PAS_MINUTES.toInt(),
-                )
-            }
         val rappelees = taches.filter { !it.faite }.flatMap(::rappelsDeTache)
         return (
-            quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + fins + placees +
+            quotidiens(maintenant, zone, horaires) + courriels(maintenant, zone, horaires) + agenda + fins + sansHeure +
                 rappelees + notes.flatMap(::rappelDeNote)
         ).filter { it.quand.isAfter(maintenant) && !it.quand.isAfter(limite) }
             .let { horaires.filtrerNuit(it, zone) }
@@ -218,17 +204,6 @@ object Rappels {
                     Rappel(debut.minus(Duration.ofMinutes(m)), TypeRappel.ANTICIPE, titre, cle, m)
                 }.toList()
         return avants + heure
-    }
-
-    /** Vrai si la tâche n'a pas de rappel réglé à respecter : sans heure, et due ce jour-là au plus tard. */
-    fun sansRappelPropre(
-        t: Tache,
-        moment: Instant,
-        zone: ZoneId,
-    ): Boolean {
-        if (t.rappelMinutes != null) return false
-        val echeance = t.echeance ?: return true
-        return !echeance.atZone(zone).toLocalDate().isAfter(moment.atZone(zone).toLocalDate())
     }
 
     /** Une note rappelée une seule fois, à l'heure choisie en l'enregistrant. */

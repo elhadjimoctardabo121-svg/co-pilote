@@ -114,6 +114,25 @@
             android:name=".partage.ReponsePartageReceiver"
             android:exported="false" />
 
+        <!--
+            Sonnette du partage (Firebase) : un signal vide, « il y a du courrier ». Démarrée par le code, seulement
+            si elle est configurée ; aucun jeton n'est demandé à Google tant qu'aucune personne n'est liée.
+        -->
+        <service
+            android:name=".partage.ServiceSonnette"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:node="remove" />
+
         <receiver
             android:name=".rappels.DemarrageReceiver"
             android:exported="true">
