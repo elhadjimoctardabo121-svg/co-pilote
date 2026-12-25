@@ -4,7 +4,9 @@ import android.content.Context
 import app.brasdroit.data.db.BaseDeDonnees
 import app.brasdroit.data.db.CategorieDao
 import app.brasdroit.data.db.EvenementLocalDao
+import app.brasdroit.data.db.LienDao
 import app.brasdroit.data.db.NoteDao
+import app.brasdroit.data.db.PartageDao
 import app.brasdroit.data.db.RappelEvenementDao
 import app.brasdroit.data.db.TacheDao
 import dagger.Module
@@ -34,6 +36,12 @@ object ModuleDonnees {
 
     @Provides
     fun rappelEvenementDao(base: BaseDeDonnees): RappelEvenementDao = base.rappelEvenementDao()
+
+    @Provides
+    fun lienDao(base: BaseDeDonnees): LienDao = base.lienDao()
+
+    @Provides
+    fun partageDao(base: BaseDeDonnees): PartageDao = base.partageDao()
 
     @Provides
     fun evenementLocalDao(base: BaseDeDonnees): EvenementLocalDao = base.evenementLocalDao()

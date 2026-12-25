@@ -361,3 +361,12 @@ Maquettes validées : https://claude.ai/artifact/5jW9vUrPreZPHPCZBQNBQ1
   s'affiche pendant l'attente. Test des 2 100 questions avec le modèle installé (avant : sans).
   Apparence claire : l'heure et les icônes du haut de l'écran redeviennent lisibles (elles étaient blanches sur beige).
   Réglages : le choix touché est surligné tout de suite (avant, l'ancien restait surligné jusqu'à la fermeture de la page).
+- 0.24.0 et 0.24.1 (25/12/2026, non publiées) : **Partage de tâches à distance.** Carte « Mes personnes » en haut de Tâches ;
+  code envoyé une fois par WhatsApp, sans date d'expiration (demande de l'utilisateur) ; « Confier », « Accepter » ou « Refuser » (aussi depuis la notification) ;
+  « Fait », changement d'heure et annulation transmis tout seuls. Serveur Supabase gratuit « co-pilote-partage »
+  (`serveur/partage.sql`), enveloppes chiffrées de téléphone à téléphone. Passage chaque minute (demande de l'utilisateur), à
+  l'ouverture et peu après chaque changement, seulement s'il y a au moins une personne. Base 7 → 8 : trois tables
+  neuves, rien d'existant n'est touché (test de migration). Textes « Où vont mes données ? » corrigés. Détails, limites
+  et choix : `docs/PARTAGE.md`. L'export des données contient les personnes liées, sans leurs clés. Échange complet essayé à
+  l'écran sur émulateur avec le vrai serveur (code, notification, accepter, changement d'heure, fait, retrait). Reste à faire avant publication : essai entre deux vrais téléphones, page de
+  confidentialité en ligne.

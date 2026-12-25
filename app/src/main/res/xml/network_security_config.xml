@@ -2,7 +2,8 @@
 <!--
     Aucun trafic en clair, jamais. Seuls les certificats du système sont acceptés (pas ceux ajoutés par l'utilisateur).
     Android ne sait pas interdire d'autres domaines ici : la liste des serveurs contactés est donc aussi imposée dans
-    le code (GmailClient, GmailAcces et ModeleVosk refusent tout autre hôte). alphacephei.com sert seulement au
+    le code (GmailClient, GmailAcces et ModeleVosk refusent tout autre hôte ; FacteurSupabase n'a que l'adresse fixée à
+    la construction, en https). alphacephei.com sert seulement au
     téléchargement du modèle vocal, déclenché par un bouton.
 -->
 <network-security-config>

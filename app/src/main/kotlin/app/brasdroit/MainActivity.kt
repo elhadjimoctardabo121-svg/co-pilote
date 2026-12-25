@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import app.brasdroit.domain.reglages.Apparence
 import app.brasdroit.langage.MoteurLocal
 import app.brasdroit.navigation.NavigationPrincipale
+import app.brasdroit.partage.PartageService
 import app.brasdroit.reglages.ReglagesDepot
 import app.brasdroit.ui.theme.BrasDroitTheme
 import app.brasdroit.widget.DemandesWidget
@@ -36,6 +37,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var reglages: ReglagesDepot
 
     @Inject lateinit var demandes: DemandesWidget
+
+    @Inject lateinit var partage: PartageService
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +77,7 @@ class MainActivity : ComponentActivity() {
             .demarrer(this)
         repos?.cancel()
         ecoute.preparer()
+        partage.passer()
         lifecycleScope.launch { moteur.prechauffer() }
     }
 

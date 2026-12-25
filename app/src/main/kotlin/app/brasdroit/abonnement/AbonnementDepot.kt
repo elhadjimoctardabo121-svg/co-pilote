@@ -29,6 +29,7 @@ enum class FonctionReservee(
     GMAIL("La lecture des e-mails"),
     WIDGET("Le widget"),
     SECRETAIRE("Le mode secrétaire"),
+    PARTAGE("Confier une tâche à une personne"),
 }
 
 /**

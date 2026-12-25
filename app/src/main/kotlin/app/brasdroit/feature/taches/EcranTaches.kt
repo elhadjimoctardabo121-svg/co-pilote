@@ -41,6 +41,8 @@ import app.brasdroit.feature.aujourdhui.Etiquette
 import app.brasdroit.feature.commun.BandeauAnnuler
 import app.brasdroit.feature.commun.Pastilles
 import app.brasdroit.feature.commun.SectionFiche
+import app.brasdroit.feature.partage.CartePersonnes
+import app.brasdroit.feature.partage.LignePartage
 import app.brasdroit.ui.theme.Espaces
 import java.time.Instant
 import java.time.LocalDate
@@ -80,6 +82,7 @@ fun EcranTaches(
         val liste = taches
         LazyColumn(verticalArrangement = Arrangement.spacedBy(Espaces.l), modifier = Modifier.fillMaxSize()) {
             item { EnTete(zone) { nouvelle = true } }
+            item { CartePersonnes() }
             if (liste == null) {
                 item { Text("Chargement…") }
             } else {
@@ -227,6 +230,7 @@ private fun CarteTache(
                     color = if (urgente) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
                 )
             }
+            LignePartage(t.id)
             Row(horizontalArrangement = Arrangement.spacedBy(Espaces.s)) {
                 Button(onClick = { vm.terminer(t.id) }, modifier = Modifier.weight(1f)) { Text("Fait") }
                 OutlinedButton(

@@ -78,7 +78,12 @@ fun EcranReglages(
         pages.forEach { (nom, lignes) ->
             item(key = nom) { GroupeReglages(nom, lignes) { ouverte = it.titre } }
         }
-        item { Text("Tout reste sur ce téléphone.", style = MaterialTheme.typography.bodySmall) }
+        item {
+            Text(
+                "Vos données restent sur ce téléphone. Seules les tâches que vous confiez en sortent, chiffrées.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         item { Spacer(Modifier.height(Espaces.xl)) }
     }
     pages.flatMap { it.second }.firstOrNull { it.titre == ouverte }?.let { FenetreReglage(it) { ouverte = null } }

@@ -35,6 +35,14 @@ val relaisAide: String = local.getProperty("aide.relais", "").trim()
 val abonnementPaiement: String = local.getProperty("abonnement.paiement", "").trim()
 val abonnementWhatsapp: String = local.getProperty("abonnement.whatsapp", "").filter { it.isDigit() }
 
+// Partage de tâches : adresse du serveur et clé publique (elle n'ouvre que les trois opérations de serveur/partage.sql).
+// Vides : la fonction n'apparaît pas. Jamais de clé secrète ici : la construction s'arrête si c'en est une.
+val partageUrl: String = local.getProperty("partage.url", "").trim()
+val partageCle: String = local.getProperty("partage.cle", "").trim()
+require(partageCle.isEmpty() || partageCle.startsWith("sb_publishable_")) {
+    "partage.cle doit être la clé publique (sb_publishable_…), jamais une clé secrète."
+}
+
 android {
     namespace = "app.brasdroit"
     compileSdk {
@@ -45,12 +53,14 @@ android {
         applicationId = "app.brasdroit"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "0.23.1"
+        versionCode = 35
+        versionName = "0.24.1"
         buildConfigField("String", "GMAIL_CLIENT_ID", "\"$gmailClientId\"")
         buildConfigField("boolean", "GMAIL_DISPONIBLE", (gmailClientId.isNotBlank()).toString())
         buildConfigField("String", "GMAIL_REDIRECT_SCHEME", "\"$gmailRedirectScheme\"")
         buildConfigField("String", "RELAIS_AIDE", "\"$relaisAide\"")
+        buildConfigField("String", "PARTAGE_URL", "\"$partageUrl\"")
+        buildConfigField("String", "PARTAGE_CLE", "\"$partageCle\"")
         buildConfigField("String", "ABONNEMENT_PAIEMENT", "\"$abonnementPaiement\"")
         buildConfigField("String", "ABONNEMENT_WHATSAPP", "\"$abonnementWhatsapp\"")
         // Lecture des e-mails par les notifications : retirée en 0.22.1 (service non déclaré, voir le manifeste).
@@ -136,4 +146,5 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+    testImplementation(testFixtures(project(":core:domain")))
 }

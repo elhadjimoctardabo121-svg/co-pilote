@@ -1,6 +1,13 @@
 package app.brasdroit.domain.export
 
 import app.brasdroit.domain.notes.Note
+import app.brasdroit.domain.partage.Contenu
+import app.brasdroit.domain.partage.EtatLien
+import app.brasdroit.domain.partage.EtatPartage
+import app.brasdroit.domain.partage.Lien
+import app.brasdroit.domain.partage.Partage
+import app.brasdroit.domain.partage.Secrets
+import app.brasdroit.domain.partage.Sens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -78,6 +85,19 @@ class ExportJsonTest {
         val json = ExportJson.construire(t0, emptyList(), listOf(tache("A"), tache("B")), "")
         assertEquals(2, Regex(""""titre":""").findAll(json).count())
         assertEquals(1, Regex("""\},\n    \{""").findAll(json).count())
+    }
+
+    @Test
+    fun `les personnes liees sont exportees sans leurs cles`() {
+        val secrets = Secrets("SECRET1", "SECRET2", "SECRET3", "SECRET4", "SECRET5", "SECRET6")
+        val lien = Lien(7, "Moussa", EtatLien.ACTIF, secrets, t0)
+        val contenu = Contenu("Porter les documents", null, 30, 3, "MOYENNE", 60)
+        val partage = Partage(1, 7, "SECRET7", Sens.RECUE, EtatPartage.ACCEPTEE, contenu, 3, t0)
+        val personnes = ExportJson.personnes(listOf(lien), listOf(partage))
+        val json = ExportJson.construire(t0, emptyList(), emptyList(), "", personnes = personnes)
+        contient(json, """"personnes": [{"nom": "Moussa", "depuisLe": "2026-12-18T10:00:00Z"""")
+        contient(json, """"sens": "reçue", "titre": "Porter les documents", "echeance": null, "etat": "ACCEPTEE"""")
+        assertFalse(json.contains("SECRET"))
     }
 
     @Test

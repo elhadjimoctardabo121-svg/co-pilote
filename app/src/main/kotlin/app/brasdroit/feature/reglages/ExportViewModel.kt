@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.data.notes.NoteRepository
+import app.brasdroit.data.partage.RegistreRoom
 import app.brasdroit.data.taches.TacheRepository
 import app.brasdroit.domain.export.ExportJson
 import app.brasdroit.reglages.ReglagesDepot
@@ -20,7 +21,7 @@ import java.io.IOException
 import java.time.Instant
 import javax.inject.Inject
 
-/** Export des données locales (tâches, catégories, réglages) dans un fichier JSON choisi par l'utilisateur. */
+/** Export des données locales (tâches, notes, réglages, personnes liées) dans un fichier JSON choisi. */
 @HiltViewModel
 class ExportViewModel
     @Inject
@@ -29,6 +30,7 @@ class ExportViewModel
         private val taches: TacheRepository,
         private val reglages: ReglagesDepot,
         private val notes: NoteRepository,
+        private val registre: RegistreRoom,
     ) : ViewModel() {
         private val _message = MutableStateFlow<String?>(null)
         val message: StateFlow<String?> = _message
@@ -48,6 +50,7 @@ class ExportViewModel
                                     liste,
                                     reglages.actuels.encoder(),
                                     notes.toutes(),
+                                    ExportJson.personnes(registre.liens(), registre.partages()),
                                 )
                             contexte.contentResolver.openOutputStream(destination)?.use {
                                 it.write(json.toByteArray(Charsets.UTF_8))

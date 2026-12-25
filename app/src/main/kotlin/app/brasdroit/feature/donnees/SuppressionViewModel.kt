@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.brasdroit.gmail.GmailAcces
+import app.brasdroit.partage.PartageService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
@@ -21,9 +22,11 @@ class SuppressionViewModel
     constructor(
         @ApplicationContext private val contexte: Context,
         private val gmail: GmailAcces,
+        private val partage: PartageService,
     ) : ViewModel() {
         fun toutSupprimer() {
             viewModelScope.launch {
+                partage.quitter()
                 gmail.comptes.value.forEach { gmail.deconnecter(it) }
                 contexte.getSystemService(ActivityManager::class.java).clearApplicationUserData()
             }

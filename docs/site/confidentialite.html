@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="fr"><head><title>Confidentialité – CO-PILOTE</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:system-ui,sans-serif;max-width:42rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#0E1A2B;background:#F3EBDD}h1,h2{color:#0E1A2B}a{color:#0E1A2B}nav a{margin-right:1rem}</style></head><body><nav><a href="index.html">Accueil</a><a href="confidentialite.html">Confidentialité</a><a href="conditions.html">Conditions d'utilisation</a></nav>
 <h1>Politique de confidentialité de CO-PILOTE</h1>
-<p>Dernière mise à jour : 22 décembre 2026.</p>
+<p>Dernière mise à jour : 25 décembre 2026.</p>
 <h2>Principe</h2>
-<p>CO-PILOTE travaille sur votre téléphone. Vos tâches, notes, réglages et plans restent dans l'application. Il n'y a ni compte, ni publicité, ni statistiques, ni serveur de l'éditeur : aucune donnée n'est envoyée à l'éditeur ni à un tiers.</p>
+<p>CO-PILOTE travaille sur votre téléphone. Vos tâches, notes, réglages et plans restent dans l'application. Il n'y a ni compte, ni publicité, ni statistiques. Une seule exception, si vous la choisissez : une tâche que vous confiez à une autre personne passe, chiffrée, par un serveur qui ne peut pas la lire (voir « Tâches confiées »).</p>
 <h2>Données lues sur le téléphone</h2>
 <ul>
 <li>Agenda (autorisation de lecture et d'écriture) : pour calculer le plan du jour et les rappels, pour ajouter les événements que vous créez à la voix, et pour déplacer ou supprimer un événement quand vous le demandez. Chaque déplacement ou suppression vous est d'abord lu ou affiché avec le titre et la date exacts, et n'est fait qu'après votre « oui ». Les séries répétées et les agendas en lecture seule ne sont jamais modifiés. La synchronisation avec Google Agenda est faite par votre téléphone, pas par l'application.</li>
@@ -19,6 +19,15 @@
 <li>Retrait : « Retirer » dans l'application révoque l'accès chez Google et efface les jetons. Vous pouvez aussi retirer l'accès sur <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
 <li>L'utilisation par CO-PILOTE des informations reçues des API Google respecte la <a href="https://developers.google.com/terms/api-services-user-data-policy">politique de données utilisateur des services d'API Google</a>, y compris ses exigences d'utilisation limitée.</li>
 </ul>
+<h2>Tâches confiées (facultatif)</h2>
+<ul>
+<li>Rien n'est envoyé tant que vous n'ajoutez pas une personne (« Ajouter une personne ») ou n'entrez pas un code reçu.</li>
+<li>Ce qui part : le nom que vous choisissez de montrer, et, pour chaque tâche confiée, son texte, sa date, sa durée, sa priorité, son rappel et son état (acceptée, refusée, faite, annulée). Jamais vos autres tâches, vos notes, votre agenda ni vos e-mails.</li>
+<li>Chiffrement : tout est chiffré sur votre téléphone avant l'envoi. Seuls les deux téléphones liés ont la clé. Ni l'éditeur ni l'hébergeur ne peuvent lire le contenu.</li>
+<li>Serveur : Supabase, à Paris (Union européenne). Il garde l'enveloppe chiffrée jusqu'à sa réception, 30 jours au plus, puis elle est effacée. Il voit qu'une enveloppe est déposée ou relevée, à quelle heure, et, comme tout serveur, l'adresse internet du téléphone.</li>
+<li>Le code d'invitation part par l'application que vous choisissez (WhatsApp par exemple). Il n'expire pas et sert une seule fois : ne l'envoyez qu'à la bonne personne.</li>
+<li>Retrait : « Retirer cette personne » arrête tout échange. Les tâches déjà acceptées restent sur chaque téléphone.</li>
+</ul>
 <h2>Réseau</h2>
 <ul>
 <li>Modèle vocal : si vous touchez « Télécharger le modèle vocal », l'application télécharge une fois le fichier public <code>vosk-model-small-fr-0.22.zip</code> depuis alphacephei.com (HTTPS), puis vérifie son empreinte. Aucune donnée vous concernant n'est envoyée.</li>
@@ -26,6 +35,7 @@
 <li>Aide par IA (commande « aide », seulement si le relais est configuré) : un relais CO-PILOTE (Cloudflare Workers) reçoit uniquement la question « Que sais-tu faire ? », la liste des fonctions de l'application et les thèmes de questions, plus un identifiant tiré au hasard à l'installation (pour limiter le nombre d'appels). Jamais votre agenda, vos tâches, vos notes ni vos e-mails. Le relais transmet à un modèle ouvert (Cloudflare Workers AI, à défaut Groq) ; la clé d'IA reste sur le relais. Sans réseau, l'aide est un texte fixe.</li>
 <li>Dictée : la voix est transcrite sur le téléphone, par la reconnaissance d'Android en mode « sur l'appareil uniquement » (pack français hors connexion fourni par Google) quand le téléphone la propose, sinon par Vosk, livré dans l'application. Le son n'est jamais enregistré ni envoyé.</li>
 <li>Agendas Google : synchronisés par Android avec les comptes ajoutés au téléphone ; CO-PILOTE ne contacte pas Google pour cela. L'analyse des dates dictées se fait sur le téléphone.</li>
+<li>Tâches confiées (seulement si au moins une personne est liée) : le serveur de partage, sur supabase.co, chaque minute environ.</li>
 <li>Aucun autre serveur n'est contacté. Pas de publicité, pas de statistiques.</li>
 </ul>
 <h2>Abonnement</h2>

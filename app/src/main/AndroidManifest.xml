@@ -21,9 +21,10 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!--
-        Réseau : uniquement pour lire Gmail (gmail.readonly) après votre accord. Les seuls serveurs contactés sont
-        accounts.google.com (connexion, dans votre navigateur), oauth2.googleapis.com (jetons) et
-        gmail.googleapis.com (lecture). Voir res/xml/network_security_config.xml.
+        Réseau : lire Gmail (gmail.readonly) après votre accord, par accounts.google.com (connexion, dans votre
+        navigateur), oauth2.googleapis.com (jetons) et gmail.googleapis.com (lecture) ; et transporter les tâches que
+        vous confiez, chiffrées, par le serveur de partage (serveur/partage.sql), seulement si vous avez ajouté une
+        personne. Voir res/xml/network_security_config.xml.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -102,6 +103,15 @@
 
         <receiver
             android:name=".rappels.SynchroReceiver"
+            android:exported="false" />
+
+        <!-- Partage de tâches : passage toutes les 5 minutes environ, et réponses depuis la notification. -->
+        <receiver
+            android:name=".partage.PassageReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".partage.ReponsePartageReceiver"
             android:exported="false" />
 
         <receiver

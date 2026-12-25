@@ -3,6 +3,7 @@ package app.brasdroit.rappels
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.brasdroit.partage.PartageService
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class DemarrageReceiver : BroadcastReceiver() {
     @Inject lateinit var programmateur: Programmateur
+
+    @Inject lateinit var partage: PartageService
 
     override fun onReceive(
         contexte: Context,
@@ -27,6 +30,7 @@ class DemarrageReceiver : BroadcastReceiver() {
                 ServicePresence.demarrer(contexte)
                 SynchroAgenda.programmer(contexte)
                 programmateur.reprogrammer()
+                partage.programmer()
             } finally {
                 resultat.finish()
             }

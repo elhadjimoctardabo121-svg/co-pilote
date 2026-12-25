@@ -70,6 +70,8 @@ fun EnTeteA(
         EnTeteSeul(date, salut, onCloche)
         app.brasdroit.feature.abonnement
             .BandeauAbonnement()
+        app.brasdroit.feature.partage
+            .TachesAAccepter()
     }
 }
 

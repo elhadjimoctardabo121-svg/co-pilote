@@ -15,8 +15,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
             NoteEntite::class,
             EvenementLocalEntite::class,
             RappelEvenementEntite::class,
+            LienEntite::class,
+            PartageEntite::class,
+            CourrierEntite::class,
         ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class BaseDeDonnees : RoomDatabase() {
@@ -29,6 +32,10 @@ abstract class BaseDeDonnees : RoomDatabase() {
     abstract fun evenementLocalDao(): EvenementLocalDao
 
     abstract fun rappelEvenementDao(): RappelEvenementDao
+
+    abstract fun lienDao(): LienDao
+
+    abstract fun partageDao(): PartageDao
 
     companion object {
         const val NOM = "bras-droit.db"
@@ -100,10 +107,48 @@ abstract class BaseDeDonnees : RoomDatabase() {
                 }
             }
 
+        /** Version 8 : personnes liées, tâches confiées et courrier. Aucune donnée existante n'est touchée. */
+        val MIGRATION_7_8 =
+            object : Migration(7, 8) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `lien` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`nom` TEXT NOT NULL, `etat` TEXT NOT NULL, `secrets` TEXT NOT NULL, " +
+                            "`creeLeMs` INTEGER NOT NULL, `numeroEnvoi` INTEGER NOT NULL, " +
+                            "`numeroRecu` INTEGER NOT NULL)",
+                    )
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `partage` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`lienId` INTEGER NOT NULL, `ref` TEXT NOT NULL, `sens` TEXT NOT NULL, " +
+                            "`etat` TEXT NOT NULL, `tacheId` INTEGER, `titre` TEXT NOT NULL, `echeanceMs` INTEGER, " +
+                            "`dureeMinutes` INTEGER NOT NULL, `importance` INTEGER NOT NULL, " +
+                            "`energie` TEXT NOT NULL, `rappelMinutes` INTEGER, `majLeMs` INTEGER NOT NULL, " +
+                            "FOREIGN KEY(`lienId`) REFERENCES `lien`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_partage_lienId` ON `partage` (`lienId`)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_partage_tacheId` ON `partage` (`tacheId`)")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `courrier` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`boite` TEXT NOT NULL, `contenu` TEXT NOT NULL, `creeLeMs` INTEGER NOT NULL)",
+                    )
+                }
+            }
+
+        private val MIGRATIONS =
+            arrayOf(
+                MIGRATION_1_2,
+                MIGRATION_2_3,
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+                MIGRATION_5_6,
+                MIGRATION_6_7,
+                MIGRATION_7_8,
+            )
+
         fun creer(contexte: Context): BaseDeDonnees =
             Room
                 .databaseBuilder(contexte, BaseDeDonnees::class.java, NOM)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(*MIGRATIONS)
                 .build()
     }
 }

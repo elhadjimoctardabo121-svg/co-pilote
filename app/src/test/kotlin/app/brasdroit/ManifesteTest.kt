@@ -59,6 +59,10 @@ class ManifesteTest {
     fun `les rappels survivent au redemarrage et a la mise a jour`() =
         exige("action", "android.intent.action.BOOT_COMPLETED", "android.intent.action.MY_PACKAGE_REPLACED")
 
+    @Test
+    fun `le partage de taches passe et repond en arriere-plan`() =
+        exige("receiver", ".partage.PassageReceiver", ".partage.ReponsePartageReceiver")
+
     /** Google Play Protect bloque l'installation hors Play Store d'une application qui demande l'un de ces accès. */
     @Test
     fun `rien ne demande un acces que Play Protect bloque`() {

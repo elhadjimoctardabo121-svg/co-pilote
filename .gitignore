@@ -41,3 +41,7 @@ distribution/
 
 # Clé privée des codes d'abonnement (générateur seulement, voir scripts/creer-cle-abonnement.sh)
 cle-abonnement*
+
+# Compte de service Firebase (sonnette) : uniquement dans les secrets du serveur
+*firebase-adminsdk*.json
+*service-account*.json

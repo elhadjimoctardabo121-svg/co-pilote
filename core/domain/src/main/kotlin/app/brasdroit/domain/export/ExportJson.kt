@@ -1,6 +1,9 @@
 package app.brasdroit.domain.export
 
 import app.brasdroit.domain.notes.Note
+import app.brasdroit.domain.partage.Lien
+import app.brasdroit.domain.partage.Partage
+import app.brasdroit.domain.partage.Sens
 import java.time.Instant
 
 /** Une tâche telle qu'elle est exportée : tout ce que l'application sait d'elle, rien d'autre. */
@@ -19,7 +22,8 @@ data class TacheExportee(
 
 /**
  * Export des données de l'utilisateur au format JSON, écrit à la main (aucune dépendance, testable sans Android).
- * Ne contient jamais de secret : ni jeton Gmail, ni clé, ni identifiant. Les dates sont en ISO 8601 (UTC).
+ * Ne contient jamais de secret : ni jeton Gmail, ni clé (celles des personnes liées comprises), ni identifiant.
+ * Les dates sont en ISO 8601 (UTC).
  */
 object ExportJson {
     const val VERSION_FORMAT = 1
@@ -30,6 +34,7 @@ object ExportJson {
         taches: List<TacheExportee>,
         reglages: String,
         notes: List<Note> = emptyList(),
+        personnes: String = "[]",
     ): String {
         val lignes = taches.map { "    " + tache(it) }
         val liste = if (lignes.isEmpty()) "[]" else "[\n" + lignes.joinToString(",\n") + "\n  ]"
@@ -43,11 +48,30 @@ object ExportJson {
             """  "notes": [${notes.joinToString(
                 ", ",
             ) { """{"jour": "${it.jour}", "texte": ${texte(it.texte)}}""" }}],""",
+            """  "personnes": $personnes,""",
             """  "taches": $liste""",
             "}",
             "",
         ).joinToString("\n")
     }
+
+    /** Les personnes liées et les tâches confiées, à passer à [construire]. Les clés restent sur le téléphone. */
+    fun personnes(
+        liens: List<Lien>,
+        partages: List<Partage>,
+    ): String =
+        liens.joinToString(", ", "[", "]") { lien ->
+            val siennes = partages.filter { it.lienId == lien.id }.joinToString(", ", "[", "]") { confiee(it) }
+            """{"nom": ${texte(lien.nom)}, "depuisLe": ${texte(lien.creeLe.toString())}, "tachesConfiees": $siennes}"""
+        }
+
+    private fun confiee(p: Partage): String =
+        listOf(
+            "sens" to texte(if (p.sens == Sens.ENVOYEE) "confiée par vous" else "reçue"),
+            "titre" to texte(p.contenu.titre),
+            "echeance" to optionnel(p.contenu.echeance?.toString()),
+            "etat" to texte(p.etat.name),
+        ).joinToString(", ", "{", "}") { (cle, valeur) -> """"$cle": $valeur""" }
 
     private fun tache(t: TacheExportee): String =
         listOf(

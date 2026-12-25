@@ -68,6 +68,14 @@ private fun Explication(onFermer: () -> Unit) {
                         "Sans réseau, l'aide est un texte fixe.",
                 )
                 Bloc(
+                    "Tâches que vous confiez",
+                    "Si vous confiez une tâche à une personne : son texte, sa date et votre nom partent chiffrés. " +
+                        "Seuls vos deux téléphones peuvent les lire. Un serveur (Supabase, à Paris) garde " +
+                        "l'enveloppe fermée jusqu'à sa réception, 30 jours au plus. Il voit qu'une enveloppe " +
+                        "passe, et quand, avec l'adresse internet du téléphone, comme tout site. Jamais vos " +
+                        "autres tâches, vos notes ni votre agenda.",
+                )
+                Bloc(
                     "Personne d'autre",
                     "Pas de compte CO-PILOTE, pas de publicité, pas de statistiques d'usage. L'application reste " +
                         "protégée par le verrouillage de votre téléphone.",
@@ -97,9 +105,10 @@ private fun ConfirmerSuppression(
         title = { Text("Supprimer toutes mes données ?") },
         text = {
             Text(
-                "Tâches, notes, réglages, rappels et modèles téléchargés seront effacés de ce téléphone, et l'accès " +
-                    "de CO-PILOTE à Gmail sera retiré chez Google. C'est définitif : exportez d'abord si besoin. " +
-                    "Les rendez-vous de vos agendas Google ne sont pas touchés. L'application se fermera.",
+                "Tâches, notes, réglages, personnes liées, rappels et modèles téléchargés seront effacés de ce " +
+                    "téléphone, et l'accès de CO-PILOTE à Gmail sera retiré chez Google. C'est définitif : " +
+                    "exportez d'abord si besoin. Les rendez-vous de vos agendas Google ne sont pas touchés. " +
+                    "L'application se fermera.",
             )
         },
         confirmButton = { TextButton(onClick = onOui) { Text("Tout supprimer") } },
