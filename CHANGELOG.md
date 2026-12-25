@@ -1,6 +1,18 @@
 # Journal des changements
 
-## Non publié — Événements, conversation libre, Google Agenda, jours fériés (2026-12-18)
+Résumé. Le détail depuis la 0.16.0 est dans `docs/JOURNAL-MISE-A-JOUR.md` ; ce qui est vérifié, dans `docs/FIABILITE.md`.
+
+- **0.24.1** (2026-12-25) : confier une tâche à une autre personne, chiffrée de téléphone à téléphone, avec une sonnette
+  Firebase ; les tâches sans heure sont vraiment rappelées toutes les 30 minutes.
+- **0.23.1** (2026-12-24) : suppressions reçues par Google Agenda, questions plus rapides.
+- **0.23.0** (2026-12-24) : réglages de rappel respectés à la lettre, onglet Notes, micro prêt plus vite.
+- **0.22.1** (2026-12-22) : installation débloquée, fonctionnement en arrière-plan renforcé, connexion Gmail guidée.
+- **0.22.0** : rappels dits sur le volume des alarmes. **0.21.0** : e-mails par les notifications (retiré en 0.22.1).
+- **0.20.0** (2026-12-22) : abonnement. **0.19.0** : logo, thèmes clair et sombre, nouveau widget.
+- **0.18.0** : événements dictés dans Google Agenda. **0.17.x** : nouveaux écrans, dictée plus précise.
+- **0.16.0** : point de contrôle réglable, silence la nuit, nouveau logo.
+
+## 0.15.0 — Événements, conversation libre, Google Agenda, jours fériés (2026-12-18)
 
 - **Événements créés à la voix** avec tous les détails : jour, heure (« à 14h30 », « de 10h à 12h », « midi »), durée, lieu (« salle B »), rappel (« rappel 30 minutes avant »). Les notes du Calendrier qui contiennent une heure proposent « Créer l'événement ». Tâches avec rappel, importance, catégorie par domaine.
 - **Google Agenda** : les événements sont écrits dans l'agenda du téléphone (`WRITE_CALENDAR`, ajout seulement) ; la synchronisation Android les envoie dans Google Agenda, l'application ne touche pas au réseau. Choix de l'agenda (plusieurs comptes) dans Réglages. Sans permission, l'événement reste dans l'application puis est envoyé dès l'autorisation. Écriture et rappel vérifiés sur l'émulateur (agenda local) ; **la synchronisation avec un vrai compte Google n'est pas vérifiée**. Cela assouplit la règle d'origine « lecture seule » de l'agenda, à la demande de l'utilisateur.

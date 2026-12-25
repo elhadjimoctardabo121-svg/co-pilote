@@ -7,7 +7,7 @@ Sans cette configuration, la carte « E-mails » de l'écran Aujourd'hui affiche
 - **Plusieurs comptes** : « Ajouter un compte » (la page Google propose de choisir un autre compte) ; chaque compte a ses jetons chiffrés à part, « Retirer » ne révoque que celui-là. L'analyse et l'annonce regroupent tous les comptes ; si l'un échoue, les autres continuent.
 - Connexion OAuth 2.0 avec PKCE dans le **navigateur** du téléphone : l'application ne voit jamais votre mot de passe. Pas de secret client.
 - Autorisation demandée : `gmail.readonly` uniquement (lecture, aucune écriture, aucun envoi, aucune suppression).
-- Option « Annoncer les nouveaux e-mails » (désactivée par défaut) : toutes les 30 min, seuls les identifiants des non-lus sont demandés, pour dire « vous avez N nouveaux e-mails ». Rien d'autre n'est lu.
+- Option « Annoncer les nouveaux e-mails » (réglable) : toutes les 15 min dans la journée, seuls les identifiants des non-lus sont demandés, pour dire « vous avez N nouveaux e-mails ». Rien d'autre n'est lu.
 - À votre demande (bouton « Analyser mes e-mails », jamais en arrière-plan), l'application lit pour vos 20 derniers e-mails de la boîte de réception (7 jours) : l'expéditeur, l'objet et le résumé fourni par Gmail. Ni le corps complet, ni les pièces jointes.
 - L'analyse est faite sur le téléphone, par règles (« merci de », « avant le 24 décembre », « urgent »…), sans IA ni serveur.
 - Le texte d'un e-mail est de la donnée non fiable : il ne peut produire qu'une **proposition** de tâche. Rien n'est créé sans un clic sur « Ajouter à mes tâches ». Aucun lien n'est suivi, aucune commande n'est exécutée.

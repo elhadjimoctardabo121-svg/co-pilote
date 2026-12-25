@@ -4,7 +4,7 @@ Assistant Android personnel, en français : il lit votre agenda, tient vos tâch
 parle, écoute, rappelle, relance, et montre l'essentiel dans un widget. Les décisions sont prises par des règles
 fixes sur le téléphone ; le modèle de langage, facultatif et local, ne sert qu'à comprendre et à formuler.
 
-Statut : **version 0.24.1, en essai** sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
+Statut : **version 0.24.1** (25 décembre 2026), essayée sur un vrai téléphone (TECNO CAMON 40 Pro, Android 16).
 Ce qui est vérifié et ce qui ne l'est pas : `docs/JOURNAL-MISE-A-JOUR.md` et `docs/FIABILITE.md`.
 
 ## Télécharger
@@ -18,10 +18,13 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
 - **Aujourd'hui** : agenda du téléphone (tous les comptes Google présents sur l'appareil), tâches et notes du jour,
   charge de la journée, carte « Ajouter un événement » à la voix ou au clavier (l'application pose les questions
   qui manquent, puis écrit dans l'agenda).
-- **Calendrier** : mois avec un point sous chaque jour occupé, détail du jour, « Ajouter ce jour-là ».
-- **Tâches** : filtres par période, importantes, faites, reportées.
-- **Rappels** : rendez-vous et tâches à heure fixe 1 h avant puis toutes les 30 min ; tâches importantes 2 h, 1 h 30,
-  1 h et 30 min avant ; notes à l'heure choisie. Les rappels sont reprogrammés seuls après un redémarrage.
+- **Calendrier** : mois avec un point sous chaque jour occupé, détail du jour, « Ajouter ce jour-là », modification et
+  suppression des rendez-vous, y compris dans Google Agenda.
+- **Tâches** : à faire, urgentes, en retard, faites ; tri par échéance, par priorité ou à la main.
+- **Notes** : écrites ou dictées, avec ou sans rappel.
+- **Rappels** : ceux que vous choisissez (2 h, 1 h 30, 1 h ou 30 min avant, à l'heure, ou aucun), répétés toutes les
+  30 min jusqu'à l'heure. Une tâche sans heure est rappelée toutes les 30 min, dans la journée réglée, jusqu'à « Fait ».
+  Ils sonnent application fermée et sont reprogrammés seuls après un redémarrage.
 - **Voix** : reconnaissance d'Android sur l'appareil, avec Vosk (hors ligne, livré dans l'APK) en secours ;
   dictée longue (5 min, « Terminer ») ; toute modification demande confirmation.
 - **Questions** : environ 2 100 questions types (« qu'est-ce que j'ai la semaine prochaine sur le budget ? »)
@@ -31,8 +34,8 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
   elle accepte ou refuse, et son « Fait » revient. Chiffré de téléphone à téléphone. Voir `docs/PARTAGE.md`.
 - **Widget**, thèmes clair et sombre, mode secrétaire.
 - **Abonnement** : 30 jours d'essai, puis 790 FCFA le mois (2 370 les 3 mois, 7 900 l'année), payés par Wave ou
-  Orange Money ; code d'activation reçu par WhatsApp. L'assistant vocal, le modèle de langage, Gmail, le widget et le
-  mode secrétaire sont réservés aux abonnés ; données, agenda, tâches, notes et rappels restent libres.
+  Orange Money ; code d'activation reçu par WhatsApp. L'assistant vocal, le modèle de langage, Gmail, le widget, le
+  mode secrétaire et l'envoi de tâches à une personne (en recevoir est gratuit) sont réservés aux abonnés ; données, agenda, tâches, notes et rappels restent libres.
   Côté vendeur : `docs/ABONNEMENT.md`.
 
 ## Vie privée
@@ -42,7 +45,7 @@ Guide pas à pas : `docs/GUIDE-INSTALLATION.md`.
   lire (Supabase, Paris), et y est effacée dès sa réception, 30 jours au plus. Rien n'est envoyé à une IA en ligne.
 - Accès réseau, seulement à votre demande : Google (connexion et lecture de Gmail, si vous la branchez), le serveur de
   partage et Firebase, de Google, qui envoie au téléphone un signal vide (si vous ajoutez une personne), et
-  huggingface.co (téléchargement unique du modèle de langage, environ 1,1 Go, si vous le choisissez).
+  huggingface.co (téléchargement unique du modèle de langage, environ 1,3 Go, si vous le choisissez).
 - Aucun secret dans le code ni dans git : clés de signature, `local.properties`, modèles et `.env` sont exclus par `.gitignore`.
 - Politique de confidentialité : https://elhadjimoctardabo121-svg.github.io/co-pilote/confidentialite.html
 
@@ -67,7 +70,7 @@ Lance le contrôle de style (ktlint), l'analyse statique (detekt), les tests, pu
 
 1. Une seule fois, sur votre machine : `.\scripts\creer-cle.ps1` (vous tapez le mot de passe, il n'est écrit nulle part dans git).
    **Sauvegardez `cle-diffusion.jks` et son mot de passe ailleurs** : perdus, plus aucune mise à jour ne pourra remplacer l'application installée.
-2. `.\gradlew.bat :app:assembleRelease` donne `app/build/outputs/apk/release/app-release.apk` (≈ 40 Mo, code réduit par R8).
+2. `.\gradlew.bat :app:assembleRelease` donne `app/build/outputs/apk/release/app-release.apk` (≈ 84 Mo avec le modèle vocal, code réduit par R8).
    Sans clé, Gradle produit `app-release-unsigned.apk`, qu'Android refuse d'installer.
 
 ## Installer sur un téléphone
@@ -83,7 +86,7 @@ premier appui sur le bouton micro.
 
 1. Onglet **Réglages** : saisir vos **plages protégées** (prière, repas, famille, sommeil). Rien n'est prérempli.
 2. Pour compiler vous-même : placer le modèle Vosk français dans `app/src/main/assets/vosk/` (voir `docs/JOURNAL-MISE-A-JOUR.md`).
-3. Pour Gmail : voir `docs/GMAIL.md` (identifiant OAuth dans `local.properties`).
+3. Pour Gmail : voir `docs/GMAIL.md` (identifiant OAuth dans `local.properties`). Pour le partage : `docs/PARTAGE.md`.
 4. Ajouter le widget : appui long sur l'écran d'accueil, Widgets, CO-PILOTE.
 5. Données de démonstration (émulateur seulement) : `demo\jour-type.ps1` crée un agenda fictif et des tâches.
 
@@ -91,7 +94,10 @@ premier appui sur le bouton micro.
 
 - `ARCHITECTURE.md` : modules, flux de données, règles de conception
 - `docs/FIABILITE.md` : ce qui est testé, ce qui ne l'est pas, limites connues, permissions
-- `docs/GUIDE_MODELES.md` : modèle vocal Vosk, synthèse vocale, futur modèle de langage
+- `docs/GUIDE-INSTALLATION.md` : installer et mettre à jour, pas à pas
+- `docs/PARTAGE.md` : confier une tâche, serveur, chiffrement
+- `docs/ABONNEMENT.md` : mode d'emploi du vendeur
+- `docs/GUIDE_MODELES.md` : modèle vocal Vosk, synthèse vocale, modèle de langage
 - `docs/GMAIL.md` : brancher Gmail en lecture seule
 - `LICENSES.md` : licences des dépendances, avec ce qui reste à confirmer
-- `CHANGELOG.md` : historique, avec pour chaque version ce qui est vérifié et ce qui ne l'est pas
+- `CHANGELOG.md` : résumé des versions ; détail depuis la 0.16.0 dans `docs/JOURNAL-MISE-A-JOUR.md`

@@ -20,7 +20,7 @@ valider. Aucune nouvelle autorisation n'a été ajoutée dans cette mise à jour
 
 ## Pièces à fournir à Google
 1. **Page d'accueil** et **politique de confidentialité** publiques, sur un domaine vous appartenant :
-   `docs/site/index.html`, `docs/site/confidentialite.html` (à publier ; je ne publie rien sans votre accord).
+   `docs/site/index.html`, `docs/site/confidentialite.html` (publiées sur GitHub Pages, dont l'adresse n'est pas un domaine à vous : à vérifier avec Google).
 2. **Propriété du domaine** prouvée dans Google Search Console (même compte Google que la console Cloud).
 3. **Vidéo de démonstration** (YouTube non répertoriée), en anglais ou sous-titrée :
    - montrer l'écran de consentement avec l'ID client OAuth et l'autorisation `gmail.readonly` ;
@@ -32,5 +32,4 @@ valider. Aucune nouvelle autorisation n'a été ajoutée dans cette mise à jour
 
 ## Points à confirmer par vous
 - Le nombre d'utilisateurs déjà comptés (« OAuth user cap »).
-- Publication des pages du site (GitHub Pages) : à votre accord.
 - Évaluation CASA : oui / non.

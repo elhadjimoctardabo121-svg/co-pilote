@@ -29,6 +29,8 @@
 
 ## Règles
 
+- Réservés aux abonnés après les 30 jours d'essai : assistant vocal et questions, modèle de langage, e-mails, widget,
+  mode secrétaire, **confier une tâche** (en recevoir est gratuit). Le reste est toujours libre.
 - Un code vaut pour **un seul téléphone** (son identifiant) et **une seule fois**. Les durées s'ajoutent bout à bout :
   un code acheté pendant l'essai ou avant la fin commence après la période en cours.
 - Une réinstallation ou « Effacer les données » donne un nouvel identifiant : faites un nouveau code pour la durée

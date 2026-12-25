@@ -2,9 +2,11 @@
 
 ## Pour l'utilisateur
 
+Les deux personnes doivent avoir CO-PILOTE **0.24.1 ou plus récent**, et internet.
+
 1. Moussa : onglet Tâches, « Ajouter une personne ». WhatsApp s'ouvre avec un message et un code ; il l'envoie à Awa.
 2. Awa : copie le message, puis onglet Tâches, « Ajouter une personne », « J'ai reçu un code », « Coller le code ».
-3. Une à deux minutes plus tard, chacun voit l'autre dans « Mes personnes ». Le code ne sert plus à rien.
+3. Quelques instants plus tard (deux minutes au plus en temps normal), chacun voit l'autre dans « Mes personnes ». Le code ne sert plus à rien.
 4. Moussa touche « Confier » sous une tâche et choisit Awa. Awa accepte ou refuse.
 5. Quand Awa touche « Fait », la tâche se termine chez Moussa. Si Moussa change l'heure, Awa est prévenue.
 
@@ -48,7 +50,8 @@ Pour ne pas demander chaque minute, le téléphone est prévenu par Firebase Clo
    s'il n'a pas les services Google, si le serveur n'a pas répondu ou si du courrier attend de partir.
 
 Mesuré le 25/12/2026 (émulateur Android 14, vrai serveur, application arrêtée) : 1,8 s écran allumé, 3,7 s en veille
-profonde (Doze forcé). Sans sonnette, passages constatés toutes les 62 secondes. Pas encore mesuré sur un vrai TECNO.
+profonde (Doze forcé). Sans sonnette, passages constatés toutes les 62 secondes. Le même jour, une tâche a
+été confiée, reçue, acceptée et terminée entre deux vrais téléphones ; le délai n'y a pas été chronométré.
 
 Mise en place : `serveur/sonnette.sql` ; la fonction `sonner`, sans vérification de JWT (elle ne fait rien d'autre que
 sonner une fois une enveloppe déjà déposée) ; le secret `FIREBASE_COMPTE` (compte de service Firebase), seulement dans
